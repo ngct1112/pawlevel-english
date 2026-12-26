@@ -211,9 +211,9 @@ ok('weekly score resets new week',(()=>{const r=L.weeklyReset({weeklyScore:500,w
 ok('weekly score kept same week',!L.weeklyReset({weeklyScore:500,weekStart:'2026-12-21'},'2026-12-26').reset);
 eq('placement seeds new user',L.blendPlacement(490,0,1200),1200);
 ok('placement retake cannot game established rating',Math.abs(L.blendPlacement(700,150,1800)-700)<200);
-ok('unseen-first selection prefers fresh questions',(()=>{const seen=bank.filter(q=>q.level<=3).slice(0,120).map(q=>q.id);
+ok('strict no-repeat: daily after 120 seen = 10 fresh, zero repeats',(()=>{const seen=bank.filter(q=>q.level<=3).slice(0,120).map(q=>q.id);
   const q=L.selectQuestions(bank,{seenIds:seen,recentIds:[],skillRatings:{},stats:{bySkill:{}},mistakes:{},rating:600,unlockedLevel:3},{count:10,mode:'daily',seed:42,premium:false});
-  return q.filter(x=>!seen.includes(x.id)).length>=8})());
+  return q.length===10&&q.every(x=>!seen.includes(x.id))})());
 ok('unseenRemaining counts free bank',L.unseenRemaining(bank,{seenIds:[]},false)>150);
 ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m=>L.lessonFor(m)&&L.lessonFor(m).lines.length===3));
 
@@ -273,7 +273,68 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   const withDue = L.selectQuestions(bank, { rating: 850, skillRatings: {}, stats: { bySkill: {} }, seenIds: [], recentIds: [],
     mistakes: { c: { due: Date.now() - 1000, retired: false, questionIds: [dueQ.id] } }, premium: false },
     { count: 10, mode: 'daily', seed: 9, premium: false });
-  ok('due mistake included in daily mix', withDue.some(q => q.id === dueQ.id));
+  ok('due mistake EXCLUDED from daily (repeats only in Mistake Review)', !withDue.some(q => q.id === dueQ.id));
+  const dueReview = L.selectQuestions(bank, { rating: 850, skillRatings: {}, stats: { bySkill: {} }, seenIds: [dueQ.id], recentIds: [],
+    mistakes: { c: { due: Date.now() - 1000, retired: false, questionIds: [dueQ.id] } }, premium: false },
+    { count: 10, mode: 'review', seed: 9, premium: false });
+  ok('due mistake repeats in Mistake Review', dueReview.some(q => q.id === dueQ.id));
+}
+
+// ===== No-repeat policy (Ct: no same questions unless checking mistakes) =====
+{
+  const seen100 = bank.filter((q, i) => q.level <= 3 && q.skill !== 'Listening' && i % 2 === 0).slice(0, 100).map(q => q.id); // spread across skills; free Listening pool is only 9, tested separately below
+  const seenSet = new Set(seen100);
+  const base = { rating: 700, skillRatings: {}, stats: { bySkill: {} }, mistakes: {}, seenIds: seen100, recentIds: [], premium: false, unlockedLevel: 3 };
+  for (const [mode, count] of [['daily',10],['quick',5],['weak',10],['hkfixer',10],['phrasal',10],['business',10],['listening',8]]) {
+    const sel = L.selectSession(bank, base, { count, mode, seed: 17, premium: false });
+    ok('no-repeat ' + mode + ': zero seen after 100 seen', sel.questions.length === count && sel.questions.every(q => !seenSet.has(q.id)) && sel.recycledCount === 0 && sel.freshCount === count);
+  }
+  // Premium daily also strict
+  const premSel = L.selectSession(bank, { ...base, premium: true, rating: 1400 }, { count: 10, mode: 'daily', seed: 4, premium: true });
+  ok('no-repeat premium daily: zero seen', premSel.questions.every(q => !seenSet.has(q.id)) && premSel.recycledCount === 0);
+  // Sequential quests never repeat until fresh pool drains (simulate answering)
+  {
+    let seenIds = [], repeats = 0, total = 0;
+    for (let round = 0; round < 15; round++) {
+      const sel = L.selectSession(bank, { rating: 700, skillRatings: {}, stats: { bySkill: {} }, mistakes: {}, seenIds, recentIds: [], premium: false },
+        { count: 10, mode: 'daily', seed: 100 + round, premium: false });
+      repeats += sel.questions.filter(q => seenIds.includes(q.id)).length;
+      total += sel.questions.length;
+      seenIds = seenIds.concat(sel.questions.map(q => q.id));
+    }
+    ok('15 sequential daily quests: 150 questions, zero repeats', total === 150 && repeats === 0);
+  }
+  // Exhausted small pool recycles least-recently-seen first
+  const tiny = Array.from({ length: 12 }, (_, i) => ({ id: 't' + i, skill: 'Grammar', level: 2, type: 'mcq', prompt: 'p' + i }));
+  const tinyState = { rating: 700, skillRatings: {}, stats: { bySkill: {} }, mistakes: {}, premium: false };
+  const exhausted = L.selectSession(tiny, { ...tinyState, seenIds: tiny.map(q => q.id) }, { count: 10, mode: 'daily', seed: 3, premium: false });
+  ok('exhausted pool: all recycled, oldest 10 first', exhausted.freshCount === 0 && exhausted.recycledCount === 10 &&
+    JSON.stringify([...exhausted.recycledIds].sort()) === JSON.stringify(tiny.slice(0, 10).map(q => q.id).sort()) && exhausted.exhausted === true);
+  const partial = L.selectSession(tiny, { ...tinyState, seenIds: tiny.slice(0, 8).map(q => q.id) }, { count: 10, mode: 'daily', seed: 3, premium: false });
+  ok('partial pool: 4 fresh + 6 oldest recycled', partial.freshCount === 4 && partial.recycledCount === 6 &&
+    partial.questions.filter(q => ['t8','t9','t10','t11'].includes(q.id)).length === 4 &&
+    JSON.stringify([...partial.recycledIds].sort()) === JSON.stringify(tiny.slice(0, 6).map(q => q.id).sort()));
+  // Checkpoint fresh-first, then oldest recycled with meta
+  const cpSeen = bank.filter((q, i) => q.level <= 3 && i % 2 === 0).slice(0, 100).map(q => q.id);
+  const cpMeta = L.selectCheckpointWithMeta(bank, { seenIds: cpSeen }, 3, 11);
+  ok('checkpoint fresh-first: zero seen while fresh remain', cpMeta.questions.length === 20 && cpMeta.recycledCount === 0 && cpMeta.questions.every(q => !cpSeen.includes(q.id)));
+  const cpTiny = Array.from({ length: 30 }, (_, i) => ({ id: 'c' + i, skill: L.SKILLS[i % 6], level: i % 2 ? 3 : 2, type: 'mcq', prompt: 'cp' + i }));
+  const cpEx = L.selectCheckpointWithMeta(cpTiny, { seenIds: cpTiny.slice(0, 25).map(q => q.id) }, 3, 5);
+  ok('checkpoint exhausted: 5 fresh + 15 oldest recycled, meta honest', cpEx.questions.length === 20 && cpEx.freshCount === 5 && cpEx.recycledCount === 15 &&
+    JSON.stringify([...cpEx.recycledIds].sort()) === JSON.stringify(cpTiny.slice(0, 15).map(q => q.id).sort()));
+  // Placement avoids seen when a fresh alternative exists; else least-recently-seen
+  const near = bank.filter(q => q.type !== 'build' && Math.abs(q.level - 3) <= 1);
+  const onlyFresh = near[near.length - 1];
+  const pl = L.selectPlacementQuestion(bank, { seenIds: near.filter(q => q.id !== onlyFresh.id).map(q => q.id) }, { level: 3, excludeIds: [], seed: 8 });
+  eq('placement picks the one unseen near-level question', pl.id, onlyFresh.id);
+  const plOld = L.selectPlacementQuestion(tiny.map(q => ({ ...q, level: 3 })), { seenIds: tiny.map(q => q.id) }, { level: 3, excludeIds: [], seed: 8 });
+  eq('placement all-seen falls back to least-recently-seen', plOld.id, 't0');
+  const listenSeen = bank.filter(q => q.skill === 'Listening' && q.level <= 3).map(q => q.id);
+  const listenEx = L.selectSession(bank, { ...base, seenIds: listenSeen }, { count: 8, mode: 'listening', seed: 2, premium: false });
+  ok('listening pool exhausted (9 free): recycles oldest, labelled in meta', listenSeen.length === 9 && listenEx.freshCount === 0 && listenEx.recycledCount === 8 &&
+    JSON.stringify([...listenEx.recycledIds].sort()) === JSON.stringify(listenSeen.slice(0, 8).sort()));
+  ok('freshRemaining per mode', L.freshRemaining(bank, { seenIds: seen100, mistakes: {} }, false, 'hkfixer') ===
+    bank.filter(q => q.skill === 'HK Mistake Fixer' && q.level <= 3 && !seenSet.has(q.id)).length);
 }
 
 // ===== UI smoke test (regression: renderPremium undefined `ts` blanked the play screen) =====
@@ -289,11 +350,17 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   const bankSrc = fs.readFileSync(new URL('../docs/questions.js', import.meta.url), 'utf8');
   const readme = fs.readFileSync(new URL('../README.md', import.meta.url), 'utf8');
   ok('no old mascot name remains (word-boundary)', !/\bN[g]\b/.test(html + logicSrc + bankSrc + readme));
+  ok('no flag emoji anywhere (Windows renders it as letters)', !/[\u{1F1E6}-\u{1F1FF}]{2}/u.test(html + logicSrc + bankSrc + readme));
+  ok('no HK HK duplication', !(html + logicSrc + bankSrc + readme).includes('HK HK'));
+  ok('HK prompts clean', bankSrc.includes("'HK trap — choose the correct sentence:'") && bankSrc.includes("'Spot the mistake — which sentence is correct?'"));
+  ok('HK badge marker used instead of flag', html.includes('hk-badge'));
+  ok('fresh-first copy in app', html.includes('Fresh questions first') && html.includes('repeats only in Mistake Review'));
+  ok('seenIds order maintained as last-seen order', html.includes('order = last-seen order'));
   ok('mascot renamed to Paw', html.includes('I’m Paw') && html.includes('Paw remembers every mistake'));
   ok('map renders from islandStates + How to climb copy', html.includes('L.islandStates(S)') && html.includes('How to climb to Level') && html.includes('stretch (+1 level)'));
   ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
   const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
-  ok('service worker cache bumped to pawlevel-v4', sw.includes("pawlevel-v4"));
+  ok('service worker cache bumped to pawlevel-v5', sw.includes("pawlevel-v5"));
   const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
   const errors = [];
   class El {
