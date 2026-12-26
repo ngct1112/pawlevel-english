@@ -241,7 +241,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   const isl6 = L.islandStates(prem6);
   ok('premium L6: L1-L5 reached, L6 current, none locked', isl6.slice(0, 5).every(i => i.state === 'reached') && isl6[5].state === 'current' && isl6.slice(0, 6).every(i => !i.locked));
   eq('premium L6: L7 next-locked with gate reason', isl6[6].state, 'next-locked');
-  ok('next island reason names exact gates', /level points/.test(isl6[6].reason) && /checkpoint/.test(isl6[6].reason));
+  ok('next island reason: ready points to How to climb, no old name', isl6[6].reason === 'Ready — see How to climb' && !/checkpoint/i.test(isl6[6].reason));
   const confirmed = L.islandStates({ ...prem6, ratedCount: 120, checkpoints: { 6: true } });
   ok('confirmed status after 100 rated + checkpoint', confirmed[5].label.includes('Confirmed'));
   const riskIsl = L.islandStates({ rating: 600, ratedCount: 80, ratedBySkill: { Grammar: 20, Vocabulary: 20, Listening: 20, Reading: 20 }, unlockedLevel: 4, premium: true });
@@ -253,7 +253,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   const freeCp = L.selectQuestions(bank, { ...ctState, seenIds: [] }, { count: 20, mode: 'checkpoint', seed: 5, premium: false });
   ok('L4 checkpoint selection: 20 Qs at L3-L4 only (access gated in UI)', freeCp.length === 20 && freeCp.every(q => q.level >= 3 && q.level <= 4) && freeCp.some(q => q.level === 4));
   ok('free L4 checkpoint locked', L.isModeLocked('checkpoint', ctState));
-  ok('free L2 checkpoint open', !L.isModeLocked('checkpoint', { rating: 490, unlockedLevel: 1, premium: false }));
+  ok('free L2: no test mode (Levels 2-3 automatic)', L.isModeLocked('checkpoint', { rating: 490, unlockedLevel: 1, premium: false }));
   // Climb clarity maths
   const climb = L.climbInfo(ctState);
   ok('climbInfo exact remaining', climb.pointsToNext === 90 && climb.ratedRemaining === 20 && climb.ratedNeeded === 40 && climb.skillsRemaining === 2 && climb.checkpointTarget === 4 && climb.checkpointRequired === true && climb.stretchCappedByFreePlan === true);
@@ -359,13 +359,13 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('no HK HK duplication', !(html + logicSrc + bankSrc + readme).includes('HK HK'));
   ok('HK prompts clean', bankSrc.includes("'HK trap — choose the correct sentence:'") && bankSrc.includes("'Spot the mistake — which sentence is correct?'"));
   ok('HK badge marker used instead of flag', html.includes('hk-badge'));
-  ok('free modes copy in app', html.includes('Free: Daily Quest + Mistake Review') && html.includes('Premium: all other modes'));
+  ok('free modes copy in app', html.includes('Free: Level check + Daily Quest. Premium: everything else.'));
   ok('seenIds order maintained as last-seen order', html.includes('order = last-seen order'));
   ok('mascot renamed to Paw', html.includes('I’m Paw') && html.includes('Paw remembers every mistake'));
   ok('map renders from islandStates + game copy', html.includes('L.islandStates(S)') && html.includes('How to climb to Level') && html.includes('Everyone starts at Level 1'));
   ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
   const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
-  ok('service worker cache bumped to pawlevel-v11', sw.includes("pawlevel-v11"));
+  ok('service worker cache bumped to pawlevel-v12', sw.includes("pawlevel-v12"));
   const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
   const errors = [];
   class El {
@@ -417,7 +417,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   sandbox.nextQuestion();
   ok('continue/next shows next question', hasQuestion());
   vm.runInContext('S.premium=true;save();', sandbox); // trial/premium unlocks all modes
-  for (const mode of ['daily','hkfixer','phrasal','quick','weak','checkpoint','listening','business']) {
+  for (const mode of ['daily','hkfixer','phrasal','quick','weak','listening','business']) {
     sandbox.startSession(mode);
     if (!hasQuestion()) sandbox.renderQuestion();
     ok('mode ' + mode + ' renders a question', hasQuestion());
@@ -444,10 +444,27 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   vm.runInContext("S.rating=850;S.ratedCount=20;S.ratedBySkill={Grammar:10,Vocabulary:10};S.unlockedLevel=1;S.premium=false;S.trialEndsAt=null;S.checkpoints={};renderAll();", sandbox);
   const mapHtml = els.levelMap.innerHTML;
   ok('UI map: L2 reached + L3 You are here, not locked', mapHtml.includes('Level 2') && mapHtml.includes('✅ Reached') && mapHtml.includes('📍 You are here'));
-  ok('UI next island simple Premium copy', els.levelNext.textContent.includes('Level 4 is Premium') && els.levelNext.textContent.includes('Free game: Levels 1–3'));
+  ok('UI climb box: free L3 needs Premium + Level-up test', els.levelNext.textContent.includes('Level 4 needs Premium + Level-up test') && els.gateRow.innerHTML.includes('Level 4 needs Premium + Level-up test'));
   ok('UI auto-sync claimed island to 3', vm.runInContext("S.unlockedLevel", sandbox) === 3);
   sandbox.startSession('checkpoint');
-  ok('UI free L4 checkpoint locked to Premium', vm.runInContext('session', sandbox) === null && els['view-premium'].classList.contains('active'));
+  ok('UI free L4 Level-up test locked to Premium', vm.runInContext('session', sandbox) === null && els['view-premium'].classList.contains('active'));
+  ok('UI mode lists have no Level-up test card', !els.modeGrid.innerHTML.includes('Level-up test') && !els.modeGridMore.innerHTML.includes('Level-up test') && !els.modeGrid.innerHTML.includes('Checkpoint'));
+  // Premium but not ready: no test button anywhere in climb box.
+  vm.runInContext("S.premium=true;S.rating=850;S.ratedCount=20;S.ratedBySkill={Grammar:10,Vocabulary:10};S.skillRatings={Grammar:850,Vocabulary:850};S.unlockedLevel=3;S.checkpoints={};renderAll();", sandbox);
+  ok('UI premium not ready: no Level-up test in climb box', !els.levelNext.textContent.includes('Level-up test') && !els.gateRow.innerHTML.includes('Level-up test'));
+  sandbox.quitSession(); sandbox.startSession('checkpoint');
+  ok('UI premium not ready: test cannot start', vm.runInContext('session', sandbox) === null);
+  // Premium + ready: test appears only in climb box and starts 20 questions.
+  vm.runInContext("S.ratedCount=40;S.ratedBySkill={Grammar:10,Vocabulary:10,Listening:10,Reading:10};S.skillRatings={Grammar:850,Vocabulary:850,Listening:850,Reading:850};renderAll();", sandbox);
+  ok('UI premium ready: climb box offers Level-up test', els.levelNext.textContent.includes('Ready? Take the Level-up test: 20 questions, pass 15. Pass = Level 4 opens.') && els.gateRow.innerHTML.includes('🏁 Level-up test: 20 questions, pass 15'));
+  sandbox.startSession('checkpoint');
+  ok('UI ready Level-up test starts 20 questions', vm.runInContext('session && session.queue.length', sandbox) === 20 && els.sessionTitle.textContent.includes('Level-up test'));
+  sandbox.quitSession();
+  // Free notebook + primary CTA: mistakes saved, review locked, Daily Quest instead.
+  vm.runInContext("S.premium=false;S.trialEndsAt=null;S.totalAnswered=20;S.mistakes={trap:{due:0,retired:false,count:1,sample:'discuss about',questionIds:[]}};renderAll();", sandbox);
+  ok('UI free notebook locked with simple copy', els.notebookList.innerHTML.includes('Premium: review your mistakes') && els.notebookReviewBtn.textContent.includes('Premium: review your mistakes'));
+  sandbox.primaryAction();
+  ok('UI free primary CTA goes to Daily Quest, not locked review', vm.runInContext('session && session.mode', sandbox) === 'daily');
   sandbox.primaryAction();
   if (!hasQuestion()) sandbox.renderQuestion();
   ok('play still shows question after premium/goal/navigation', hasQuestion());
@@ -608,12 +625,12 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('UI extra replay floors score at 0', run('S.score') === 0 && run('session.scoreDelta') === -3);
   sb.speakCurrent();
   ok('UI extra replay at 0 stays 0', run('S.score') === 0 && run('session.scoreDelta') === -3);
-  // checkpoint listening follows same rule
-  run('S.score=50;save();');
+  // Level-up test listening follows same rule (premium + ready state)
+  run('S.score=50;S.premium=true;S.rating=850;S.unlockedLevel=3;S.ratedCount=40;S.ratedBySkill={Grammar:10,Vocabulary:10,Listening:10,Reading:10};S.skillRatings={Grammar:850,Vocabulary:850,Listening:850,Reading:850};S.checkpoints={};save();');
   sb.startSession('checkpoint');
   run("session.current=PawLevelBank.bank.find(q=>q.type==='listening');session.queue[session.idx]=session.current;renderQuestion();");
   sb.speakCurrent(); sb.speakCurrent(); sb.speakCurrent();
-  ok('UI checkpoint listening extra replay -5', run('S.score') === 45 && run('session.listenPlays') === 3);
+  ok('UI Level-up test listening extra replay -5', run('S.score') === 45 && run('session.listenPlays') === 3);
   eq('UI replay simulation zero render errors', errs3.length, 0);
 }
 
@@ -972,7 +989,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('quest cards show questions + time/pass', modeSubs.filter(x => /questions? · (\d+ min|5:00 timer|pass)|sentence · 1 min|mistakes/.test(x)).length >= 10);
   ok('points card on home', htmlW.includes('✅ Correct: Easy') && htmlW.includes('❌ Wrong:') && htmlW.includes('💡 Hint:'));
   ok('points tag before answering', htmlW.includes('L.pointsLabel(q.level)'));
-  ok('placement result simple selling copy', ['Your English is about Level','You can:','Weakest:','Your game','Levels 1–3 are easy and free. Climb fast.','Premium opens Levels 4–10 + all modes','Estimate from 15 questions'].every(x => htmlW.includes(x)));
+  ok('placement result simple selling copy', ['Your English is about Level','You can:','Weakest:','Your game','Levels 2–3 open automatically.','Free: Level check + Daily Quest. Premium: everything else.','Estimate from 15 questions'].every(x => htmlW.includes(x)));
   ok('hero short: two clear numbers', htmlW.includes('Know your English') && htmlW.includes('Climb the game'));
   ok('details How it works present', (htmlW.match(/How it works/g) || []).length >= 2);
 }
@@ -1050,14 +1067,24 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('time bonus next day again', L.completeDailyQuestTimer(tb1.state, '2026-12-27', 70).bonus === 20);
 
   // Free vs Premium modes.
-  for (const m of ['placement', 'daily', 'review'])
+  eq('free is exactly Level check + Daily Quest', JSON.stringify(L.FREE_MODES), JSON.stringify(['placement', 'daily']));
+  for (const m of ['placement', 'daily'])
     ok('free mode open: ' + m, !L.isModeLocked(m, { premium: false, rating: 490, unlockedLevel: 1 }));
-  for (const m of ['quick', 'weak', 'hkfixer', 'phrasal', 'business', 'listening', 'speaking', 'dailychallenge'])
+  for (const m of ['review', 'quick', 'weak', 'hkfixer', 'phrasal', 'business', 'listening', 'speaking', 'dailychallenge', 'checkpoint'])
     ok('premium mode locked free: ' + m, L.isModeLocked(m, { premium: false, rating: 490, unlockedLevel: 1 }));
   const trialState = L.startTrial({ rating: 490, unlockedLevel: 1 }, Date.now()).state;
-  ok('trial unlocks all modes', ['quick', 'hkfixer', 'dailychallenge', 'speaking'].every(m => !L.isModeLocked(m, trialState)));
-  ok('expired trial re-locks premium modes', L.isModeLocked('hkfixer', { ...trialState, trialEndsAt: Date.now() - 1000 }, Date.now()));
-  ok('premium unlocks L4 checkpoint', !L.isModeLocked('checkpoint', { premium: true, rating: 850, unlockedLevel: 3 }));
+  ok('trial unlocks everything else', ['review', 'quick', 'hkfixer', 'dailychallenge', 'speaking', 'checkpoint'].every(m => !L.isModeLocked(m, trialState)));
+  ok('expired trial re-locks premium modes incl review', L.isModeLocked('hkfixer', { ...trialState, trialEndsAt: Date.now() - 1000 }, Date.now()) && L.isModeLocked('review', { ...trialState, trialEndsAt: Date.now() - 1000 }, Date.now()));
+  ok('premium unlocks Level-up test access', !L.isModeLocked('checkpoint', { premium: true, rating: 850, unlockedLevel: 3 }));
+  ok('mistake review locked for free', L.isModeLocked('review', { premium: false, rating: 490, unlockedLevel: 1 }));
+  // Level-up test readiness: premium + evidence + balance only.
+  const readyState = { premium: true, rating: 850, unlockedLevel: 3, ratedCount: 40,
+    ratedBySkill: { Grammar: 10, Vocabulary: 10, Listening: 10, Reading: 10 },
+    skillRatings: { Grammar: 850, Vocabulary: 850, Listening: 850, Reading: 850 }, checkpoints: {} };
+  ok('Level-up test ready when premium + proof done', L.climbInfo(readyState).levelUpTestReady === true);
+  ok('Level-up test not ready without evidence', L.climbInfo({ ...readyState, ratedCount: 20 }).levelUpTestReady === false);
+  ok('Level-up test not ready for free user', L.climbInfo({ ...readyState, premium: false }).levelUpTestReady === false);
+  ok('free plan days are Daily Quest only', L.personalisedPlan({ premium: false, rating: 490 }).days.every(d => d.includes('Daily Quest') && !d.includes('Mistake Review')));
 
   // Daily Quest taste: >=2 HK/phrasal when fresh available.
   let tasteOk = true, tasteMin = 99;
@@ -1069,6 +1096,15 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
     tasteMin = Math.min(tasteMin, taste); if (taste < 2) tasteOk = false;
   }
   ok('daily quest includes >=2 HK/phrasal (30 seeds, min ' + tasteMin + ')', tasteOk);
+  let mixOk = true;
+  for (let seed = 1; seed <= 30; seed++) {
+    const sel = L.selectSession(bank, { rating: 490, skillRatings: {}, stats: { bySkill: {} },
+      mistakes: {}, seenIds: [], recentIds: [], premium: false },
+      { count: 10, mode: 'daily', seed, premium: false });
+    const skills = new Set(sel.questions.map(q => q.skill));
+    if (!L.DAILY_MIX_SKILLS.every(sk => skills.has(sk))) mixOk = false;
+  }
+  ok('daily quest mixes vocab/grammar/HK/phrasal/listening/business (30 seeds)', mixOk);
 
   // UI copy: simple two numbers, timer, locked modes, migration notice.
   const fsT = require('node:fs');
@@ -1076,7 +1112,11 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('UI: two clear numbers copy', ['Your English:','Your game level','placement = your English estimate. Game starts at Level 1'].every(x => htmlT.includes(x)));
   ok('UI: daily timer + bonus copy', ['sessionTimer','Finish fast = bonus: +30 / +20 / +10','Time up — finish for points, no time bonus','⏱️ Time bonus +'].every(x => htmlT.includes(x)));
   ok('UI: locked mode cards', htmlT.includes('🔒 Premium') && htmlT.includes('openPremiumModes') && htmlT.includes('L.isModeLocked(mode,S)'));
-  ok('UI: free/premium simple copy', htmlT.includes('Free: Daily Quest, Levels 1–3.') && htmlT.includes('Premium: all modes, Levels 4–10.'));
+  ok('UI: free/premium simple copy', htmlT.includes('Free: Level check + Daily Quest. Premium: everything else.'));
+  ok('UI: no old test name in user copy (internal state keys allowed)', !/Checkpoint/.test(htmlT) && !/ checkpoint[\s.,:;!?')\]]/.test(htmlT));
+  ok('UI: Level-up test FAQ simple', htmlT.includes('What is the Level-up test?') && htmlT.includes('A short exam to open the next level. Not a daily mode.'));
+  ok('UI: Levels 2-3 open automatically copy', htmlT.includes('Levels 2–3 open automatically'));
+  ok('UI: premium review copy', htmlT.includes('Premium: review your mistakes'));
   ok('UI: placement unlocks nothing in code', htmlT.includes('Placement unlocks nothing') && !htmlT.includes('blendPlacement(S.rating'));
 }
 
