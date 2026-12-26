@@ -17,7 +17,7 @@ cd docs && python3 -m http.server 8000
 # visit http://localhost:8000
 ```
 
-Tap **🔧 HK Mistake Fixer**, **🚀 Phrasal Verb Power**, or **🎯 Find my level** (15 adaptive questions). Get one wrong on purpose, then open **📓 Mistakes** and tap **⏩ Simulate tomorrow** to see spaced review work.
+Tap **🎯 Find my level** first: 15 questions, about 3 minutes. It starts at Level 5 and adapts — hard when you do well, easier when you struggle — so strong and weak learners both get a real answer, not 15 easy questions. Get one wrong on purpose, then open **📓 Mistakes** and tap **⏩ Simulate tomorrow** to see spaced review work.
 
 ## The core system
 
@@ -63,7 +63,8 @@ Two numbers, kept separate everywhere in the UI:
 - **Normal quests** (Daily, Quick 5, Weak-Spot, Business, HK Mistake Fixer, Phrasal Verb Power, Listening): **unseen questions only** while enough fresh remain in that mode's pool within your plan cap. Seen questions are excluded outright, not just deprioritised — verified by simulation: 15 sequential Daily Quests = 150 questions, zero repeats.
 - **Mistake Review is the only repeat mode**: due Mistake Notebook questions repeat there on purpose (labelled "📓 Mistake Review — repeats on purpose"), and are **excluded from normal quests** rather than injected silently. The primary CTA routes to review when reviews are due.
 - **Checkpoint**: 20 fresh unseen questions first; repeats only if fewer than 20 fresh remain, recycled least-recently-seen first, and the result screen states how many were recycled.
-- **Placement**: unseen near-level questions first; least-recently-seen only if no fresh alternative exists.
+- **Placement (redesigned)**: 15 questions, ~3 minutes. True adaptive staircase starting at **Level 5**: Q1–6 move **±2 levels** to find your range fast, then **±1** to converge, final questions confirm at your estimate and one above. Skills rotate (vocabulary, grammar, HK mistakes, phrasal verbs, business/conversation, listening/reading, idioms/spelling), **max 4 per skill**. Selection prefers **62 new placement-grade L4–L10 questions** (`placement:true`, close distractors: collocations, tense/aspect, conditionals, phrasal verbs in context, inference, register) and unseen questions; least-recently-seen only if no fresh alternative. Estimate = maximum-likelihood level score under the same 3PL model, capped so 15 questions cannot prove the scale extremes. Result page is simple and selling: “Your level: Level 6 · B1+ / You can: … / Next: Level 7 / Weakest: … / Free: Levels 1–3. Premium: train at your level, Levels 4–10”, with honest trial/waitlist CTA above Level 3 (payment still not open) and “Estimate from 15 questions. Play more to confirm.”
+- **Placement simulations** (400 seeds each; accuracy 90% far below / 85% below / 65% at / 40% above / 25% far above true level): true L2 → median **L2**, 90.0% within ±1, avg 6.9/15 correct, 10.9 questions ≤L4; true L4 → median **L4**, 90.8% within ±1, 7.5/15; true L6 → median **L6**, 94.8% within ±1, 8.2/15, 7.8 questions L7+; true L8 → median **L8**, 93.0% within ±1, 9.0/15, 12.8 questions L7+. All-correct reaches L10 questions and a L9+ estimate; all-wrong falls to L1 questions and a L1 estimate. Nobody gets 15 easy questions.
 - **Pool exhaustion**: when a mode's fresh pool runs out (e.g. free Listening now has 39 questions), the quest recycles your **least-recently-seen** questions first (`seenIds` order = last-seen order), each labelled "♻️ recycled oldest — fresh pool finished" with a toast at session start. Recycled repeats earn Paw Points only, zero rating credit. Fresh-remaining count is shown on Home.
 - Every question is tagged **✨ fresh question** / **♻️ recycled** / **📓 review repeat** so the policy is visible, not just promised.
 
@@ -74,6 +75,7 @@ Two numbers, kept separate everywhere in the UI:
 - Hint: earn 4 fewer points on a correct answer (button reads “💡 Hint (earn 4 fewer pts)”); no extra penalty if still wrong
 - Wrong: **−3 / −5**, but never below your current level floor and never negative
 - Lifetime score and weekly score tracked separately; weekly tiers Bronze → Diamond
+- **Simple wording everywhere:** hero = “First, know your real level. Then fix your mistakes and climb.” Home points card: “✅ Correct: Easy +10 · Medium +15 · Hard +25 / ❌ Wrong: −3 (Hard −5) / 💡 Hint: −4 / ⚡ Fast: +3”. Every question shows **“Correct = +15 pts”** before answering; feedback is one line: “🎉 Correct! +18 pts (base 15 + fast 3)”. Quest cards are one short line: “10 questions · 3 min · +10 to +25 each”. Detail lives in collapsed **How it works**; “rating” is shown as **level score** (ability) vs points (effort).
 
 ### What makes it better than a generic quiz app
 
@@ -81,7 +83,7 @@ Two numbers, kept separate everywhere in the UI:
 2. **🚀 Phrasal Verb Power (main selling point)** — 44 phrasal-verb questions (*put off, follow up, come up with, run out of, sort out, put up with…*) in workplace + daily contexts with Chinese notes. Dedicated quest mode; 23 at free Levels 1–3.
 3. **Mistake Notebook** — every error saved by concept, resurfaces same-session then day 1/3/7, retires after 2 consecutive correct reviews, relapse resets it.
 4. **Adaptive engine** — per-skill Elo ratings; sessions mix weak skills and fresh material near your ability (due reviews live in Mistake Review).
-5. **584 original questions** across HK Mistake Fixer (68), Phrasal Verbs (44), Vocabulary (90), Grammar (60), Business (60, including 30 at free Levels 1–3 so free Business mode uses real email/meeting/phone questions), Spelling/word forms (38), Listening (90, browser TTS, speed/length scale with level), Idioms (30), Conversation (30), Prepositions/articles (30), Sentence Building (24), Reading (20). Every question has EN explanation, Traditional Chinese note, example and concept tag.
+5. **646 original questions** across HK Mistake Fixer (76), Phrasal Verbs (52), Vocabulary (100), Grammar (70), Business (66, including 30 at free Levels 1–3), Spelling/word forms (38), Listening (96, browser TTS, speed/length scale with level), Idioms (34), Conversation (34), Prepositions/articles (30), Sentence Building (24), Reading (26), including 62 placement-grade L4–L10 questions with close distractors. Every question has EN explanation, Traditional Chinese note, example and concept tag.
 6. **HK pain points** taught explicitly: *discuss about* ❌, *marry with* ❌, articles, uncountables (*advice, furniture, progress*), since/for, preposition collocations.
 7. **Rich feedback** — why correct, why your choice was wrong, memory trick, hear-the-example TTS, hint button.
 8. **Progress you can understand** — level ring, CEFR can-do statements, skill profile, score-history chart, streak calendar/goal, achievements, shareable PNG report card, export/import JSON.
@@ -89,7 +91,7 @@ Two numbers, kept separate everywhere in the UI:
 
 ### Modes
 
-Daily Quest (10) · 🔧 HK Mistake Fixer (10) · 🚀 Phrasal Verb Power (10) · Quick 5 · Weak-Spot Training · Mistake Review · Level Checkpoint · Listening Sprint · Business English · Placement Test (15 adaptive). Mixed quests are weighted toward HK Mistake Fixer + Phrasal Verbs, and both appear in the skill profile / Mistake Notebook by concept.
+Daily Quest (10) · 🔧 HK Mistake Fixer (10) · 🚀 Phrasal Verb Power (10) · Quick 5 · Weak-Spot Training · Mistake Review · Level Checkpoint · Listening Sprint · Business English · Find My Level (15 adaptive, starts L5). Mixed quests are weighted toward HK Mistake Fixer + Phrasal Verbs, and both appear in the skill profile / Mistake Notebook by concept.
 
 ### Ranking — honest preview
 
@@ -109,7 +111,7 @@ Ct's chosen model. **Free plan:** Levels 1–3 fully playable — placement test
 Cloudflare Pages (free)  ── serves docs/ static files, runs no code
   docs/index.html          app UI + session engine
   docs/logic.js            shared pure logic (levels, scoring, Elo, SRS) — browser + Node
-  docs/questions.js        584-question original bank
+  docs/questions.js        646-question original bank
 Browser localStorage       guest progress on-device (always works, no forced login)
 Cloudflare Worker          worker/worker.js + worker/auth.js — Google OAuth, sessions,
                            progress sync, waitlist/feedback, optional AI feedback
@@ -133,7 +135,7 @@ Cloudflare D1 (free)       users / sessions (hashed) / auth_codes / progress / s
 ## Tests
 
 ```bash
-node tests/run-tests.mjs   # 372 tests
+node tests/run-tests.mjs   # 407 tests
 ```
 
 Covers True Level Rating (band mapping, guessing-floor expected score, hard-gain/easy-loss magnitudes, repeat/hint/too-fast/too-easy zero credit, guesser + 80%-user + L1-farmer simulations, evidence/confidence, skill-balance gate, checkpoint 15/20 pass vs 14/20 fail + fresh-question retakes, old-save migration, at-risk recalibration), Paw Points scoring (+/−/floor/combo/fast/hint), free-cap model (free score 5,000 → Level 3, Premium → higher, Levels 4–10 locked free / unlocked Premium, free questions capped ≤L3, placement estimate uncapped, old-save migration), rating/evidence/balance/checkpoint level gates + anti-farming, Elo, placement estimation/adaptation, adaptive selection (60/25/15 difficulty-mix distribution simulated at L1/L3-free/L6, listening-only), strict no-repeat policy (zero seen in every normal mode after 100 seen, 15 sequential quests = 150 questions zero repeats, due mistakes excluded from Daily / repeated only in Mistake Review, exhausted-pool oldest-first recycling, checkpoint fresh-first + recycled meta, placement unseen-first), no flag emoji / no duplicated-HK wording anywhere, island-state regression (True L3 + claimed L1 free → L1/L2 reached, L3 current, none locked; premium L6; at-risk recalibrating), checkpoint targeting (free L4 sample, stale-unlock ignored), climb-info exact remaining, SRS retire/relapse, streak logic, tiers/achievements, and full question-bank integrity (counts by skill/level, 4 unique options, valid answers, build-question consistency, explanation/zh/example present, no duplicate prompts). Syntax-checked: `logic.js`, `questions.js`, inline app script, `worker.js`. Served locally: index/logic/questions all HTTP 200. Secret scan clean. Plus a VM/DOM-stub UI smoke test that executes the real inline script and plays through load, primary CTA, every quest mode, answer/next, full-quest finish, placement, premium/trial, goal and navigation, asserting questions render with zero render errors (regression guard for a renderPremium undefined-variable crash that once blanked the play screen). Phase 1 accounts covered with mock D1 + mock Google (real RS256 id_token): OAuth start/state-cookie, state-mismatch rejection, callback → one-time code, single-use exchange, /me, progress CRUD + 409 version conflict + invalid-state rejection, CORS lock (app/localhost allowed, evil origin blocked), expired-session cleanup, wrong-audience/unverified-email rejection, logout revocation, delete-account wipes user/sessions/progress, unconfigured 503, worker health/waitlist/AI routes alongside auth, mergeProgress never-lose rules, and account-card UI states (launching soon / signed-in synced / offline). No headless-browser click-through was run; live Google sign-in needs Ct's deployed Worker.
@@ -164,12 +166,12 @@ Real weekly leagues with anti-cheat · speech recognition pronunciation scoring 
 
 - `docs/index.html` — app (UI, sessions, dashboard, notebook, league, premium preview)
 - `docs/logic.js` — shared pure logic
-- `docs/questions.js` — 584 original questions
+- `docs/questions.js` — 646 original questions
 - `worker/worker.js` — API entry (auth + waitlist/feedback + optional AI feedback)
 - `worker/auth.js` — Google OAuth, hashed sessions, progress sync, delete account
 - `worker/schema.sql` / `worker/wrangler.toml` / `worker/DEPLOY.md` — D1 schema, Worker template, Ct deploy guide
 - `worker/waitlist.js` — standalone waitlist/feedback Worker (alternative)
-- `tests/run-tests.mjs` — 372 automated tests
+- `tests/run-tests.mjs` — 407 automated tests
 - `README.md` — this file
 
 ## PM audit (10-year PM lens) — judgement, fixes, remaining roadmap
@@ -189,7 +191,7 @@ Fixed in this pass (P0/P1):
 - **Accessibility:** focus-visible rings, 44px tap targets, aria-live feedback/toast, keyboard-operable mode cards and islands, prefers-reduced-motion, darker muted text contrast.
 - **Waitlist honesty:** copy now states there is no server and Paw cannot email from the on-device list; share + delete-my-data actions added. Local-only analytics event log (capped, on-device) for funnel counts.
 
-Still NOT done (needs backend deploy/money/real users — honestly labelled in-app): accounts backend deploy (code ready, `worker/DEPLOY.md`), real payments, real waitlist backend/email, push reminders, speaking/writing assessment, real leagues/anti-cheat, teacher calibration of question difficulty, content depth beyond 584 questions (free slice exhausts in ~3 weeks of daily play), A/B testing infrastructure. Next validation step is distribution to HK learners and watching Day-7 return + trial starts, not more features.
+Still NOT done (needs backend deploy/money/real users — honestly labelled in-app): accounts backend deploy (code ready, `worker/DEPLOY.md`), real payments, real waitlist backend/email, push reminders, speaking/writing assessment, real leagues/anti-cheat, teacher calibration of question difficulty, content depth beyond 646 questions (free slice exhausts in ~3 weeks of daily play), A/B testing infrastructure. Next validation step is distribution to HK learners and watching Day-7 return + trial starts, not more features.
 
 ## Listening scales with level (faster, longer, harder)
 
