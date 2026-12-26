@@ -17,7 +17,7 @@ cd docs && python3 -m http.server 8000
 # visit http://localhost:8000
 ```
 
-Tap **🇭🇰 HK Mistake Fixer**, **🚀 Phrasal Verb Power**, or **🎯 Find my level** (15 adaptive questions). Get one wrong on purpose, then open **📓 Mistakes** and tap **⏩ Simulate tomorrow** to see spaced review work.
+Tap **🔧 HK Mistake Fixer**, **🚀 Phrasal Verb Power**, or **🎯 Find my level** (15 adaptive questions). Get one wrong on purpose, then open **📓 Mistakes** and tap **⏩ Simulate tomorrow** to see spaced review work.
 
 ## The core system
 
@@ -52,11 +52,20 @@ Two numbers, kept separate everywhere in the UI:
 - **Evidence gates:** level is **Provisional** until ≥40 rated first attempts across ≥4 skills (confidence Low → Medium); **Confirmed** only after ≥100 rated + a passed checkpoint (confidence High). Dashboard shows rating, confidence, rated count and the next-gate checklist.
 - **Skill-balance gate:** no core skill (HK Mistake Fixer, Phrasal Verbs, Vocabulary, Grammar, Listening, Reading, Business, Conversation) with ≥5 rated questions may sit more than ~1.5 levels below overall; the weakest blocking skill is named. One-skill farming cannot confirm a level.
 - **Island map follows true level** (`islandStates`): levels below your true level show **✅ Reached** (colour icon), your level shows **📍 You are here**, the next island shows **🔒 with the exact gate reason** (rating points / rated questions / skills / checkpoint remaining), Levels 4–10 on free show **🔒 Premium**. A level at/below your true level is **never shown locked**. Status is honest: **◐ Provisional** until evidence + checkpoint confirm it, then **✅ Confirmed**. When rating crosses into a new band (with ≥10 rated first attempts or a placement) the island **auto-opens provisionally — no manual claim button** (`autoSyncUnlocked`, never demotes).
-- **Checkpoint exam** targets your **next true level** (never a stale claimed island): **20 fresh unseen mixed-skill questions**, **no hints**, need **≥75% (15/20)** — statistically far above guessing. **Free Level 3 users may take the Level 4 checkpoint as a free sample proof** of readiness; playing Level 4 quests stays Premium (free checkpoint target capped at 4). Per-skill breakdown shown; pass = +10 rating calibration + proof recorded, fail = −10 and level kept; retakes use fresh questions.
-- **Adaptive difficulty mix** (`adaptiveMix`, quota-tested): every normal quest is **~60% at your per-skill level, ~25% stretch (+1 level, within plan cap), ~15% one level below / review / weak-skill**, unseen-first with due Mistake Notebook questions prioritised inside the mix, ordered as a ramp (stretch last). Simulated per 10 questions: **L1 free = 7×L1 + 3×L2; L3 free = 1×L2 + 9×L3** (stretch would be Premium L4, so slots fill with hardest L3 and the UI says so); **L6 Premium = 1×L5 + 6×L6 + 3×L7**. As rating rises, question level rises; easy farming earns no rating gain. Home shows **“🧗 How to climb”** with exact remaining rating points, rated questions (x/40), skills (x/4) and checkpoint status.
+- **Checkpoint exam** targets your **next true level** (never a stale claimed island): **20 fresh unseen mixed-skill questions**, **no hints**, need **≥75% (15/20)** — statistically far above guessing. **Free Level 3 users may take the Level 4 checkpoint as a free sample proof** of readiness; playing Level 4 quests stays Premium (free checkpoint target capped at 4). Per-skill breakdown shown; pass = +10 rating calibration + proof recorded, fail = −10 and level kept; retakes use fresh questions while any remain (see no-repeat policy).
+- **Adaptive difficulty mix** (`adaptiveMix`, quota-tested): every normal quest is **~60% at your per-skill level, ~25% stretch (+1 level, within plan cap), ~15% one level below / review / weak-skill**, ordered as a ramp (stretch last), drawn under the strict no-repeat policy below. Simulated per 10 questions: **L1 free = 7×L1 + 3×L2; L3 free = 1×L2 + 9×L3** (stretch would be Premium L4, so slots fill with hardest L3 and the UI says so); **L6 Premium = 1×L5 + 6×L6 + 3×L7**. As rating rises, question level rises; easy farming earns no rating gain. Home shows **“🧗 How to climb”** with exact remaining rating points, rated questions (x/40), skills (x/4) and checkpoint status.
 - Rating can fall. If sustained evidence drops below your unlocked island, the level shows **“recalibrating / at risk”** rather than instant demotion; confirmed level changes only via checkpoint/calibration. Placement seeds the rating provisionally with wide uncertainty. Old saves migrate to a conservative provisional rating seeded from placement/score.
 
 **Honest limits:** PawLevel estimates vocabulary, grammar, listening and reading. **Speaking and writing are not yet assessed**, so the level is receptive + grammar/vocab based until those launch. It is **not an official CEFR exam**; the estimate sharpens as rated evidence grows.
+
+### No-repeat policy — fresh questions first (strict)
+
+- **Normal quests** (Daily, Quick 5, Weak-Spot, Business, HK Mistake Fixer, Phrasal Verb Power, Listening): **unseen questions only** while enough fresh remain in that mode's pool within your plan cap. Seen questions are excluded outright, not just deprioritised — verified by simulation: 15 sequential Daily Quests = 150 questions, zero repeats.
+- **Mistake Review is the only repeat mode**: due Mistake Notebook questions repeat there on purpose (labelled "📓 Mistake Review — repeats on purpose"), and are **excluded from normal quests** rather than injected silently. The primary CTA routes to review when reviews are due.
+- **Checkpoint**: 20 fresh unseen questions first; repeats only if fewer than 20 fresh remain, recycled least-recently-seen first, and the result screen states how many were recycled.
+- **Placement**: unseen near-level questions first; least-recently-seen only if no fresh alternative exists.
+- **Pool exhaustion**: when a mode's fresh pool runs out (e.g. free Listening has 9 questions), the quest recycles your **least-recently-seen** questions first (`seenIds` order = last-seen order), each labelled "♻️ recycled oldest — fresh pool finished" with a toast at session start. Recycled repeats earn Paw Points only, zero rating credit. Fresh-remaining count is shown on Home.
+- Every question is tagged **✨ fresh question** / **♻️ recycled** / **📓 review repeat** so the policy is visible, not just promised.
 
 ### Paw Points scoring (effort only, transparent in-app)
 
@@ -68,10 +77,10 @@ Two numbers, kept separate everywhere in the UI:
 
 ### What makes it better than a generic quiz app
 
-1. **🇭🇰 HK Mistake Fixer (main selling point)** — 68 questions rectifying common Hong Kong / Cantonese-transfer mistakes (*discuss about* ❌ → *discuss* ✅, *marry with*, *return back*, *I very like*, *open the light*, *eat medicine*, *advices/furnitures*, although…but, because…so…), each showing ❌ wrong → ✅ right with a Traditional Chinese note on the Cantonese reason behind the trap. Dedicated quest mode; 55 questions at free Levels 1–3, full library through Level 7 in Premium.
+1. **🔧 HK Mistake Fixer (main selling point)** — 68 questions rectifying common Hong Kong / Cantonese-transfer mistakes (*discuss about* ❌ → *discuss* ✅, *marry with*, *return back*, *I very like*, *open the light*, *eat medicine*, *advices/furnitures*, although…but, because…so…), each showing ❌ wrong → ✅ right with a Traditional Chinese note on the Cantonese reason behind the trap. Dedicated quest mode; 55 questions at free Levels 1–3, full library through Level 7 in Premium.
 2. **🚀 Phrasal Verb Power (main selling point)** — 44 phrasal-verb questions (*put off, follow up, come up with, run out of, sort out, put up with…*) in workplace + daily contexts with Chinese notes. Dedicated quest mode; 23 at free Levels 1–3.
 3. **Mistake Notebook** — every error saved by concept, resurfaces same-session then day 1/3/7, retires after 2 consecutive correct reviews, relapse resets it.
-4. **Adaptive engine** — per-skill Elo ratings; sessions mix weak skills, due reviews and new material near your ability.
+4. **Adaptive engine** — per-skill Elo ratings; sessions mix weak skills and fresh material near your ability (due reviews live in Mistake Review).
 5. **524 original questions** across HK Mistake Fixer (68), Phrasal Verbs (44), Vocabulary (90), Grammar (60), Business (60, including 30 at free Levels 1–3 so free Business mode uses real email/meeting/phone questions), Spelling/word forms (38), Listening (30, browser TTS), Idioms (30), Conversation (30), Prepositions/articles (30), Sentence Building (24), Reading (20). Every question has EN explanation, Traditional Chinese note, example and concept tag.
 6. **HK pain points** taught explicitly: *discuss about* ❌, *marry with* ❌, articles, uncountables (*advice, furniture, progress*), since/for, preposition collocations.
 7. **Rich feedback** — why correct, why your choice was wrong, memory trick, hear-the-example TTS, hint button.
@@ -80,7 +89,7 @@ Two numbers, kept separate everywhere in the UI:
 
 ### Modes
 
-Daily Quest (10) · 🇭🇰 HK Mistake Fixer (10) · 🚀 Phrasal Verb Power (10) · Quick 5 · Weak-Spot Training · Mistake Review · Level Checkpoint · Listening Sprint · Business English · Placement Test (15 adaptive). Mixed quests are weighted toward HK Mistake Fixer + Phrasal Verbs, and both appear in the skill profile / Mistake Notebook by concept.
+Daily Quest (10) · 🔧 HK Mistake Fixer (10) · 🚀 Phrasal Verb Power (10) · Quick 5 · Weak-Spot Training · Mistake Review · Level Checkpoint · Listening Sprint · Business English · Placement Test (15 adaptive). Mixed quests are weighted toward HK Mistake Fixer + Phrasal Verbs, and both appear in the skill profile / Mistake Notebook by concept.
 
 ### Ranking — honest preview
 
@@ -121,10 +130,10 @@ Cloudflare Worker (opt.)   worker/worker.js — future AI writing feedback endpo
 ## Tests
 
 ```bash
-node tests/run-tests.mjs   # 199 tests
+node tests/run-tests.mjs   # 223 tests
 ```
 
-Covers True Level Rating (band mapping, guessing-floor expected score, hard-gain/easy-loss magnitudes, repeat/hint/too-fast/too-easy zero credit, guesser + 80%-user + L1-farmer simulations, evidence/confidence, skill-balance gate, checkpoint 15/20 pass vs 14/20 fail + fresh-question retakes, old-save migration, at-risk recalibration), Paw Points scoring (+/−/floor/combo/fast/hint), free-cap model (free score 5,000 → Level 3, Premium → higher, Levels 4–10 locked free / unlocked Premium, free questions capped ≤L3, placement estimate uncapped, old-save migration), rating/evidence/balance/checkpoint level gates + anti-farming, Elo, placement estimation/adaptation, adaptive selection (60/25/15 difficulty-mix distribution simulated at L1/L3-free/L6, listening-only, due-review priority), island-state regression (True L3 + claimed L1 free → L1/L2 reached, L3 current, none locked; premium L6; at-risk recalibrating), checkpoint targeting (free L4 sample, stale-unlock ignored), climb-info exact remaining, SRS retire/relapse, streak logic, tiers/achievements, and full question-bank integrity (counts by skill/level, 4 unique options, valid answers, build-question consistency, explanation/zh/example present, no duplicate prompts). Syntax-checked: `logic.js`, `questions.js`, inline app script, `worker.js`. Served locally: index/logic/questions all HTTP 200. Secret scan clean. Plus a VM/DOM-stub UI smoke test that executes the real inline script and plays through load, primary CTA, every quest mode, answer/next, full-quest finish, placement, premium/trial, goal and navigation, asserting questions render with zero render errors (regression guard for a renderPremium undefined-variable crash that once blanked the play screen). No headless-browser click-through was run.
+Covers True Level Rating (band mapping, guessing-floor expected score, hard-gain/easy-loss magnitudes, repeat/hint/too-fast/too-easy zero credit, guesser + 80%-user + L1-farmer simulations, evidence/confidence, skill-balance gate, checkpoint 15/20 pass vs 14/20 fail + fresh-question retakes, old-save migration, at-risk recalibration), Paw Points scoring (+/−/floor/combo/fast/hint), free-cap model (free score 5,000 → Level 3, Premium → higher, Levels 4–10 locked free / unlocked Premium, free questions capped ≤L3, placement estimate uncapped, old-save migration), rating/evidence/balance/checkpoint level gates + anti-farming, Elo, placement estimation/adaptation, adaptive selection (60/25/15 difficulty-mix distribution simulated at L1/L3-free/L6, listening-only), strict no-repeat policy (zero seen in every normal mode after 100 seen, 15 sequential quests = 150 questions zero repeats, due mistakes excluded from Daily / repeated only in Mistake Review, exhausted-pool oldest-first recycling, checkpoint fresh-first + recycled meta, placement unseen-first), no flag emoji / no duplicated-HK wording anywhere, island-state regression (True L3 + claimed L1 free → L1/L2 reached, L3 current, none locked; premium L6; at-risk recalibrating), checkpoint targeting (free L4 sample, stale-unlock ignored), climb-info exact remaining, SRS retire/relapse, streak logic, tiers/achievements, and full question-bank integrity (counts by skill/level, 4 unique options, valid answers, build-question consistency, explanation/zh/example present, no duplicate prompts). Syntax-checked: `logic.js`, `questions.js`, inline app script, `worker.js`. Served locally: index/logic/questions all HTTP 200. Secret scan clean. Plus a VM/DOM-stub UI smoke test that executes the real inline script and plays through load, primary CTA, every quest mode, answer/next, full-quest finish, placement, premium/trial, goal and navigation, asserting questions render with zero render errors (regression guard for a renderPremium undefined-variable crash that once blanked the play screen). No headless-browser click-through was run.
 
 ## Validation plan (before building payments)
 
@@ -145,7 +154,7 @@ Accounts + cross-device sync (D1) · real weekly leagues with anti-cheat · spee
 - `docs/logic.js` — shared pure logic
 - `docs/questions.js` — 524 original questions
 - `worker/worker.js` — optional AI feedback endpoint (wired, not active)
-- `tests/run-tests.mjs` — 199 automated tests
+- `tests/run-tests.mjs` — 223 automated tests
 - `README.md` — this file
 
 ## PM audit (10-year PM lens) — judgement, fixes, remaining roadmap
