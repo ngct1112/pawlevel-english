@@ -360,7 +360,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('map renders from islandStates + How to climb copy', html.includes('L.islandStates(S)') && html.includes('How to climb to Level') && html.includes('stretch (+1 level)'));
   ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
   const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
-  ok('service worker cache bumped to pawlevel-v7', sw.includes("pawlevel-v7"));
+  ok('service worker cache bumped to pawlevel-v8', sw.includes("pawlevel-v8"));
   const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
   const errors = [];
   class El {
@@ -518,18 +518,33 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('worker waitlist: validation/cors/rate/storage', ['invalid_email','Access-Control-Allow-Origin','rate_limited','WAITLIST_KV','env.DB'].every(t => wl.includes(t)));
 }
 
-// ===== Listening replay rule: first listen + 1 free replay, then -5 =====
+// ===== Listening replay: first + 1 free, then -5 and discounted grant (50/25/10%) =====
 {
   eq('replay cost sequence 0,0,-5,-5', [0,1,2,3].map(p => L.replayCost(p)).join(','), '0,0,-5,-5');
   eq('replay free after answering', L.replayCost(5, true), 0);
   eq('extra replays used', L.extraReplaysUsed(2) + L.extraReplaysUsed(4), 2);
-  ok('rating eligible up to 2 plays only', L.listeningRatingEligible(2) && !L.listeningRatingEligible(3));
+  eq('discount factors 1/.5/.25/.1/.1', [0,1,2,3,9].map(n=>L.replayDiscountFactor(n)).join(','), '1,0.5,0.25,0.1,0.1');
+  eq('discounted points 10->10/5/3/1', [0,1,2,3].map(n=>L.discountedPoints(10,n)).join(','), '10,5,3,1');
+  eq('discounted points min +1', L.discountedPoints(2,3), 1);
+  eq('scoreAnswer 1 extra: +10 normally -> +5', L.scoreAnswer({correct:true,difficulty:2,extraReplays:1}).delta, 5);
+  eq('scoreAnswer 2 extra: 25%', L.scoreAnswer({correct:true,difficulty:2,extraReplays:2}).delta, 3);
+  eq('scoreAnswer 3 extra: 10% min 1', L.scoreAnswer({correct:true,difficulty:2,extraReplays:3}).delta, 1);
+  ok('scoreAnswer reports normalDelta+factor', (()=>{const r=L.scoreAnswer({correct:true,difficulty:5,extraReplays:1});return r.normalDelta===15&&r.delta===8&&r.discountFactor===0.5&&r.discounted;})());
+  eq('scoreAnswer wrong unchanged by extra replays', L.scoreAnswer({correct:false,difficulty:2,currentScore:100,currentLevel:1,extraReplays:2}).delta, -3);
+  ok('rating factor by plays 2/3/4/5', L.listeningRatingFactor(2)===1&&L.listeningRatingFactor(3)===0.5&&L.listeningRatingFactor(4)===0.25&&L.listeningRatingFactor(5)===0.1);
   ok('replay info: first/free/extra', L.listeningReplayInfo(0).isFirstListen && L.listeningReplayInfo(1).freeReplayLeft && L.listeningReplayInfo(2).extraReplay);
-  ok('labels: 1 free left then -5 pts', L.listeningReplayLabels(1, false, 3).play.includes('1 free left') && L.listeningReplayLabels(2, false, 3).play.includes('−5 pts') && L.listeningReplayLabels(2, false, 3).slow.includes('−5 pts'));
+  ok('labels: 1 free left then -5 pts score 50%', L.listeningReplayLabels(1, false, 3).play.includes('1 free left') && L.listeningReplayLabels(2, false, 3).play.includes('−5 pts, score 50%') && L.listeningReplayLabels(2, false, 3).slow.includes('−5 pts, score 50%'));
+  ok('labels: next extra discounts 25% then 10%', L.listeningReplayLabels(3, false, 3).play.includes('score 25%') && L.listeningReplayLabels(4, false, 3).play.includes('score 10%'));
+  ok('rule copy: discounted 50/25/10', L.listeningReplayLabels(0, false, 3).rule.includes('Extra replays −5 pts and correct-answer score is discounted (50% / 25% / 10%)'));
   ok('labels: free review after answering', L.listeningReplayLabels(4, true, 3).play === '🔁 Listen again (free review)');
-  eq('extra replay correct: no rating gain', L.ratingCredit({ rating: 850, qLevel: 3, correct: true, seconds: 6, listeningPlays: 3 }).reason, 'extra-replay');
-  eq('extra replay correct delta 0', L.ratingCredit({ rating: 850, qLevel: 3, correct: true, seconds: 6, extraReplays: 1 }).delta, 0);
-  ok('extra replay wrong: rating loss still applies', L.ratingCredit({ rating: 850, qLevel: 3, correct: false, seconds: 6, listeningPlays: 4 }).delta < 0);
+  const fullGain = L.ratingCredit({ rating: 850, qLevel: 3, correct: true, seconds: 6 });
+  const halfGain = L.ratingCredit({ rating: 850, qLevel: 3, correct: true, seconds: 6, listeningPlays: 3 });
+  eq('extra replay correct: discounted reason', halfGain.reason, 'extra-replay-discounted');
+  ok('1 extra replay: rating gain 50% not zero', halfGain.counted && halfGain.delta > 0 && Math.abs(halfGain.delta - fullGain.delta*0.5) <= 0.1 && halfGain.discountFactor === 0.5);
+  ok('2 extra replays: rating gain 25%', Math.abs(L.ratingCredit({rating:850,qLevel:3,correct:true,seconds:6,extraReplays:2}).delta - fullGain.delta*0.25) <= 0.1);
+  ok('3 extra replays: rating gain 10%', Math.abs(L.ratingCredit({rating:850,qLevel:3,correct:true,seconds:6,extraReplays:3}).delta - fullGain.delta*0.1) <= 0.1);
+  const fullLoss = L.ratingCredit({ rating: 850, qLevel: 3, correct: false, seconds: 6 });
+  eq('extra replay wrong: full rating loss', L.ratingCredit({ rating: 850, qLevel: 3, correct: false, seconds: 6, listeningPlays: 4 }).delta, fullLoss.delta);
   ok('2 plays correct still gains rating', L.ratingCredit({ rating: 850, qLevel: 3, correct: true, seconds: 6, listeningPlays: 2 }).delta > 0);
 
   // UI simulation: click play buttons, check labels/score/rating/free review
@@ -558,13 +573,13 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   run('S.score=100;S.weeklyScore=100;S.rating=850;save();');
   sb.startSession('listening');
   if (!els3.questionArea.innerHTML.includes('listenPlayBtn')) sb.renderQuestion();
-  ok('UI listening: first listen free + rule line', els3.questionArea.innerHTML.includes('first listen free') && els3.questionArea.innerHTML.includes('First listen + 1 free replay. Extra replays −5 pts.'));
+  ok('UI listening: first listen free + rule line', els3.questionArea.innerHTML.includes('first listen free') && els3.questionArea.innerHTML.includes('Extra replays −5 pts and correct-answer score is discounted (50% / 25% / 10%)'));
   sb.speakCurrent(); // first listen (manual, autoplay timer not fired)
   ok('UI after 1st play: 1 free replay left, no deduction', els3.listenPlayBtn.textContent.includes('1 free left') && run('S.score') === 100 && run('session.listenPlays') === 1);
   sb.speakCurrentSlow(); // free replay via slow
   ok('UI slow counts as free replay, next is -5', els3.listenPlayBtn.textContent.includes('−5 pts') && els3.listenSlowBtn.textContent.includes('−5 pts') && run('S.score') === 100 && run('session.listenPlays') === 2);
   sb.toggleZh(); sb.toggleZh(); // re-render must not reset count or charge
-  ok('UI toggleZh keeps play count + label', run('session.listenPlays') === 2 && els3.questionArea.innerHTML.includes('Replay (−5 pts)') && run('S.score') === 100);
+  ok('UI toggleZh keeps play count + label', run('session.listenPlays') === 2 && els3.questionArea.innerHTML.includes('Replay (−5 pts, score 50%)') && run('S.score') === 100);
   sb.speakCurrent(); // extra replay -5
   ok('UI extra replay deducts 5 + session delta', run('S.score') === 95 && run('session.scoreDelta') === -5 && run('session.listenPlays') === 3);
   sb.speakCurrentSlow(); // another extra -5
@@ -572,7 +587,9 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   const ratingBefore = run('S.rating');
   run('session.qStart=Date.now()-6000;');
   sb.answerMCQ(run('session.current.answer'));
-  ok('UI extra replay correct: feedback explains no rating gain', els3.feedback.innerHTML.includes('extra replay: no rating gain') && run('S.rating') === ratingBefore);
+  ok('UI 2 extra replays correct: feedback shows 25% discount calc', els3.feedback.innerHTML.includes('25% — extra replay discount; normally +') && els3.feedback.innerHTML.includes('rating') );
+  ok('UI 2 extra replays correct: rating gain discounted not zero', run('S.rating') > ratingBefore);
+  ok('UI discounted points granted (score 90 + discounted grant)', run('S.score') > 90 && run('S.score') < 90 + 25);
   ok('UI feedback free-review button', els3.feedback.innerHTML.includes('Listen again (free review)') && els3.listenPlayBtn.textContent.includes('free review'));
   const scoreAfterAnswer = run('S.score');
   sb.speakCurrent(); sb.speakCurrentSlow();
