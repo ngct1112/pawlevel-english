@@ -195,5 +195,26 @@ ok('reading have passage', bank.filter(q => q.skill === 'Reading').every(q => q.
 const prompts = bank.map(q => q.skill + '|' + q.prompt + '|' + (q.passage || '') + '|' + (q.options || []).join(','));
 ok('no exact duplicate prompts', new Set(prompts).size >= bank.length - 5);
 
+// PM audit fixes: trial, freeze, weekly reset, placement blend, unseen-first, lessons
+const t0=1700000000000;
+const tr=L.startTrial({},t0); ok('trial starts once',tr.started&&tr.state.premium);
+ok('trial active day 6',L.trialStatus(tr.state,t0+6*86400000).active);
+ok('trial expired day 8',!L.trialStatus(tr.state,t0+8*86400000).active);
+ok('trial cannot restart',!L.startTrial(tr.state,t0+9*86400000).started);
+ok('expireTrial locks premium, keeps data',(()=>{const e=L.expireTrial({...tr.state,score:999},t0+8*86400000);return e.expired&&!e.state.premium&&e.state.score===999})());
+eq('freeze saves streak after 1 missed day',L.streakWithFreeze('2026-12-24','2026-12-26',5,1).streak,6);
+ok('freeze consumed',L.streakWithFreeze('2026-12-24','2026-12-26',5,1).usedFreeze);
+eq('no freeze = streak resets',L.streakWithFreeze('2026-12-24','2026-12-26',5,0).streak,1);
+eq('weekKey Monday',L.weekKey('2026-12-26'),'2026-12-21');
+ok('weekly score resets new week',(()=>{const r=L.weeklyReset({weeklyScore:500,weekStart:'2026-12-14'},'2026-12-26');return r.reset&&r.state.weeklyScore===0&&r.state.lastWeekScore===500})());
+ok('weekly score kept same week',!L.weeklyReset({weeklyScore:500,weekStart:'2026-12-21'},'2026-12-26').reset);
+eq('placement seeds new user',L.blendPlacement(490,0,1200),1200);
+ok('placement retake cannot game established rating',Math.abs(L.blendPlacement(700,150,1800)-700)<200);
+ok('unseen-first selection prefers fresh questions',(()=>{const seen=bank.filter(q=>q.level<=3).slice(0,120).map(q=>q.id);
+  const q=L.selectQuestions(bank,{seenIds:seen,recentIds:[],skillRatings:{},stats:{bySkill:{}},mistakes:{},rating:600,unlockedLevel:3},{count:10,mode:'daily',seed:42,premium:false});
+  return q.filter(x=>!seen.includes(x.id)).length>=8})());
+ok('unseenRemaining counts free bank',L.unseenRemaining(bank,{seenIds:[]},false)>150);
+ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m=>L.lessonFor(m)&&L.lessonFor(m).lines.length===3));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
