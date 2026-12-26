@@ -19,7 +19,7 @@
     { level: 10, name: 'Grandmaster', title: 'Legendary English', icon: '👑', color: '#eab308', cefr: 'C2', threshold: 19000, canDo: 'Operate at near-native precision in academic, professional and creative English.' }
   ];
 
-  const FREE_LEVEL_CAP = 3; // Free: Daily Quest + Levels 1-3. Premium: all modes + Levels 4-10.
+  const FREE_LEVEL_CAP = 3; // Free: Level check + Daily Quest (game Levels 1-3). Premium: everything else.
   const GAME_START_RATING = 490; // Everyone's game starts at Level 1. Placement never changes this.
   const LEVEL_MODEL_VERSION = 2;
   const SKILLS = ['HK Mistake Fixer','Phrasal Verbs','Vocabulary','Grammar','Listening','Reading','Idioms','Business','Conversation','Spelling','Prepositions','Sentence Building'];
@@ -191,10 +191,10 @@
       atRisk: ev.rated >= 40 && level < unlocked, // sustained evidence below unlocked: recalibrating, no instant demotion
       nextBand: level < 10 ? ratingBand(level + 1).lo : null };
   }
-  // Checkpoint: Levels 2-3 are easy/free (10 questions, pass at 70%) and optional
-  // if rating + 10 rated answers already opened the island. Level 4+ is Premium
-  // proof: 20 fresh questions, pass at 75%. Fresh first; repeats only if too few
-  // fresh remain, recycled least-recently-seen first and reported honestly.
+  // Level-up test (internal name: checkpoint): Levels 2-3 open automatically,
+  // so there is no early test in the UI. Level 4+ is Premium proof: 20 fresh
+  // questions, pass at 75%. Fresh first; repeats only if too few fresh remain,
+  // recycled least-recently-seen first and reported honestly.
   function checkpointSpec(targetLevel) {
     const target = Math.max(2, Math.min(10, targetLevel || 2));
     return target <= FREE_LEVEL_CAP
@@ -242,8 +242,8 @@
       ratingAdjustment: total >= spec.count ? (passed ? 10 : -10) : 0 };
   }
 
-  // Checkpoint targets the next game level. L2/L3 checkpoints are free; the
-  // Level 4+ checkpoint is a Premium mode (no free sample — simple rule).
+  // Level-up test targets the next game level. It is not a quest mode: the UI
+  // only offers it in How to climb when a Premium user is ready for Level 4+.
   function checkpointTargetLevel(state) {
     const tl = trueLevel(state || {});
     const current = Math.max(tl.displayLevel, Math.min(tl.level, (state && state.premium) ? 10 : FREE_LEVEL_CAP));
@@ -269,6 +269,10 @@
       checkpointTarget: target, checkpointPassed, checkpointSpec: checkpointSpec(target),
       checkpointRequired: !!(next && next.level > FREE_LEVEL_CAP),
       checkpointFreeSample: false,
+      levelUpTestTarget: target, levelUpTestSpec: checkpointSpec(target),
+      levelUpTestRequired: !!(next && next.level > FREE_LEVEL_CAP),
+      levelUpTestReady: !!(next && next.level > FREE_LEVEL_CAP && (state && state.premium) &&
+        !checkpointPassed && ev.rated >= 40 && ev.skillsRated >= 4 && bal.balanced),
       stretchLevel: Math.min((state && state.premium) ? 10 : FREE_LEVEL_CAP, tl.level + 1),
       stretchCappedByFreePlan: !(state && state.premium) && tl.level >= FREE_LEVEL_CAP,
       atRisk: tl.atRisk };
@@ -276,14 +280,13 @@
   function gateReasonText(state) {
     const c = climbInfo(state || {});
     if (c.nextLevel && c.nextLevel > FREE_LEVEL_CAP && !(state && state.premium))
-      return 'Premium opens Levels 4–10 + all modes';
+      return 'Level 4 needs Premium + Level-up test';
     const parts = [];
     if (c.pointsToNext > 0) parts.push('+' + c.pointsToNext + ' level points');
     if (c.ratedRemaining > 0) parts.push(c.ratedRemaining + ' more answers (' + c.rated + '/' + c.ratedNeeded + ')');
     if (c.skillsRemaining > 0) parts.push(c.skillsRemaining + ' more skill' + (c.skillsRemaining > 1 ? 's' : '') + ' (' + c.skillsRated + '/4)');
     if (!c.balanced && c.blocking) parts.push('balance ' + c.blocking.skill + ' (L' + c.blocking.level + ')');
-    if (c.checkpointRequired && !c.checkpointPassed)
-      parts.push('pass Level ' + c.checkpointTarget + ' checkpoint (' + c.checkpointSpec.passCount + '/' + c.checkpointSpec.count + ')');
+    if (c.levelUpTestReady) return 'Ready — see How to climb';
     return parts.length ? parts.join(' · ') : 'ready — keep playing';
   }
   // Island map states. A level at/below the user's game level (within plan) is NEVER locked:
@@ -299,9 +302,9 @@
       if (l.level < current) { st = 'reached'; label = '✅ Reached · ' + mark; reason = 'You have reached this island'; }
       else if (l.level === current) { st = 'current';
         label = '📍 You are here · ' + mark + (tl.atRisk && l.level > tl.level ? ' · ⚠️ recalibrating' : '') + (!(state && state.premium) && l.level === FREE_LEVEL_CAP ? ' · 🏔️ free summit' : '');
-        reason = tl.atRisk && l.level > tl.level ? 'Rating dipped below this island — no instant demotion; review mistakes and re-prove it' : 'Your current island'; }
+        reason = tl.atRisk && l.level > tl.level ? 'Recent answers are lower — keep playing to re-prove it' : 'Your current island'; }
       else if (l.level > planCap) { st = 'premium'; label = '🔒 Premium';
-        reason = 'Premium opens Levels 4–10 + all modes'; }
+        reason = 'Level 4 needs Premium + Level-up test'; }
       else if (l.level === current + 1) { st = 'next-locked'; label = '🔒 Next island'; reason = gateReasonText(state || {}); }
       else { st = 'locked'; label = '🔒 Locked'; reason = 'Reach Level ' + (l.level - 1) + ' first'; }
       return { level: l.level, name: l.name, icon: l.icon, color: l.color, cefr: l.cefr, title: l.title,
@@ -467,6 +470,7 @@
   // ~15% one level below / review / weak-skill consolidation.
   // Free Level 3 users: stretch would be Level 4 (Premium), so stretch slots fill with
   // the hardest Level 3 questions instead — the UI says so plainly.
+  const DAILY_MIX_SKILLS = ['Vocabulary', 'Grammar', 'HK Mistake Fixer', 'Phrasal Verbs', 'Listening', 'Business'];
   function adaptiveMix(count) {
     const at = Math.round(count * 0.6);
     const stretch = Math.round(count * 0.25);
@@ -476,10 +480,10 @@
   // Normal modes (daily/quick/weak/business/hkfixer/phrasal/listening): UNSEEN questions
   // only while enough fresh remain in that mode's pool (within plan cap). Seen questions
   // are excluded, not merely penalised. Due Mistake Notebook questions are also excluded
-  // from normal modes — repeats live in Mistake Review (the primary CTA routes there when
-  // reviews are due), never injected silently into a fresh quest.
+  // from normal modes — repeats live in Premium Mistake Review, never injected
+  // silently into a fresh quest.
   // Mistake Review: repeats due mistakes intentionally, labelled in the UI.
-  // Checkpoint: fresh first; repeats only if <20 fresh remain (see above).
+  // Level-up test: fresh first; repeats only if <20 fresh remain (see above).
   // Placement: unseen near-level first, least-recently-seen only if no fresh alternative.
   // Pool exhaustion (a mode's fresh pool runs out): recycle least-recently-seen first
   // (seenIds order = last-seen order; the UI moves each answered id to the end) and
@@ -609,7 +613,7 @@
     for (const x of fillOrder) { if (picked.length >= count) break; tryPick(x, false); }
     const freshCount = picked.length;
     // Pool exhaustion: only now recycle, least-recently-seen first (never due mistakes —
-    // those stay in Mistake Review; a short session beats a silent repeat).
+    // those stay in Premium Mistake Review; a short session beats a silent repeat).
     let recycledIds = [];
     if (picked.length < count) {
       const recycled = pool.filter(q => seen.has(q.id) && !dueIds.has(q.id) && !pickedIds.has(q.id))
@@ -620,32 +624,45 @@
       }
       for (const x of recycled) { if (picked.length >= count) break; if (tryPick(x, false)) recycledIds.push(x.q.id); }
     }
-    // Daily Quest is the free taste of the selling points: at least 2 fresh
-    // HK-mistake / phrasal-verb questions when available (one of each if possible).
-    if (mode === 'daily' && count >= 5) {
-      const isTaste = q => q.skill === 'HK Mistake Fixer' || q.skill === 'Phrasal Verbs';
-      const tasteFresh = scored.filter(x => isTaste(x.q) && !pickedIds.has(x.q.id));
-      const need = Math.min(2, tasteFresh.length + picked.filter(x => isTaste(x.q)).length)
-        - picked.filter(x => isTaste(x.q)).length;
-      for (let n = 0; n < need; n++) {
-        const haveHk = picked.some(x => x.q.skill === 'HK Mistake Fixer');
-        const havePv = picked.some(x => x.q.skill === 'Phrasal Verbs');
-        const cand = tasteFresh.find(x => !pickedIds.has(x.q.id) &&
-          ((!haveHk && x.q.skill === 'HK Mistake Fixer') || (!havePv && x.q.skill === 'Phrasal Verbs')))
-          || tasteFresh.find(x => !pickedIds.has(x.q.id));
-        if (!cand) break;
-        // Swap out the lowest-scored non-taste pick so count/no-repeat stay intact.
-        let swapIdx = -1;
-        for (let i = picked.length - 1; i >= 0; i--)
-          if (!isTaste(picked[i].q) && (swapIdx < 0 || picked[i].s < picked[swapIdx].s)) swapIdx = i;
-        if (swapIdx < 0) break;
-        pickedIds.delete(picked[swapIdx].q.id);
-        picked[swapIdx] = cand; pickedIds.add(cand.q.id);
+    // Daily Quest is free, so it must visibly mix question types: one each of
+    // Vocabulary, Grammar, HK Mistake Fixer, Phrasal Verbs, Listening and
+    // Business when fresh questions are available. Swaps prefer the same
+    // question level, so the adaptive difficulty mix stays intact.
+    if (mode === 'daily' && count >= 6) {
+      const swapIn = (isCandidate, canSwapOut) => {
+        const skillCounts = {};
+        picked.forEach(x => { skillCounts[x.q.skill] = (skillCounts[x.q.skill] || 0) + 1; });
+        let best = null;
+        for (const cand of scored) {
+          if (pickedIds.has(cand.q.id) || !isCandidate(cand.q)) continue;
+          for (let i = 0; i < picked.length; i++) {
+            if (!canSwapOut(picked[i].q, skillCounts)) continue;
+            const penalty = Math.abs(cand.q.level - picked[i].q.level) * 1000
+              + Math.abs(cand.diff - picked[i].diff) * 100 - cand.s + picked[i].s;
+            if (!best || penalty < best.penalty) best = { cand, swapIdx: i, penalty };
+          }
+        }
+        if (!best) return false;
+        const swappedOut = picked[best.swapIdx].q;
+        pickedIds.delete(swappedOut.id);
+        picked[best.swapIdx] = best.cand; pickedIds.add(best.cand.q.id);
+        if (recycledIds.includes(swappedOut.id)) recycledIds = recycledIds.filter(id => id !== swappedOut.id);
+        return true;
+      };
+      for (const skill of DAILY_MIX_SKILLS) {
+        if (picked.some(x => x.q.skill === skill)) continue;
+        swapIn(q => q.skill === skill,
+          (q, counts) => !DAILY_MIX_SKILLS.includes(q.skill) || counts[q.skill] > 1);
       }
+      // Keep the original taste promise too: at least 2 HK/phrasal in total.
+      const isTaste = q => q.skill === 'HK Mistake Fixer' || q.skill === 'Phrasal Verbs';
+      if (picked.filter(x => isTaste(x.q)).length < 2)
+        swapIn(isTaste, (q, counts) => !isTaste(q) &&
+          !(DAILY_MIX_SKILLS.includes(q.skill) && counts[q.skill] <= 1));
     }
     // Ramp: warm-up below/at first, stretch questions last — the quest gets harder.
     picked.sort((a, b) => (a.q.level - b.q.level) || (b.s - a.s));
-    return { questions: picked.map(x => x.q), freshCount, recycledCount: recycledIds.length,
+    return { questions: picked.map(x => x.q), freshCount: picked.length - recycledIds.length, recycledCount: recycledIds.length,
       recycledIds, unseenInPool: freshPool.length, poolSize: pool.length,
       exhausted: freshPool.length < count };
   }
@@ -832,20 +849,19 @@
         Math.round(listeningRatingFactor(plays) * 100) + '% points + rating' };
   }
 
-  /* ===== Free vs Premium modes (simple rule) =====
-     Free: Find My Level + Daily Quest + Mistake Review (+ L2/L3 checkpoint).
-     Premium: every other mode + Levels 4-10. Trial counts as Premium. */
-  const FREE_MODES = ['placement', 'daily', 'review'];
-  const PREMIUM_MODES = ['quick', 'weak', 'hkfixer', 'phrasal', 'business',
-    'listening', 'speaking', 'dailychallenge'];
+  /* ===== Free vs Premium (simple rule) =====
+     Free: Level check + Daily Quest. Premium: everything else.
+     Trial counts as Premium. The Level-up test is not a mode. */
+  const FREE_MODES = ['placement', 'daily'];
+  const PREMIUM_MODES = ['review', 'quick', 'weak', 'hkfixer', 'phrasal', 'business',
+    'listening', 'speaking', 'dailychallenge', 'checkpoint'];
   function modeAccess(mode, state, now) {
     const premium = isPremiumActive(state || {}, now) || !!((state && state.premium) && !(state && state.trialEndsAt));
     if (FREE_MODES.includes(mode)) return { mode, free: true, locked: false, premium };
     if (mode === 'checkpoint') {
       const target = checkpointTargetLevel(state || {});
-      const free = target <= FREE_LEVEL_CAP;
-      return { mode, free, locked: !free && !premium, premium, checkpointTarget: target,
-        reason: free ? 'Free checkpoint' : 'Premium checkpoint' };
+      return { mode, free: false, locked: !premium, premium, checkpointTarget: target,
+        reason: 'Premium: Level-up test' };
     }
     return { mode, free: false, locked: !premium, premium, reason: 'Premium mode' };
   }
@@ -889,7 +905,7 @@
   const GOAL_PATHS = {
     'Workplace': { focus: ['Business', 'HK Mistake Fixer', 'Phrasal Verbs'], weekly: 'Mon Business emails · Wed HK traps · Fri phrasal verbs for meetings' },
     'Daily life': { focus: ['Conversation', 'Phrasal Verbs', 'Listening'], weekly: 'Mon conversation · Wed listening at your level speed · Fri phrasal verbs for daily life' },
-    'Exam': { focus: ['Grammar', 'Reading', 'Vocabulary'], weekly: 'Mon grammar accuracy · Wed reading detail · Fri checkpoint practice' },
+    'Exam': { focus: ['Grammar', 'Reading', 'Vocabulary'], weekly: 'Mon grammar accuracy · Wed reading detail · Fri Level-up test when ready' },
     'Travel': { focus: ['Conversation', 'Listening', 'Vocabulary'], weekly: 'Mon travel conversation · Wed listening announcements · Fri useful vocabulary' }
   };
   function goalPath(goal) { return GOAL_PATHS[goal] || { focus: ['HK Mistake Fixer', 'Phrasal Verbs', 'Listening'], weekly: 'Mon HK traps · Wed phrasal verbs · Fri listening' }; }
@@ -915,14 +931,14 @@
       'Day 4: Listening Sprint at ' + listeningRate(tl.level).toFixed(2) + '× — speed rises with your level',
       'Day 5: ' + path.focus[1] + ' quest + Mistake Review',
       'Day 6: ' + path.focus[2] + ' quest, stretch questions +1 level',
-      'Day 7: Checkpoint practice + share your result with a friend'
+      'Day 7: Level-up test when ready + share your result with a friend'
     ] : [
-      'Day 1: Daily Quest + review any due mistakes',
+      'Day 1: Daily Quest — mixed question types',
       'Day 2: Daily Quest — beat the 5:00 timer for a bonus',
-      'Day 3: Daily Quest + Mistake Review',
+      'Day 3: Daily Quest — vocab, grammar, listening, business',
       'Day 4: Daily Quest — HK mistakes + phrasal verbs inside',
-      'Day 5: Daily Quest + Mistake Review',
-      'Day 6: Daily Quest — climb to the next island',
+      'Day 5: Daily Quest — climb to the next island',
+      'Day 6: Daily Quest — beat your time bonus',
       'Day 7: Daily Quest + share your result with a friend'
     ];
     return { goal, focus: path.focus, weekly: path.weekly, weakest: weak, level: tl.level, days };
@@ -1169,5 +1185,5 @@
     return out;
   }
 
-  return { mergeProgress, GAME_START_RATING, LEVEL_MODEL_VERSION, placementRecord, applyPlacement, placementOf, migrateLevelModel, gameLevel, checkpointSpec, FREE_MODES, PREMIUM_MODES, modeAccess, isModeLocked, DAILY_QUEST_SECONDS, dailyTimeBonus, formatCountdown, completeDailyQuestTimer, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, PLACEMENT_QUESTIONS, PLACEMENT_START_LEVEL, PLACEMENT_SKILL_GROUPS, pointsForLevel, pointsLabel, POINTS_RULES, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
+  return { mergeProgress, GAME_START_RATING, LEVEL_MODEL_VERSION, placementRecord, applyPlacement, placementOf, migrateLevelModel, gameLevel, checkpointSpec, DAILY_MIX_SKILLS, FREE_MODES, PREMIUM_MODES, modeAccess, isModeLocked, DAILY_QUEST_SECONDS, dailyTimeBonus, formatCountdown, completeDailyQuestTimer, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, PLACEMENT_QUESTIONS, PLACEMENT_START_LEVEL, PLACEMENT_SKILL_GROUPS, pointsForLevel, pointsLabel, POINTS_RULES, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
 });
