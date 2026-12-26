@@ -794,5 +794,151 @@
   function premiumTeaser(bank) { const q = bank.find(x => x.level === 5 && x.skill === 'HK Mistake Fixer') || bank.find(x => x.level === 5); return q ? { level: q.level, skill: q.skill, prompt: q.prompt, options: q.options } : null; }
 
 
-  return { listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
+  /* ===== Account progress merge: signing in must never lose progress =====
+     mergeProgress(local, remote) combines a device save with the cloud save.
+     Rule: keep the best of both — max score/evidence, union of seen questions,
+     mistakes merged by concept, settings from whichever save is newer.
+     Trial state is conservative: used stays used, earliest expiry wins, and
+     Premium is never granted by merging alone (no payment logic here). */
+  function mergeProgress(local, remote) {
+    const a = local && typeof local === 'object' ? local : {};
+    const b = remote && typeof remote === 'object' ? remote : {};
+    const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+    const maxOf = key => Math.max(num(a[key]), num(b[key]));
+    const newer = num(b.updatedAt) > num(a.updatedAt) ? b : a;
+    const older = newer === a ? b : a;
+    const out = Object.assign({}, older, newer); // newer save wins by default
+
+    // Effort + evidence: keep the maximum, never sum (same answers may exist on both).
+    ['score', 'unlockedLevel', 'streak', 'freezes', 'totalAnswered', 'totalCorrect',
+     'ratedCount', 'retiredMistakes', 'masteredConcepts', 'bestCombo', 'questsCompleted',
+     'offsetDays'].forEach(k => { out[k] = maxOf(k); });
+    out.unlockedLevel = Math.max(1, Math.min(10, out.unlockedLevel || 1));
+    // Rating: trust the side with more rated evidence; tie -> higher rating.
+    out.rating = num(a.ratedCount) === num(b.ratedCount)
+      ? Math.max(num(a.rating) || 490, num(b.rating) || 490)
+      : (num(a.ratedCount) > num(b.ratedCount) ? num(a.rating) : num(b.rating)) || 490;
+    // Weekly score only comparable inside the same week.
+    if (a.weekStart && a.weekStart === b.weekStart) out.weeklyScore = maxOf('weeklyScore');
+    else if (a.weekStart && b.weekStart) {
+      const latest = a.weekStart > b.weekStart ? a : b;
+      out.weekStart = latest.weekStart; out.weeklyScore = num(latest.weeklyScore);
+    }
+    // Today counters: same day -> max; otherwise the later day wins.
+    if (a.todayDate && a.todayDate === b.todayDate) out.todayCount = maxOf('todayCount');
+    else if (a.todayDate && b.todayDate) {
+      const latest = a.todayDate > b.todayDate ? a : b;
+      out.todayDate = latest.todayDate; out.todayCount = num(latest.todayCount);
+      out.lastDay = [a.lastDay, b.lastDay].filter(Boolean).sort().pop() || null;
+    }
+
+    const unionKeepLast = (x, y) => {
+      const seen = new Set(), res = [];
+      [...(Array.isArray(x) ? x : []), ...(Array.isArray(y) ? y : [])].forEach(id => {
+        if (seen.has(id)) res.splice(res.indexOf(id), 1);
+        seen.add(id); res.push(id);
+      });
+      return res;
+    };
+    // seenIds order = last-seen order (drives oldest-first recycling): older save first.
+    out.seenIds = unionKeepLast(older.seenIds, newer.seenIds);
+    out.recentIds = unionKeepLast(older.recentIds, newer.recentIds).slice(-30).reverse();
+    out.achievements = [...new Set([...(a.achievements || []), ...(b.achievements || [])])];
+
+    const mergeCountMap = (x, y) => {
+      const res = {};
+      [x || {}, y || {}].forEach(m => Object.entries(m).forEach(([k, v]) => {
+        res[k] = Math.max(num(res[k]), num(v));
+      }));
+      return res;
+    };
+    out.ratedBySkill = mergeCountMap(a.ratedBySkill, b.ratedBySkill);
+    out.skillRatings = mergeCountMap(a.skillRatings, b.skillRatings);
+    const mergeStats = (x, y) => {
+      const res = {};
+      [x || {}, y || {}].forEach(m => Object.entries(m).forEach(([k, v]) => {
+        const cur = res[k] || { seen: 0, correct: 0 };
+        res[k] = { seen: Math.max(cur.seen, num(v && v.seen)), correct: Math.max(cur.correct, num(v && v.correct)) };
+      }));
+      return res;
+    };
+    out.stats = {
+      bySkill: mergeStats(a.stats && a.stats.bySkill, b.stats && b.stats.bySkill),
+      byLevel: mergeStats(a.stats && a.stats.byLevel, b.stats && b.stats.byLevel)
+    };
+
+    // Mistakes by concept: retired (mastered) wins; otherwise later due date wins,
+    // with counts/stages/question ids combined so nothing is forgotten.
+    out.mistakes = {};
+    const concepts = new Set([...Object.keys(a.mistakes || {}), ...Object.keys(b.mistakes || {})]);
+    concepts.forEach(concept => {
+      const ma = (a.mistakes || {})[concept], mb = (b.mistakes || {})[concept];
+      if (!ma || !mb) { out.mistakes[concept] = Object.assign({}, ma || mb); return; }
+      const winner = ma.retired && !mb.retired ? ma
+        : mb.retired && !ma.retired ? mb
+        : (num(mb.due) > num(ma.due) ? mb : ma);
+      out.mistakes[concept] = Object.assign({}, winner, {
+        retired: !!(ma.retired || mb.retired),
+        count: Math.max(num(ma.count), num(mb.count)),
+        stage: Math.max(num(ma.stage), num(mb.stage)),
+        lapses: Math.max(num(ma.lapses), num(mb.lapses)),
+        questionIds: [...new Set([...(ma.questionIds || []), ...(mb.questionIds || [])])].slice(0, 8)
+      });
+    });
+
+    out.checkpoints = Object.assign({}, a.checkpoints, b.checkpoints);
+    Object.keys(out.checkpoints).forEach(k => { out.checkpoints[k] = !!(a.checkpoints && a.checkpoints[k]) || !!(b.checkpoints && b.checkpoints[k]); });
+    out.checkpointResults = {};
+    [...Object.entries(a.checkpointResults || {}), ...Object.entries(b.checkpointResults || {})]
+      .forEach(([k, v]) => {
+        const cur = out.checkpointResults[k];
+        if (!cur || (v && v.passed && !cur.passed) || num(v && v.correct) > num(cur && cur.correct))
+          out.checkpointResults[k] = v;
+      });
+    out.lessonSeen = Object.assign({}, a.lessonSeen, b.lessonSeen);
+
+    // History: one point per date, highest score that day.
+    const histByDate = {};
+    [...(a.history || []), ...(b.history || [])].forEach(h => {
+      if (h && h.date) histByDate[h.date] = Math.max(num(histByDate[h.date]), num(h.score));
+    });
+    out.history = Object.keys(histByDate).sort().slice(-200)
+      .map(date => ({ date, score: histByDate[date] }));
+
+    const unionByJson = (x, y, cap) => {
+      const seen = new Set(), res = [];
+      [...(Array.isArray(x) ? x : []), ...(Array.isArray(y) ? y : [])].forEach(item => {
+        const key = JSON.stringify(item);
+        if (!seen.has(key)) { seen.add(key); res.push(item); }
+      });
+      return cap ? res.slice(-cap) : res;
+    };
+    out.events = unionByJson(a.events, b.events, 200);
+    out.feedback = unionByJson(a.feedback, b.feedback);
+    out.survey = unionByJson(a.survey, b.survey);
+    out.waitlist = unionByJson(a.waitlist, b.waitlist);
+
+    // Settings + goal from the newer save.
+    ['sound', 'dark', 'zh', 'goal', 'dailyGoal', 'weeklyGoal'].forEach(k => {
+      if (newer[k] !== undefined) out[k] = newer[k];
+    });
+    if (newer.placement) out.placement = newer.placement;
+    out.lastExportAt = Math.max(num(a.lastExportAt), num(b.lastExportAt)) || null;
+    out.dailyChallengeDone = [a.dailyChallengeDone, b.dailyChallengeDone].filter(Boolean).sort().pop() || null;
+    out.challengeSeen = !!(a.challengeSeen || b.challengeSeen);
+
+    // Trial/Premium: conservative. Used stays used; earliest expiry wins;
+    // merging never creates Premium out of one side alone without a live trial.
+    out.trialUsed = !!(a.trialUsed || b.trialUsed);
+    const expiries = [a.trialEndsAt, b.trialEndsAt].filter(v => typeof v === 'number' && v > 0);
+    out.trialEndsAt = expiries.length ? Math.min(...expiries) : null;
+    out.referralUsed = !!(a.referralUsed || b.referralUsed);
+    out.premiumPaid = !!(a.premiumPaid && b.premiumPaid);
+    out.premium = out.premiumPaid || !!(out.trialEndsAt && out.trialEndsAt > Date.now() &&
+      (a.premium || b.premium));
+    out.updatedAt = Math.max(num(a.updatedAt), num(b.updatedAt)) || null;
+    return out;
+  }
+
+  return { mergeProgress, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
 });

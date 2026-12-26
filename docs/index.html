@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://ngct1112.github.io/pawlevel-english/">
 <meta name="twitter:card" content="summary"><meta name="twitter:title" content="PawLevel English"><meta name="twitter:description" content="Fix HK English mistakes. Master phrasal verbs. Find your true level.">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"PawLevel English","applicationCategory":"EducationalApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"HKD"},"description":"English learning for Hong Kong adults: HK mistake rectification, phrasal verbs, true-level rating."}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How does the PawLevel true level rating work?","acceptedAnswer":{"@type":"Answer","text":"Only first attempts count. Hints, repeats and too-fast answers earn no rating credit, easy-question farming stalls, and guessing pulls the rating down. Confirming a level needs 40 rated questions across 4 skills, balanced skills and a 20-question checkpoint at 75%."}},{"@type":"Question","name":"What is free and what is Premium?","acceptedAnswer":{"@type":"Answer","text":"Levels 1-3 are free forever. Premium unlocks Levels 4-10, planned HK$58/month or HK$398/year (about HK$33/month, save 43%). A free 7-day trial preview is available on this device; no payment is taken in this preview."}},{"@type":"Question","name":"Is my data private?","acceptedAnswer":{"@type":"Answer","text":"Progress is stored only in your browser on this device. There are no accounts yet and no tracking cookies. You can export or delete your data anytime."}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How does the PawLevel true level rating work?","acceptedAnswer":{"@type":"Answer","text":"Only first attempts count. Hints, repeats and too-fast answers earn no rating credit, easy-question farming stalls, and guessing pulls the rating down. Confirming a level needs 40 rated questions across 4 skills, balanced skills and a 20-question checkpoint at 75%."}},{"@type":"Question","name":"What is free and what is Premium?","acceptedAnswer":{"@type":"Answer","text":"Levels 1-3 are free forever. Premium unlocks Levels 4-10, planned HK$58/month or HK$398/year (about HK$33/month, save 43%). A free 7-day trial preview is available on this device; no payment is taken in this preview."}},{"@type":"Question","name":"Is my data private?","acceptedAnswer":{"@type":"Answer","text":"Guest progress stays in your browser. If you sign in with Google, PawLevel stores your email, name, profile picture and learning progress so it syncs across devices. No tracking cookies or ads. You can export your data, sign out, or delete your account and cloud progress anytime."}}]}</script>
 <style>
 :root{--sky1:#7dd3fc;--sky2:#c4b5fd;--sky3:#fbcfe8;--ink:#1e1b4b;--muted:#45456b;--card:#ffffff;--card2:#fff7ed;--blue:#2563eb;--cape:#1d4ed8;--green:#22c55e;--greenD:#15803d;--amber:#f59e0b;--pink:#ec4899;--red:#ef4444;--purple:#8b5cf6;--radius:24px;--shadow:0 10px 0 rgba(30,27,75,.12),0 18px 36px rgba(30,27,75,.16)}
 body.dark{--sky1:#0f172a;--sky2:#312e81;--sky3:#581c87;--ink:#f8fafc;--muted:#cbd5e1;--card:#1e293b;--card2:#334155;--shadow:0 10px 0 rgba(0,0,0,.35),0 18px 36px rgba(0,0,0,.4)}
@@ -104,6 +104,7 @@ label{font-weight:800;font-size:.9rem;display:block;margin:12px 0 6px}
 body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transform:translateX(-50%)}
 .kpi{font-size:2rem;font-weight:950;letter-spacing:-.03em}
 @media(max-width:720px){.hero{grid-template-columns:1fr}.levelcard{grid-template-columns:1fr;text-align:center;justify-items:center}.bottomnav button{padding:8px 8px;font-size:.78rem}.bar-row{grid-template-columns:104px 1fr 46px}}
+.account-avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;border:3px solid var(--blue);background:var(--card2)}.account-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.g-badge{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#fff;color:#4285f4;font-weight:950;border:2px solid #e2e8f0}
 .hk-badge{display:inline-flex;align-items:center;justify-content:center;background:#dc2626;color:#fff;font-weight:950;font-size:.72em;letter-spacing:.04em;padding:2px 7px;border-radius:7px;vertical-align:middle;line-height:1.35}.hk-badge.big-hk{font-size:1.5rem;padding:10px 14px;border-radius:14px}
 :focus-visible{outline:4px solid #f59e0b;outline-offset:2px}.btn,.opt,.bottomnav button,.iconbtn{min-height:44px}details.morequests{margin-top:14px}details.morequests summary{cursor:pointer;font-weight:900;padding:14px;background:var(--card);border-radius:18px;box-shadow:var(--shadow)}.goalchip{border:3px solid rgba(100,116,139,.35);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 14px;font:inherit;font-weight:850;cursor:pointer;min-height:44px}.goalchip.on{background:var(--blue);color:#fff;border-color:var(--blue)}.teaser-blur{filter:blur(5px);user-select:none;pointer-events:none}.banner{border-radius:20px;padding:16px;margin:16px 0;font-weight:800;background:linear-gradient(135deg,#dbeafe,#fce7f3);border:3px dashed var(--blue)}body.dark .banner{background:#1e3a5f}details.faq{margin:10px 0}details.faq summary{cursor:pointer;font-weight:900;padding:12px;background:var(--card2);border-radius:14px}details.faq p{padding:4px 12px}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
@@ -135,7 +136,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
         <div class="row" style="margin-top:10px">
           <button class="btn" id="primaryCta" style="font-size:1.08rem;padding:16px 24px" onclick="primaryAction()">▶ Start free — 2-minute HK Mistake check</button>
         </div>
-        <p class="mini" style="margin-top:8px">No sign-up. Free up to Level 3. Or <a href="#" onclick="startPlacement();return false">🎯 find your true level first (15 questions)</a> · <a href="#" onclick="shareApp();return false">📤 share with a friend</a></p>
+        <p class="mini" style="margin-top:8px">Play as guest — no sign-up needed. Free up to Level 3. Or <a href="#" onclick="startPlacement();return false">🎯 find your true level first (15 questions)</a> · <a href="#" onclick="shareApp();return false">📤 share with a friend</a></p>
         <p class="mini" style="margin-top:12px"><b>You can’t luck your way up.</b> Paw Points show effort. True Level Rating shows ability. Your level needs ability + proof — first attempts only, no hint credit, and a 20-question checkpoint at 75%.</p>
         <p class="mini" style="margin-top:8px">Paw Points: correct <b>+10 / +15 / +25</b> by difficulty, combo &amp; fast bonuses, wrong <b>−3 / −5</b>. Points never decide your level — rating, evidence, skill balance and a checkpoint do.</p>
       </div>
@@ -160,6 +161,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
 
     <div id="dataBanner"></div>
     <div id="growthBanner"></div>
+    <section class="card" id="accountCard" style="margin-top:16px" aria-label="Account and progress sync"></section>
     <section class="card" style="margin-top:16px">
       <div class="levelcard">
         <svg class="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(100,116,139,.25)" stroke-width="13"/><circle id="ringFg" cx="60" cy="60" r="50" fill="none" stroke="#22c55e" stroke-width="13" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" transform="rotate(-90 60 60)"/><text id="ringText" x="60" y="58" text-anchor="middle" font-size="24" font-weight="900" fill="currentColor">L1</text><text id="ringSub" x="60" y="78" text-anchor="middle" font-size="12" fill="currentColor">A1</text></svg>
@@ -197,7 +199,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
       <details class="faq"><summary>How does the true level rating work?</summary><p class="sub">Only <b>first attempts</b> count. Hints, repeats and too-fast answers earn no rating credit, farming easy questions stalls, and guessing mathematically pulls your rating down to your real level. Confirming a level needs 40 rated questions across 4 skills, balanced skills, and a 20-question checkpoint at 75%. Paw Points show effort; rating shows ability.</p></details>
       <details class="faq"><summary>What is free, what is Premium, and what does it cost?</summary><p class="sub"><b>Free forever:</b> Levels 1–3, Daily Quest, HK Mistake Fixer + Phrasal Verb Power (Levels 1–3), Mistake Notebook, placement test, daily challenge. <b>Premium unlocks Levels 4–10</b> and the full libraries. Planned price: <b>HK$58/month</b> or <b>HK$398/year — about HK$33/month, save 43%</b>. This is a validation preview: no checkout, no payment taken. A free 7-day trial preview runs on this device, no card.</p></details>
       <details class="faq"><summary>Can I cancel? What happens to my progress?</summary><p class="sub">There is no paid subscription yet, so there is nothing to cancel. When payments launch, cancelling will keep Levels 1–3 free and your points/rating banked — progress is never deleted for downgrading. Trial expiry already works this way.</p></details>
-      <details class="faq"><summary>Is my data private? (Privacy)</summary><p class="sub">Your progress, mistakes and waitlist entry are stored <b>only in this browser on this device</b> (localStorage). No accounts, no tracking cookies, no ads. Speech uses your browser’s built-in voices; shadowing recognition, where available, runs through your browser. Export or delete your data anytime from Progress / Premium. If a waitlist server is connected later, only the email you submit is sent.</p></details>
+      <details class="faq"><summary>Is my data private? (Privacy)</summary><p class="sub">As a guest, your progress and mistakes are stored <b>only in this browser on this device</b> (localStorage). If you choose <b>Continue with Google</b>, PawLevel stores your <b>Google email, name, profile picture and learning progress</b> on our Cloudflare database so your level, streak and Mistake Notebook sync across devices. We never see your Google password. No tracking cookies, no ads. Speech uses your browser’s built-in voices; shadowing recognition, where available, runs through your browser. You can export your data, sign out, or <b>delete your account and cloud progress</b> anytime from the account card on Home. Waitlist/feedback entries are only sent if you submit them.</p></details>
       <details class="faq"><summary>Terms of use (plain English)</summary><p class="sub">PawLevel English is a learning aid, not an official CEFR exam and not a guarantee of exam or job outcomes. Level estimates cover vocabulary, grammar, listening and reading; speaking practice is beta with no rating credit. Content is original; please do not scrape or resell the question bank. Free features may evolve, but banked progress will not be deleted for downgrading.</p></details>
       <details class="faq"><summary>Why do listening questions get faster?</summary><p class="sub">Speed scales with level: 0.85× at Levels 1–2 up to 1.25× at Levels 9–10, and passages get longer with closer traps. The 🐢 Slow button always plays 0.25× slower than your level speed. Replay rule: first listen + 1 free replay (normal or slow); every extra replay before answering costs 5 Paw Points and correct-answer score is discounted (1 extra replay = 50% of points and rating gain, 2 = 25%, 3+ = 10%, minimum +1 pt; wrong-answer rating loss still counts in full). After answering, listening again is free review.</p></details>
     </section>
@@ -321,13 +323,25 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
 'use strict';
 const L = window.PawLevelLogic, BANK = window.PawLevelBank.bank;
 const KEY = 'pawLevelEnglishV1';
-const WORKER_ENDPOINT = ''; // Ct: paste deployed Cloudflare Worker URL here (e.g. https://pawlevel-waitlist.<account>.workers.dev) to activate waitlist/feedback server. Empty = honest local-only fallback.
+const WORKER_ENDPOINT = ''; // Ct: paste deployed pawlevel-api Worker URL here (e.g. https://pawlevel-api.<account>.workers.dev) to activate Google accounts + sync + waitlist/feedback. Empty = honest guest/local-only mode.
+const AUTH_KEY = 'pawLevelAuthV1';
+let authToken = null, authUser = null, authExpiresAt = null, authVersion = 0;
+let syncStatus = 'guest', lastSyncAt = null, syncPending = false, syncTimer = null, syncInFlight = false, syncDirty = false;
+try { const _auth = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
+  if (_auth && _auth.token) { authToken = _auth.token; authUser = _auth.user || null;
+    authExpiresAt = _auth.expiresAt || null; authVersion = _auth.version || 0;
+    lastSyncAt = _auth.lastSyncAt || null; syncPending = !!_auth.pending; syncStatus = syncPending ? 'offline' : 'synced'; }
+} catch(e) {}
+function persistAuth(){ try {
+  if (authToken) localStorage.setItem(AUTH_KEY, JSON.stringify({ token:authToken, user:authUser, expiresAt:authExpiresAt, version:authVersion, lastSyncAt, pending:syncPending }));
+  else localStorage.removeItem(AUTH_KEY);
+} catch(e) {} }
 const $ = id => document.getElementById(id);
 const todayStr = (offset=0) => { const d = new Date(Date.now() + offset*86400000); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }; // local date, not UTC (HK users roll over at HK midnight)
 function defaultState(){ return { score:0, weeklyScore:0, weekStart:todayStr(), unlockedLevel:1, checkpoints:{}, streak:0, lastDay:null, dailyGoal:10, todayCount:0, todayDate:todayStr(),
   skillRatings:{}, stats:{bySkill:{},byLevel:{}}, mistakes:{}, retiredMistakes:0, masteredConcepts:0, bestCombo:0, history:[], recentIds:[], achievements:[], waitlist:[],
   sound:true, dark:false, zh:true, premium:false, placement:null, offsetDays:0, totalAnswered:0, totalCorrect:0,
-  rating:490, ratedCount:0, ratedBySkill:{}, seenIds:[], checkpointResults:{}, goal:null, freezes:1, trialUsed:false, trialEndsAt:null, premiumPaid:false, lastExportAt:null, events:[], lessonSeen:{}, questsCompleted:0, feedback:[], survey:[], referralUsed:false, dailyChallengeDone:null, weeklyGoal:500, challengeSeen:false }; }
+  rating:490, ratedCount:0, ratedBySkill:{}, seenIds:[], checkpointResults:{}, goal:null, freezes:1, trialUsed:false, trialEndsAt:null, premiumPaid:false, lastExportAt:null, events:[], lessonSeen:{}, questsCompleted:0, feedback:[], survey:[], referralUsed:false, dailyChallengeDone:null, weeklyGoal:500, challengeSeen:false, updatedAt:null }; }
 let S;
 try { const raw = JSON.parse(localStorage.getItem(KEY) || '{}'); S = Object.assign(defaultState(), raw);
   if (typeof raw.rating !== 'number') S.rating = L.seedRating(raw); // old save: conservative provisional seed
@@ -339,7 +353,7 @@ if (S.todayDate !== todayStr(S.offsetDays)) { S.todayDate = todayStr(S.offsetDay
 function track(ev){ S.events=(S.events||[]).concat({ev,at:new Date().toISOString()}).slice(-200); }
 if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
-function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+function save(){ S.updatedAt = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); scheduleAccountSync(); }
 function nowMs(){ return Date.now() + (S.offsetDays||0)*86400000; }
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2600); }
 function esc(s){ return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -385,7 +399,7 @@ function renderAllInner(){
     ? '<p class="mini">🎯 Your goal: <b>'+esc(S.goal)+'</b> · 🧊 '+((S.freezes||0))+' streak freeze(s) · '+L.unseenRemaining(BANK,S,S.premium)+' fresh questions left on your plan · ✨ fresh first, repeats only in Mistake Review</p>'
     : '<p class="mini"><b>What is your goal?</b></p><div class="row">'+['Workplace','Daily life','Exam','Travel'].map(g=>'<button class="goalchip" onclick="setGoal(\''+g+'\')">'+g+'</button>').join('')+'</div>';
   const db=$('dataBanner'); if(db){ const stale=S.totalAnswered>=20&&(!S.lastExportAt||Date.now()-S.lastExportAt>7*86400000);
-    db.innerHTML=stale?'<div class="summit-msg">💾 <b>Your progress lives only in this browser.</b> Clearing browser data would erase your level, streak and Mistake Notebook. <button class="btn small blue" onclick="exportProgress()">⬇ Back up my progress</button> <button class="btn small ghost" onclick="downloadReminder()">📅 Daily reminder</button></div>':''; }
+    db.innerHTML=(stale&&!authUser)?'<div class="summit-msg">💾 <b>Your progress lives only in this browser.</b> Clearing browser data would erase your level, streak and Mistake Notebook. <button class="btn small blue" onclick="exportProgress()">⬇ Back up my progress</button> <button class="btn small ghost" onclick="downloadReminder()">📅 Daily reminder</button></div>':''; }
   const pc=$('primaryCta'); if(pc){ const due=Object.values(S.mistakes||{}).filter(m=>!m.retired&&m.due<=nowMs()).length;
     pc.textContent=due>0?'📓 Review '+due+' due mistake'+(due>1?'s':'')+' — 5 minutes':!S.totalAnswered?'▶ Start free — 2-minute HK Mistake check':'▶ Continue — today\'s quest ('+S.todayCount+'/'+S.dailyGoal+')'; }
   $('soundBtn').textContent = S.sound ? '🔊' : '🔇';
@@ -435,7 +449,7 @@ function renderAllInner(){
     return `<div class="island" onclick="islandTap(${isl.level})" role="button" tabindex="0" onkeydown="if(event.key==='Enter')islandTap(${isl.level})" aria-label="Level ${isl.level} ${isl.name} ${isl.label}"><div class="node ${isl.locked?'locked':''} ${isl.current?'current':''}" style="background:${l.color}">${nodeIcon}</div>
     <div class="island-label">Level ${isl.level} · ${isl.name} ${isl.state==='premium'?'<span class="premium-badge">🔒 Premium</span>':''}<small>${isl.label} · ${isl.title} · CEFR ${isl.cefr} · rating ${band.lo}+</small><small>${esc(isl.reason)}</small></div></div>`;
   }).join('');
-  safeRender('renderGrowth',renderGrowth); safeRender('renderPlan',renderPlan);
+  safeRender('renderAccount',renderAccount); safeRender('renderGrowth',renderGrowth); safeRender('renderPlan',renderPlan);
   safeRender('renderModes',renderModes); safeRender('renderNotebook',renderNotebook);
   safeRender('renderProgress',renderProgress); safeRender('renderLeague',renderLeague);
   safeRender('renderPremium',renderPremium);
@@ -780,6 +794,194 @@ function downloadReportCard(certTitle){
 }
 
 
+
+/* ===== Accounts: optional Google sign-in + progress sync =====
+   Guest play is unchanged and never forced. localStorage stays the on-device
+   copy; when signed in, progress also syncs to Cloudflare D1 via the Worker.
+   The session token lives in its own storage key — never inside progress,
+   exports, or share links. Premium/payment logic is untouched. */
+function workerBase(){ return WORKER_ENDPOINT.replace(/\/$/,''); }
+function syncStatusText(){
+  if (!authUser) return WORKER_ENDPOINT ? 'Guest mode — progress saved on this device only'
+    : 'Accounts launching soon — progress saved on this device';
+  if (syncStatus === 'syncing') return 'Syncing…';
+  if (syncStatus === 'offline') return 'Offline — will sync when you are back';
+  if (syncStatus === 'error') return 'Sync paused — will retry';
+  return 'Synced ✓' + (lastSyncAt ? ' ' + new Date(lastSyncAt).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : '');
+}
+function renderAccount(){
+  const el = $('accountCard'); if (!el) return;
+  if (!WORKER_ENDPOINT && !authUser) {
+    el.innerHTML = '<div class="account-row"><div style="flex:1;min-width:220px">'
+      + '<h3 style="margin:0 0 6px">👤 Your account</h3>'
+      + '<p class="sub" style="margin:0"><b>Accounts launching soon — progress saved on this device.</b> '
+      + 'Soon you will be able to Continue with Google and keep your level, streak and Mistake Notebook on every device. Guest play stays free.</p></div>'
+      + '<button class="btn ghost" disabled aria-disabled="true"><span class="g-badge">G</span> Continue with Google</button></div>';
+    return;
+  }
+  if (!authUser) {
+    el.innerHTML = '<div class="account-row"><div style="flex:1;min-width:220px">'
+      + '<h3 style="margin:0 0 6px">👤 Save your progress everywhere</h3>'
+      + '<p class="sub" style="margin:0">Continue with Google to sync your true level, streak and Mistake Notebook across devices. '
+      + 'Guest play stays free — signing in never deletes the progress already on this device; Paw merges both.</p>'
+      + '<p class="mini">' + esc(syncStatusText()) + '</p></div>'
+      + '<button class="btn blue" onclick="loginWithGoogle()"><span class="g-badge">G</span> Continue with Google</button></div>';
+    return;
+  }
+  const avatar = authUser.picture
+    ? '<img class="account-avatar" src="' + esc(authUser.picture) + '" alt="" referrerpolicy="no-referrer">'
+    : '<div class="account-avatar" style="display:flex;align-items:center;justify-content:center;font-size:1.5rem">🐶</div>';
+  el.innerHTML = '<div class="account-row">' + avatar
+    + '<div style="flex:1;min-width:200px"><h3 style="margin:0 0 4px">' + esc(authUser.name || 'PawLevel learner') + '</h3>'
+    + '<p class="sub" style="margin:0">' + esc(authUser.email || '') + '</p>'
+    + '<p class="mini" id="syncStatus">☁️ ' + esc(syncStatusText()) + '</p></div>'
+    + '<div class="row"><button class="btn small blue" onclick="syncNow()">☁️ Sync now</button>'
+    + '<button class="btn small ghost" onclick="logoutAccount()">Sign out</button>'
+    + '<button class="btn small ghost" onclick="deleteAccount()">🗑 Delete account</button></div></div>'
+    + '<p class="mini">Deleting removes your account and cloud progress from our database. Progress on this device stays as guest progress unless you also Reset it in Progress.</p>';
+}
+function loginWithGoogle(){
+  if (!WORKER_ENDPOINT) { toast('👤 Accounts launching soon — progress saved on this device'); return; }
+  track('account_login_click'); save();
+  const returnTo = location.origin + location.pathname;
+  location.href = workerBase() + '/auth/google/start?return_to=' + encodeURIComponent(returnTo);
+}
+async function accountFetch(path, options){
+  const opts = Object.assign({}, options || {});
+  opts.headers = Object.assign({ 'Content-Type':'application/json' },
+    authToken ? { Authorization:'Bearer ' + authToken } : {}, opts.headers || {});
+  return fetch(workerBase() + path, opts);
+}
+function setSyncStatus(status){ syncStatus = status; persistAuth(); safeRender('renderAccount', renderAccount); }
+function scheduleAccountSync(){
+  if (!WORKER_ENDPOINT || !authToken) return;
+  syncPending = true; syncDirty = true; persistAuth();
+  if (syncTimer) clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => { pushProgress(); }, 1200);
+}
+async function pushProgress(){
+  if (!WORKER_ENDPOINT || !authToken || syncInFlight) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) { setSyncStatus('offline'); return; }
+  syncInFlight = true; syncDirty = false; setSyncStatus('syncing');
+  try {
+    const res = await accountFetch('/progress', { method:'PUT',
+      body: JSON.stringify({ state:S, baseVersion:authVersion }) });
+    if (res.status === 409) { // another device saved first: pull, merge, push again
+      syncInFlight = false;
+      await pullProgress(true);
+      return pushProgress();
+    }
+    if (res.status === 401) { syncInFlight = false; expireLocalSession(); return; }
+    if (!res.ok) throw new Error('sync ' + res.status);
+    const data = await res.json();
+    authVersion = data.version || authVersion;
+    lastSyncAt = Date.now(); syncPending = false;
+    syncInFlight = false; setSyncStatus('synced');
+    if (syncDirty) scheduleAccountSync();
+  } catch(e) {
+    syncInFlight = false; syncPending = true;
+    setSyncStatus(typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'error');
+  }
+}
+async function pullProgress(mergeOnly){
+  if (!WORKER_ENDPOINT || !authToken) return false;
+  try {
+    const res = await accountFetch('/progress');
+    if (res.status === 401) { expireLocalSession(); return false; }
+    if (!res.ok) throw new Error('pull ' + res.status);
+    const data = await res.json();
+    authVersion = data.version || 0;
+    if (data.state) {
+      S = Object.assign(defaultState(), L.mergeProgress(S, data.state));
+      const ex = L.expireTrial(S, Date.now()); if (ex.expired) S = Object.assign(S, ex.state);
+      localStorage.setItem(KEY, JSON.stringify(S));
+      renderAll();
+    }
+    persistAuth();
+    return true;
+  } catch(e) {
+    syncPending = true;
+    setSyncStatus(typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'error');
+    return false;
+  }
+}
+async function syncNow(){
+  if (!authToken) return;
+  setSyncStatus('syncing');
+  const ok = await pullProgress(true);
+  if (ok) await pushProgress();
+  if (syncStatus === 'synced') toast('☁️ Progress synced ✓');
+}
+function expireLocalSession(){
+  authToken = null; authUser = null; authExpiresAt = null; authVersion = 0;
+  syncPending = false; syncStatus = 'guest'; persistAuth();
+  renderAll(); toast('👤 Session expired — sign in again to keep syncing. Guest progress is safe.');
+}
+async function logoutAccount(){
+  track('account_logout');
+  try { if (WORKER_ENDPOINT && authToken) await accountFetch('/auth/logout', { method:'POST' }); } catch(e) {}
+  authToken = null; authUser = null; authExpiresAt = null; authVersion = 0;
+  syncPending = false; syncStatus = 'guest'; persistAuth();
+  renderAll(); toast('👋 Signed out. Progress stays on this device as guest progress.');
+}
+async function deleteAccount(){
+  if (!authToken) return;
+  if (!confirm('Delete your PawLevel account and cloud progress? This cannot be undone. Progress on this device will stay as guest progress.')) return;
+  try {
+    const res = await accountFetch('/me', { method:'DELETE' });
+    if (!res.ok) throw new Error('delete ' + res.status);
+    track('account_deleted');
+    authToken = null; authUser = null; authExpiresAt = null; authVersion = 0;
+    syncPending = false; syncStatus = 'guest'; persistAuth();
+    renderAll(); toast('🗑 Account and cloud progress deleted.');
+  } catch(e) { toast('Could not delete account — check your connection and try again.'); }
+}
+async function initAccount(){
+  safeRender('renderAccount', renderAccount);
+  if (!WORKER_ENDPOINT) return;
+  // One-time code arrives in the URL fragment after Google sign-in.
+  const hash = typeof location !== 'undefined' ? String(location.hash || '') : '';
+  const codeMatch = hash.match(/auth_code=([^&]+)/);
+  const errorMatch = hash.match(/auth_error=([^&]+)/);
+  if (codeMatch || errorMatch) {
+    try { history.replaceState(null, '', location.pathname + location.search); } catch(e) {}
+  }
+  if (errorMatch) { toast('👤 Sign-in did not finish (' + decodeURIComponent(errorMatch[1]) + '). Guest progress is safe.'); return; }
+  if (codeMatch) {
+    setSyncStatus('syncing');
+    try {
+      const res = await fetch(workerBase() + '/auth/exchange', { method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ code: decodeURIComponent(codeMatch[1]) }) });
+      if (!res.ok) throw new Error('exchange ' + res.status);
+      const data = await res.json();
+      authToken = data.token; authUser = data.user; authExpiresAt = data.expiresAt;
+      authVersion = 0; syncPending = true; persistAuth();
+      track('account_login'); renderAll();
+      await pullProgress(true);   // pull cloud save, merge with this device…
+      await pushProgress();       // …then push the merged result back
+      toast('👋 Welcome' + (authUser && authUser.name ? ', ' + authUser.name.split(' ')[0] : '') + '! Progress synced ☁️');
+    } catch(e) {
+      authToken = null; authUser = null; syncStatus = 'guest'; persistAuth(); renderAll();
+      toast('👤 Sign-in link expired — tap Continue with Google again. Guest progress is safe.');
+    }
+    return;
+  }
+  if (authToken) {
+    try {
+      const res = await accountFetch('/me');
+      if (res.status === 401) { expireLocalSession(); return; }
+      if (res.ok) { const data = await res.json(); authUser = data.user || authUser; persistAuth(); renderAll(); }
+    } catch(e) { setSyncStatus('offline'); return; }
+    const ok = await pullProgress(true);
+    if (ok) await pushProgress();
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('online', () => { if (authToken && syncPending) pushProgress(); });
+    window.addEventListener('offline', () => { if (authToken) setSyncStatus('offline'); });
+  }
+}
+
 /* ===== Growth / retention / conversion ===== */
 let deferredInstall=null;
 if(typeof window!=='undefined'&&window.addEventListener) window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferredInstall=e; });
@@ -864,6 +1066,7 @@ try{ const _qs=typeof location!=='undefined'?location.search:'';
   landingWinback=L.winbackInfo(S.lastDay,todayStr(S.offsetDays));
 }catch(e){ console.error('[PawLevel] landing init',e); }
 renderAll();
+initAccount();
 </script>
 </body>
 </html>
