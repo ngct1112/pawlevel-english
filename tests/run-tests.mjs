@@ -361,11 +361,11 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('HK badge marker used instead of flag', html.includes('hk-badge'));
   ok('free modes copy in app', html.includes('Free: Level check + Daily Quest. Premium: everything else.'));
   ok('seenIds order maintained as last-seen order', html.includes('order = last-seen order'));
-  ok('mascot renamed to Paw', html.includes('I’m Paw') && html.includes('Paw remembers every mistake'));
-  ok('map renders from islandStates + game copy', html.includes('L.islandStates(S)') && html.includes('How to climb to Level') && html.includes('Everyone starts at Level 1'));
+  ok('mascot renamed to Paw', html.includes('I’m Paw') && !/\bNg\b/.test(html.replace(/ngct1112/g,'')));
+  ok('map renders from islandStates + game copy', html.includes('L.islandStates(S)') && html.includes('Next step to Level') && html.includes('Everyone starts at Level 1'));
   ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
   const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
-  ok('service worker cache bumped to pawlevel-v14', sw.includes("pawlevel-v14"));
+  ok('service worker cache bumped to pawlevel-v15', sw.includes("pawlevel-v15"));
   const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
   const errors = [];
   class El {
@@ -456,13 +456,13 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('UI premium not ready: test cannot start', vm.runInContext('session', sandbox) === null);
   // Premium + ready: test appears only in climb box and starts 20 questions.
   vm.runInContext("S.ratedCount=40;S.ratedBySkill={Grammar:10,Vocabulary:10,Listening:10,Reading:10};S.skillRatings={Grammar:850,Vocabulary:850,Listening:850,Reading:850};renderAll();", sandbox);
-  ok('UI premium ready: climb box offers Level-up test', els.levelNext.textContent.includes('Ready? Take the Level-up test: 20 questions, pass 15. Pass = Level 4 opens.') && els.gateRow.innerHTML.includes('🏁 Level-up test: 20 questions, pass 15'));
+  ok('UI premium ready: climb box offers Level-up test', els.levelNext.textContent.includes('Ready? Take the Level-up test: 20 questions, pass 15. Pass = Level 4 opens.') && els.gateRow.innerHTML.includes('Level-up test') && els.gateRow.innerHTML.includes('20 questions, pass 15'));
   sandbox.startSession('checkpoint');
   ok('UI ready Level-up test starts 20 questions', vm.runInContext('session && session.queue.length', sandbox) === 20 && els.sessionTitle.textContent.includes('Level-up test'));
   sandbox.quitSession();
   // Free notebook + primary CTA: mistakes saved, review locked, Daily Quest instead.
   vm.runInContext("S.premium=false;S.trialEndsAt=null;S.totalAnswered=20;S.mistakes={trap:{due:0,retired:false,count:1,sample:'discuss about',questionIds:[]}};renderAll();", sandbox);
-  ok('UI free notebook locked with simple copy', els.notebookList.innerHTML.includes('Premium: review your mistakes') && els.notebookReviewBtn.textContent.includes('Premium: review your mistakes'));
+  ok('UI free notebook locked with simple copy', els.notebookList.innerHTML.includes('Premium: review your mistakes') && els.notebookReviewBtn.textContent.includes('See Premium to review mistakes'));
   sandbox.primaryAction();
   ok('UI free primary CTA goes to Daily Quest, not locked review', vm.runInContext('session && session.mode', sandbox) === 'daily');
   sandbox.primaryAction();
@@ -532,7 +532,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   const fs2 = require('node:fs');
   const html2 = fs2.readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
   ok('UI: listening speed label + slow rate', html2.includes('listeningRateLabel') && html2.includes('listeningSlowRate'));
-  ok('UI: challenge/plan/daily/speaking/faq', ['Challenge a friend','personalised 7-day plan','Daily Challenge','Speaking Shadowing','❓ Questions','Privacy','Terms of use'].every(t => html2.includes(t)));
+  ok('UI: challenge/plan/daily/speaking/faq', ['Share PawLevel','7-day plan','Daily Challenge','Speaking Shadowing','<h2>Questions</h2>','Privacy','Terms of use'].every(t => html2.includes(t)));
   ok('UI: annual anchoring HK$33 save 43%', html2.includes('HK$33/mo') && html2.includes('save 43%'));
   ok('UI: worker endpoint config empty default', html2.includes("const WORKER_ENDPOINT = ''"));
   ok('UI: FAQ JSON-LD', html2.includes('FAQPage'));
@@ -610,7 +610,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   const ratingBefore = run('S.rating');
   run('session.qStart=Date.now()-6000;');
   sb.answerMCQ(run('session.current.answer'));
-  ok('UI 2 extra replays correct: feedback shows 25% discount calc', els3.feedback.innerHTML.includes('→ 25% replay discount') && els3.feedback.innerHTML.includes('Game score') );
+  ok('UI 2 extra replays correct: feedback shows 25% discount calc', els3.feedback.innerHTML.includes('→ 25% replay discount') && els3.feedback.innerHTML.includes('Counts toward climbing') );
   ok('UI 2 extra replays correct: rating gain discounted not zero', run('S.rating') > ratingBefore);
   ok('UI discounted points granted (score 90 + discounted grant)', run('S.score') > 90 && run('S.score') < 90 + 25);
   ok('UI feedback free-review button', els3.feedback.innerHTML.includes('Listen again (free review)') && els3.listenPlayBtn.textContent.includes('free review'));
@@ -1110,13 +1110,23 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   const fsT = require('node:fs');
   const htmlT = fsT.readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
   ok('UI: two clear numbers copy', ['Your English:','Your game level','placement = your English estimate. Game starts at Level 1'].every(x => htmlT.includes(x)));
-  ok('UI: daily timer + bonus copy', ['sessionTimer','Finish fast = bonus: +30 / +20 / +10','Time up — finish for points, no time bonus','⏱️ Time bonus +'].every(x => htmlT.includes(x)));
-  ok('UI: locked mode cards', htmlT.includes('🔒 Premium') && htmlT.includes('openPremiumModes') && htmlT.includes('L.isModeLocked(mode,S)'));
+  ok('UI: daily timer + bonus copy', ['sessionTimer','Finish fast = time bonus +30 / +20 / +10 points','Time up — finish for points, no time bonus','⏱️ Time bonus +'].every(x => htmlT.includes(x)));
+  ok('UI: locked mode cards', htmlT.includes('🔒 Premium') && htmlT.includes('openPremiumModes') && htmlT.includes('L.modeAccess(m[0],S)'));
   ok('UI: free/premium simple copy', htmlT.includes('Free: Level check + Daily Quest. Premium: everything else.'));
   ok('UI: no old test name in user copy (internal state keys allowed)', !/Checkpoint/.test(htmlT) && !/ checkpoint[\s.,:;!?')\]]/.test(htmlT));
   ok('UI: Level-up test FAQ simple', htmlT.includes('What is the Level-up test?') && htmlT.includes('A short exam to open the next level. Not a daily mode.'));
   ok('UI: Levels 2-3 open automatically copy', htmlT.includes('Levels 2–3 open automatically'));
-  ok('UI: premium review copy', htmlT.includes('Premium: review your mistakes'));
+  ok('UI: premium review copy', htmlT.includes('See Premium to review mistakes'));
+
+  // UX audit revision: one primary action, plain words, no admin UI.
+  ok('UX: one primary CTA + unmistakable level check', (htmlT.match(/id="primaryCta"/g)||[]).length===1 && htmlT.includes('btn outline block') && htmlT.includes('Check my level — 15 questions'));
+  ok('UX: hint wording earn fewer, never minus', htmlT.includes('Hint — earn 4 fewer pts') && !htmlT.includes('Hint (−4'));
+  ok('UX: no admin waitlist buttons', !htmlT.includes('Export waitlist') && !htmlT.includes('Delete my waitlist'));
+  ok('UX: locked cards say See Premium, free say Start', htmlT.includes('🔒 See Premium') && htmlT.includes("'Start →'") && htmlT.includes('Free — start here') && htmlT.includes('Premium — everything else'));
+  ok('UX: no jargon in UI copy', !htmlT.includes('fresh questions') && !/stage \d/.test(htmlT) && htmlT.includes('new questions left'));
+  ok('UX: 48px targets + aria-current nav', htmlT.includes('min-height:48px') && htmlT.includes("aria-current"));
+  ok('UX: answer state icon+word, quit confirms', htmlT.includes('✓ Correct') && htmlT.includes('✕ Your answer') && htmlT.includes('Quit this quest?'));
+  ok('UX: home order hero>level>quests>map>points>account>questions', (()=>{const i=x=>htmlT.indexOf(x);return i('id="primaryCta"')<i('id="levelTitle"')&&i('id="levelTitle"')<i('Choose your quest')&&i('Choose your quest')<i('Your 10 game levels')&&i('Your 10 game levels')<i('How points work')&&i('How points work')<i('id="accountCard"')&&i('id="accountCard"')<i('<h2>Questions</h2>');})());
   ok('UI: placement unlocks nothing in code', htmlT.includes('Placement unlocks nothing') && !htmlT.includes('blendPlacement(S.rating'));
 }
 
