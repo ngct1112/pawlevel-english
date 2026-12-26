@@ -65,13 +65,17 @@
   /* Anti-luck credit rules. Returns {counted, delta, reason} for one answer.
      - repeats/reviews: points + mistake fixing, ZERO rating credit either way
      - hint + correct: no rating gain; hint + wrong: half loss
+     - extra listening replay (beyond first listen + 1 free replay) + correct:
+       no rating gain; wrong still loses in full
      - too fast (<1.5s) + correct: no gain (possible guessing); wrong still loses
      - question >1 level below your rating level + correct: no gain (anti-farming);
        wrong on it still loses (that is real evidence) */
   function ratingCredit(opts) {
-    const { rating = 490, qLevel = 1, correct, firstAttempt = true, hintUsed = false, seconds = null, ratedCount = 0 } = opts || {};
+    const { rating = 490, qLevel = 1, correct, firstAttempt = true, hintUsed = false, seconds = null, ratedCount = 0, extraReplays = 0, listeningPlays = null } = opts || {};
     if (!firstAttempt) return { counted: false, delta: 0, reason: 'repeat' };
     const raw = trueRatingUpdate(rating, qLevel, correct, ratedCount);
+    const extra = Math.max(extraReplays || 0, listeningPlays === null ? 0 : extraReplaysUsed(listeningPlays));
+    if (correct && extra > 0) return { counted: false, delta: 0, reason: 'extra-replay' };
     if (correct && hintUsed) return { counted: false, delta: 0, reason: 'hint' };
     if (correct && seconds !== null && seconds < 1.5) return { counted: false, delta: 0, reason: 'too-fast' };
     if (correct && qLevel < levelForRating(rating) - 1) return { counted: false, delta: 0, reason: 'too-easy' };
@@ -609,6 +613,44 @@
   function listeningRate(level) { const l = Math.max(1, Math.min(10, level || 1)); return l <= 2 ? 0.85 : l <= 4 ? 0.95 : l <= 6 ? 1.05 : l <= 8 ? 1.15 : 1.25; }
   function listeningSlowRate(level) { return Math.max(0.6, Math.round((listeningRate(level) - 0.25) * 100) / 100); }
   function listeningRateLabel(level) { const r = listeningRate(level); const word = r <= 0.85 ? 'slow & clear' : r <= 0.95 ? 'gentle pace' : r <= 1.05 ? 'natural pace' : r <= 1.15 ? 'fast native' : 'very fast'; return '🎧 ' + r.toFixed(2) + '× ' + word; }
+  /* Listening replay rule: first listen free + exactly ONE free replay
+     (normal or slow counts as that replay). Every further replay before
+     answering costs 5 Paw Points and blocks rating gain if correct
+     (rating loss if wrong still applies). After answering, replaying
+     for learning is free review. */
+  const FREE_LISTENING_PLAYS = 2; // first listen + 1 free replay
+  const EXTRA_REPLAY_COST = 5;
+  // Cost of the NEXT play, given how many plays already happened.
+  // Sequence for plays 1,2,3,4...: 0, 0, -5, -5...
+  function replayCost(playsBefore, answered) {
+    if (answered) return 0;
+    return (playsBefore || 0) < FREE_LISTENING_PLAYS ? 0 : -EXTRA_REPLAY_COST;
+  }
+  function extraReplaysUsed(totalPlays) { return Math.max(0, (totalPlays || 0) - FREE_LISTENING_PLAYS); }
+  function listeningRatingEligible(totalPlays) { return extraReplaysUsed(totalPlays) === 0; }
+  function listeningReplayInfo(playsBefore, answered) {
+    const plays = playsBefore || 0;
+    return { playsBefore: plays, cost: replayCost(plays, answered),
+      isFirstListen: plays === 0 && !answered,
+      freeReplayLeft: plays === 1 && !answered,
+      extraReplay: !answered && plays >= FREE_LISTENING_PLAYS,
+      ratingGainEligibleAfter: listeningRatingEligible(plays + 1) };
+  }
+  function listeningReplayLabels(playsBefore, answered, level) {
+    const plays = playsBefore || 0, slow = listeningSlowRate(level).toFixed(2);
+    if (answered) return { play: '🔁 Listen again (free review)',
+      slow: '🐢 Slow listen again (' + slow + '×) (free review)',
+      rule: '🎧 Free review — listen again as much as you like, no deduction.' };
+    if (plays === 0) return { play: '🔊 Play — first listen free',
+      slow: '🐢 Slow (' + slow + '×) — first listen free',
+      rule: '🎧 First listen + 1 free replay. Extra replays −5 pts.' };
+    if (plays === 1) return { play: '🔁 Replay — 1 free left',
+      slow: '🐢 Slow replay (' + slow + '×) — 1 free left',
+      rule: '🎧 First listen + 1 free replay. Extra replays −5 pts. Plays used: 1' };
+    return { play: '🔁 Replay (−5 pts)',
+      slow: '🐢 Slow replay (' + slow + '×) (−5 pts)',
+      rule: '🎧 First listen + 1 free replay. Extra replays −5 pts. Plays used: ' + plays + ' · extra replay used: no rating gain if correct' };
+  }
 
   /* ===== Pricing / conversion ===== */
   const PRICING = { monthly: 58, annual: 398, currency: 'HK$' };
@@ -732,5 +774,5 @@
   function premiumTeaser(bank) { const q = bank.find(x => x.level === 5 && x.skill === 'HK Mistake Fixer') || bank.find(x => x.level === 5); return q ? { level: q.level, skill: q.skill, prompt: q.prompt, options: q.options } : null; }
 
 
-  return { listeningRate, listeningSlowRate, listeningRateLabel, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
+  return { listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
 });
