@@ -64,7 +64,7 @@ Two numbers, kept separate everywhere in the UI:
 - **Mistake Review is the only repeat mode**: due Mistake Notebook questions repeat there on purpose (labelled "📓 Mistake Review — repeats on purpose"), and are **excluded from normal quests** rather than injected silently. The primary CTA routes to review when reviews are due.
 - **Checkpoint**: 20 fresh unseen questions first; repeats only if fewer than 20 fresh remain, recycled least-recently-seen first, and the result screen states how many were recycled.
 - **Placement**: unseen near-level questions first; least-recently-seen only if no fresh alternative exists.
-- **Pool exhaustion**: when a mode's fresh pool runs out (e.g. free Listening has 9 questions), the quest recycles your **least-recently-seen** questions first (`seenIds` order = last-seen order), each labelled "♻️ recycled oldest — fresh pool finished" with a toast at session start. Recycled repeats earn Paw Points only, zero rating credit. Fresh-remaining count is shown on Home.
+- **Pool exhaustion**: when a mode's fresh pool runs out (e.g. free Listening now has 39 questions), the quest recycles your **least-recently-seen** questions first (`seenIds` order = last-seen order), each labelled "♻️ recycled oldest — fresh pool finished" with a toast at session start. Recycled repeats earn Paw Points only, zero rating credit. Fresh-remaining count is shown on Home.
 - Every question is tagged **✨ fresh question** / **♻️ recycled** / **📓 review repeat** so the policy is visible, not just promised.
 
 ### Paw Points scoring (effort only, transparent in-app)
@@ -81,7 +81,7 @@ Two numbers, kept separate everywhere in the UI:
 2. **🚀 Phrasal Verb Power (main selling point)** — 44 phrasal-verb questions (*put off, follow up, come up with, run out of, sort out, put up with…*) in workplace + daily contexts with Chinese notes. Dedicated quest mode; 23 at free Levels 1–3.
 3. **Mistake Notebook** — every error saved by concept, resurfaces same-session then day 1/3/7, retires after 2 consecutive correct reviews, relapse resets it.
 4. **Adaptive engine** — per-skill Elo ratings; sessions mix weak skills and fresh material near your ability (due reviews live in Mistake Review).
-5. **524 original questions** across HK Mistake Fixer (68), Phrasal Verbs (44), Vocabulary (90), Grammar (60), Business (60, including 30 at free Levels 1–3 so free Business mode uses real email/meeting/phone questions), Spelling/word forms (38), Listening (30, browser TTS), Idioms (30), Conversation (30), Prepositions/articles (30), Sentence Building (24), Reading (20). Every question has EN explanation, Traditional Chinese note, example and concept tag.
+5. **584 original questions** across HK Mistake Fixer (68), Phrasal Verbs (44), Vocabulary (90), Grammar (60), Business (60, including 30 at free Levels 1–3 so free Business mode uses real email/meeting/phone questions), Spelling/word forms (38), Listening (90, browser TTS, speed/length scale with level), Idioms (30), Conversation (30), Prepositions/articles (30), Sentence Building (24), Reading (20). Every question has EN explanation, Traditional Chinese note, example and concept tag.
 6. **HK pain points** taught explicitly: *discuss about* ❌, *marry with* ❌, articles, uncountables (*advice, furniture, progress*), since/for, preposition collocations.
 7. **Rich feedback** — why correct, why your choice was wrong, memory trick, hear-the-example TTS, hint button.
 8. **Progress you can understand** — level ring, CEFR can-do statements, skill profile, score-history chart, streak calendar/goal, achievements, shareable PNG report card, export/import JSON.
@@ -109,7 +109,7 @@ Ct's chosen model. **Free plan:** Levels 1–3 fully playable — placement test
 Cloudflare Pages (free)  ── serves docs/ static files, runs no code
   docs/index.html          app UI + session engine
   docs/logic.js            shared pure logic (levels, scoring, Elo, SRS) — browser + Node
-  docs/questions.js        524-question original bank
+  docs/questions.js        584-question original bank
 Browser localStorage       progress, mistakes, streaks (v1; accounts/sync later via D1)
 Cloudflare Worker (opt.)   worker/worker.js — future AI writing feedback endpoint
   └─ DEEPSEEK_API_KEY      server-side secret only, pasted by owner, never in repo/chat
@@ -117,7 +117,7 @@ Cloudflare Worker (opt.)   worker/worker.js — future AI writing feedback endpo
 
 - **Wired, not active:** the Worker. It activates only after the owner deploys it and sets the secret. The front end works fully without it.
 - **Active + verified locally:** the whole offline app, tests, local serving.
-- **Not integrated:** accounts, real leaderboard, payments, speech recognition, cloud sync — all labelled honestly in-app.
+- **Not integrated:** accounts, real leaderboard, payments, cloud sync (speaking shadowing beta now uses browser recognition where available, no rating credit) — all labelled honestly in-app.
 - Azure equivalent if preferred: Static Web Apps (page) + Functions (endpoint) + Key Vault (secret).
 
 ### Deploy free (when Ct decides)
@@ -130,7 +130,7 @@ Cloudflare Worker (opt.)   worker/worker.js — future AI writing feedback endpo
 ## Tests
 
 ```bash
-node tests/run-tests.mjs   # 223 tests
+node tests/run-tests.mjs   # 269 tests
 ```
 
 Covers True Level Rating (band mapping, guessing-floor expected score, hard-gain/easy-loss magnitudes, repeat/hint/too-fast/too-easy zero credit, guesser + 80%-user + L1-farmer simulations, evidence/confidence, skill-balance gate, checkpoint 15/20 pass vs 14/20 fail + fresh-question retakes, old-save migration, at-risk recalibration), Paw Points scoring (+/−/floor/combo/fast/hint), free-cap model (free score 5,000 → Level 3, Premium → higher, Levels 4–10 locked free / unlocked Premium, free questions capped ≤L3, placement estimate uncapped, old-save migration), rating/evidence/balance/checkpoint level gates + anti-farming, Elo, placement estimation/adaptation, adaptive selection (60/25/15 difficulty-mix distribution simulated at L1/L3-free/L6, listening-only), strict no-repeat policy (zero seen in every normal mode after 100 seen, 15 sequential quests = 150 questions zero repeats, due mistakes excluded from Daily / repeated only in Mistake Review, exhausted-pool oldest-first recycling, checkpoint fresh-first + recycled meta, placement unseen-first), no flag emoji / no duplicated-HK wording anywhere, island-state regression (True L3 + claimed L1 free → L1/L2 reached, L3 current, none locked; premium L6; at-risk recalibrating), checkpoint targeting (free L4 sample, stale-unlock ignored), climb-info exact remaining, SRS retire/relapse, streak logic, tiers/achievements, and full question-bank integrity (counts by skill/level, 4 unique options, valid answers, build-question consistency, explanation/zh/example present, no duplicate prompts). Syntax-checked: `logic.js`, `questions.js`, inline app script, `worker.js`. Served locally: index/logic/questions all HTTP 200. Secret scan clean. Plus a VM/DOM-stub UI smoke test that executes the real inline script and plays through load, primary CTA, every quest mode, answer/next, full-quest finish, placement, premium/trial, goal and navigation, asserting questions render with zero render errors (regression guard for a renderPremium undefined-variable crash that once blanked the play screen). No headless-browser click-through was run.
@@ -152,9 +152,9 @@ Accounts + cross-device sync (D1) · real weekly leagues with anti-cheat · spee
 
 - `docs/index.html` — app (UI, sessions, dashboard, notebook, league, premium preview)
 - `docs/logic.js` — shared pure logic
-- `docs/questions.js` — 524 original questions
+- `docs/questions.js` — 584 original questions
 - `worker/worker.js` — optional AI feedback endpoint (wired, not active)
-- `tests/run-tests.mjs` — 223 automated tests
+- `tests/run-tests.mjs` — 269 automated tests
 - `README.md` — this file
 
 ## PM audit (10-year PM lens) — judgement, fixes, remaining roadmap
@@ -174,4 +174,48 @@ Fixed in this pass (P0/P1):
 - **Accessibility:** focus-visible rings, 44px tap targets, aria-live feedback/toast, keyboard-operable mode cards and islands, prefers-reduced-motion, darker muted text contrast.
 - **Waitlist honesty:** copy now states there is no server and Paw cannot email from the on-device list; share + delete-my-data actions added. Local-only analytics event log (capped, on-device) for funnel counts.
 
-Still NOT done (needs accounts/backend/money/real users — honestly labelled in-app): accounts + cross-device sync, real payments, real waitlist backend/email, push reminders, speaking/writing assessment, real leagues/anti-cheat, teacher calibration of question difficulty, content depth beyond 524 questions (free slice exhausts in ~3 weeks of daily play), A/B testing infrastructure. Next validation step is distribution to HK learners and watching Day-7 return + trial starts, not more features.
+Still NOT done (needs accounts/backend/money/real users — honestly labelled in-app): accounts + cross-device sync, real payments, real waitlist backend/email, push reminders, speaking/writing assessment, real leagues/anti-cheat, teacher calibration of question difficulty, content depth beyond 584 questions (free slice exhausts in ~3 weeks of daily play), A/B testing infrastructure. Next validation step is distribution to HK learners and watching Day-7 return + trial starts, not more features.
+
+## Listening scales with level (faster, longer, harder)
+
+- **Speed:** `listeningRate(level)` — L1–2 **0.85×** slow & clear, L3–4 **0.95×**, L5–6 **1.05×** natural, L7–8 **1.15×** fast native, L9–10 **1.25×** very fast. Speed label shown on every listening question. 🐢 Slow button = level rate −0.25 (floor 0.60×).
+- **Length:** +60 original listening questions (90 total; free L1–3 pool 9 → **39**). Average audio words rise by band: L1–2 ≈11, L3–4 ≈17, L5–6 ≈19, L7–8 ≈24, L9–10 ≈34 (test-asserted monotonic).
+- **Difficulty:** L1–3 detail-catch (times/prices/places), L4–6 dialogue/announcement with plan changes, L7–10 numbers/names/self-correction traps (*"dark blue — actually black, plate ending seven"*), inference and attitude. Close distractors throughout.
+
+## Marketing + product audit (20-year lens): what was missing to be a real profitable app
+
+Verdict: the learning core (HK wedge + true level + mistake memory) was strong; the **business** was missing — no funnel, no growth loop, no retention hooks beyond streak, no way to capture demand, no trust/SEO surface, no feedback loop. Fixed everything fixable free/static; the rest needs Ct decisions (below). No fake users, testimonials or checkout anywhere.
+
+| Missing feature | Status |
+|---|---|
+| Conversion funnel: diagnostic → personalised plan | ✅ Fixed — placement/first-quest shows 7-day plan card (goal, weakest skill, daily focus); first-quest +50 reward |
+| Trial offered at moment of value | ✅ Fixed — after placement, first quest, checkpoint pass, free summit; countdown banner + expiry winback banner |
+| Price anchoring / price FAQ | ✅ Fixed — HK$58/mo vs HK$398/yr ≈ **HK$33/mo, save 43%**, cancel/progress FAQ |
+| Waitlist backend | ✅ Code ready — `worker/waitlist.js` (+ `/submit` route in `worker/worker.js`): validation, CORS, rate limit, D1/KV storage. Front-end `WORKER_ENDPOINT` empty = honest local fallback. **Needs Ct to deploy (free)** |
+| Growth loop: challenge a friend | ✅ Fixed — share links encode level/score; landing banner "Your friend reached Level X — beat it"; referral = +3 trial days once |
+| Shareable proof | ✅ Fixed — checkpoint-pass certificate PNG, placement result share, report card |
+| Retention: daily challenge | ✅ Fixed — date-seeded same 5 questions for everyone, +50 bonus once/day |
+| Retention: winback / weekly goal / install / reminders | ✅ Fixed — 3+ days away banner, weekly-goal ring, install prompt (+iOS instructions), notification opt-in with honest no-push-yet limits |
+| Trust / SEO / landing | ✅ Fixed — FAQ + privacy + terms sections, FAQ JSON-LD, `sitemap.xml`, `robots.txt`, canonical/OG verified |
+| Feedback + analytics | ✅ Fixed — in-app feedback box, premium exit survey (price/speaking/accounts…), funnel events (trial/challenge/install/speaking) + export; worker-ready submission |
+| Curriculum paths | ✅ Fixed — goal-based weekly path card (Workplace/Daily/Exam/Travel) |
+| Premium content preview | ✅ Fixed — blurred Level 5 sample teaser, honest label |
+| Speaking practice | ✅ Beta — shadowing with TTS + browser speech recognition where available, word-match score, **no rating credit**, honest unsupported message |
+| Payments (Stripe/Apple/Google) | ⏳ **Ct decision** — provider, HK business/tax setup, refund policy. No fake checkout until then |
+| Accounts + cross-device sync + real leagues | ⏳ **Ct decision** — deploy Worker + D1 (free tier), auth method (email magic link recommended) |
+| App Store / Play Store presence | ⏳ **Ct decision** — developer accounts cost money (Apple US$99/yr); PWA install covers validation |
+| Ad spend / influencer distribution | ⏳ **Ct decision** — validate organic first (HK learner groups, Paw short videos) |
+| Push notifications (real) | ⏳ Needs backend + VAPID keys with accounts |
+| Teacher difficulty calibration | ⏳ Needs real answer data first |
+
+**Unit economics:** at HK$58/mo, **18 subscribers ≈ HK$1,044/mo** gross (before payment fees ~3–4%, taxes, refunds). Annual mix improves cash flow: 18 annual = HK$7,164 upfront. Free-tier running cost stays ~HK$0 (GitHub Pages + Cloudflare free) until scale, so early revenue is mostly margin — the constraint is distribution/retention, not cost.
+
+**Validation metrics to watch (in order):** placement completion rate → first-quest completion → Day-2/Day-7 return (Mistake Review) → trial starts → waitlist sign-ups → challenge shares per user. Build signal: 30+ waitlist or 5 willing to prepay + Day-7 returners. Kill signal: one-time plays, no returns, "Duolingo is enough".
+
+### Deploy the waitlist/feedback Worker (free, ~5 minutes, Ct does this)
+
+1. Cloudflare dashboard → Workers & Pages → Create Worker → paste `worker/waitlist.js` → Deploy.
+2. Storage: create a D1 database, run `CREATE TABLE submissions(id INTEGER PRIMARY KEY, type TEXT, email TEXT, level TEXT, text TEXT, rating INTEGER, created_at TEXT);`, bind it to the Worker as `DB`. (Or create a KV namespace and bind as `WAITLIST_KV`.)
+3. Optional: set var `ALLOWED_ORIGIN=https://ngct1112.github.io`.
+4. Copy the Worker URL into `WORKER_ENDPOINT` in `docs/index.html` and redeploy the site. Until then the app honestly stores waitlist/feedback on-device only.
+
