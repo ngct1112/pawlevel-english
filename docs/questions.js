@@ -389,7 +389,7 @@
   BUSINESS_EASY.forEach(b => mcq(b[0], 'Business', b[1], b[2], b[3], b[4], b[5], b[1].replace('_____', b[2]), b[6],
     { hint: 'Think like a polite Hong Kong office email: short, clear, and with the fixed phrase.' }));
 
-  /* ---------- 🇭🇰 HK Mistake Fixer: common Cantonese-transfer traps, fixed kindly ----------
+  /* ---------- HK Mistake Fixer: common Cantonese-transfer traps, fixed kindly ----------
      [level, wrong, right, two more wrong variants, zh transfer note, concept] */
   const HK_FIXER = [
     [2,'We discussed about the plan yesterday.','We discussed the plan yesterday.',['We discussed on the plan yesterday.','We discussed with the plan yesterday.'],'中文「討論關於」令好多人加 about；discuss 本身已解討論，唔使 about。','hk-discuss-about'],
@@ -464,9 +464,9 @@
   HK_FIXER.forEach((h, i) => {
     const wrong = h[1], right = h[2];
     const prompts = [
-      '🇭🇰 HK trap — choose the correct sentence:',
-      '🇭🇰 Spot the mistake — which sentence is correct?',
-      '🇭🇰 Fix it: ❌ “' + wrong + '” — choose the ✅ version:'
+      'HK trap — choose the correct sentence:',
+      'Spot the mistake — which sentence is correct?',
+      'Fix it: ❌ “' + wrong + '” — choose the ✅ version:'
     ];
     mcq(h[0], 'HK Mistake Fixer', prompts[i % 3], right, [wrong].concat(h[3]),
       '❌ ' + wrong + ' → ✅ ' + right + ' A very common Hong Kong trap — fix it once, remember it forever.',

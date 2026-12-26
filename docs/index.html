@@ -103,6 +103,7 @@ label{font-weight:800;font-size:.9rem;display:block;margin:12px 0 6px}
 body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transform:translateX(-50%)}
 .kpi{font-size:2rem;font-weight:950;letter-spacing:-.03em}
 @media(max-width:720px){.hero{grid-template-columns:1fr}.levelcard{grid-template-columns:1fr;text-align:center;justify-items:center}.bottomnav button{padding:8px 8px;font-size:.78rem}.bar-row{grid-template-columns:104px 1fr 46px}}
+.hk-badge{display:inline-flex;align-items:center;justify-content:center;background:#dc2626;color:#fff;font-weight:950;font-size:.72em;letter-spacing:.04em;padding:2px 7px;border-radius:7px;vertical-align:middle;line-height:1.35}.hk-badge.big-hk{font-size:1.5rem;padding:10px 14px;border-radius:14px}
 :focus-visible{outline:4px solid #f59e0b;outline-offset:2px}.btn,.opt,.bottomnav button,.iconbtn{min-height:44px}details.morequests{margin-top:14px}details.morequests summary{cursor:pointer;font-weight:900;padding:14px;background:var(--card);border-radius:18px;box-shadow:var(--shadow)}.goalchip{border:3px solid rgba(100,116,139,.35);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 14px;font:inherit;font-weight:850;cursor:pointer;min-height:44px}.goalchip.on{background:var(--blue);color:#fff;border-color:var(--blue)}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -125,10 +126,10 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
   <main id="view-home" class="view active">
     <section class="hero">
       <div>
-        <span class="tag">🇭🇰 For Hong Kong adults &amp; workplace English · EN + 中文解說</span>
+        <span class="tag"><span class="hk-badge">HK</span> For Hong Kong adults &amp; workplace English · EN + 中文解說</span>
         <h1>Fix your HK English mistakes. <span class="hl">Master phrasal verbs.</span></h1>
         <p class="sub"><b>Built for Hong Kong: fix the English mistakes HK people make every day — and master phrasal verbs natives actually use.</b> Paw finds your <b>true level</b>, saves every wrong answer in your Mistake Notebook, and brings it back until you truly master it. 10 levels, from 🌱 Sprout A1 to 👑 Grandmaster C2. <b>Free up to Level 3</b> — Premium unlocks Levels 4–10.</p>
-        <p class="mini">🇭🇰 <i>discuss about</i> ❌ → <i>discuss</i> ✅ · <i>open the light</i> ❌ → <i>turn on the light</i> ✅ · 🚀 <i>put off, follow up, come up with…</i></p>
+        <p class="mini"><span class="hk-badge">HK</span> <i>discuss about</i> ❌ → <i>discuss</i> ✅ · <i>open the light</i> ❌ → <i>turn on the light</i> ✅ · 🚀 <i>put off, follow up, come up with…</i></p>
         <div id="goalBox"></div>
         <div class="row" style="margin-top:10px">
           <button class="btn" id="primaryCta" style="font-size:1.08rem;padding:16px 24px" onclick="primaryAction()">▶ Start free — 2-minute HK Mistake check</button>
@@ -173,6 +174,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
     </section>
 
     <h2 style="margin-top:22px">🎮 Choose your quest</h2>
+    <p class="mini">✨ <b>Fresh questions first</b> — normal quests never repeat a question you have seen until you have seen them all. Repeats live in 📓 Mistake Review, where they belong.</p>
     <div class="grid" id="modeGrid"></div><details class="morequests"><summary>More quests ▾ (Quick 5 · Weak-Spot · Listening · Business · Checkpoint…)</summary><div class="grid" id="modeGridMore"></div></details>
 
     <section class="map">
@@ -182,10 +184,10 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
     </section>
 
     <div class="grid">
-      <section class="card"><h3>🇭🇰 HK Mistake Fixer — our superpower</h3><p class="sub">The mistakes Hong Kong people make every day, fixed kindly and for good: <i>discuss about</i> ❌ → <i>discuss</i> ✅, <i>marry with</i> ❌ → <i>marry</i> ✅, <i>eat medicine</i> ❌ → <i>take medicine</i> ✅, <i>I very like</i> ❌ → <i>I like it very much</i> ✅. Every trap explains the Cantonese reason behind it, in 中文.</p><button class="btn small" onclick="startSession('hkfixer')">🇭🇰 Fix my HK mistakes</button></section>
+      <section class="card"><h3>🔧 HK Mistake Fixer — our superpower</h3><p class="sub">The mistakes Hong Kong people make every day, fixed kindly and for good: <i>discuss about</i> ❌ → <i>discuss</i> ✅, <i>marry with</i> ❌ → <i>marry</i> ✅, <i>eat medicine</i> ❌ → <i>take medicine</i> ✅, <i>I very like</i> ❌ → <i>I like it very much</i> ✅. Every trap explains the Cantonese reason behind it, in 中文.</p><button class="btn small" onclick="startSession('hkfixer')">🔧 Fix my HK mistakes</button></section>
       <section class="card"><h3>🚀 Phrasal Verb Power</h3><p class="sub">Natives don’t say “postpone, investigate, tolerate” all day — they <i>put off</i>, <i>look into</i> and <i>put up with</i>. Master the phrasal verbs used in real offices and daily life: <i>follow up, come up with, run out of, sort out…</i></p><button class="btn small blue" onclick="startSession('phrasal')">🚀 Power up phrasal verbs</button></section>
       <section class="card"><h3>🎯 You can’t luck your way up</h3><p class="sub"><b>Paw Points show effort. Rating shows ability.</b> Only first attempts count toward your True Level Rating; hints and repeats earn no rating credit, easy-question farming stalls, and guessing mathematically pulls your rating down to your real level. Your island opens provisionally when your rating crosses into it; confirming it needs 40 rated questions across 4 skills + balanced skills + a 20-question checkpoint at 75%. Quests get harder as you climb: ~60% at your level, ~25% stretch (+1 level), ~15% review below.</p></section>
-      <section class="card"><h3>🧠 Paw remembers every mistake</h3><p class="sub">Most apps give XP and forget. Paw <b>remembers every mistake</b>, groups it by concept in your Mistake Notebook, and re-tests you on day 1, 3 and 7 until you beat it twice. Plus a true level that needs rating, evidence, balance and a checkpoint — no fake XP.</p></section>
+      <section class="card"><h3>🧠 Paw remembers every mistake</h3><p class="sub">Most apps give XP and forget. Paw <b>remembers every mistake</b>, groups it by concept in your Mistake Notebook, and re-tests you on day 1, 3 and 7 until you beat it twice — in Mistake Review only. Normal quests stay fresh: no repeats until you have seen every question. Plus a true level that needs rating, evidence, balance and a checkpoint — no fake XP.</p></section>
     </div>
   </main>
 
@@ -260,7 +262,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
           <tr><td><b>Daily Quest</b></td><td>✅ Included</td><td>✅ Unlimited quests</td></tr>
           <tr><td><b>Placement test</b></td><td>✅ Find your true level</td><td>✅ Play at your true level</td></tr>
           <tr><td><b>Mistake Notebook</b></td><td>✅ Included</td><td>✅ Included</td></tr>
-          <tr><td><b>🇭🇰 HK Mistake Fixer</b></td><td>✅ Levels 1–3 traps</td><td>💎 Full library, Levels 4–10</td></tr>
+          <tr><td><b>🔧 HK Mistake Fixer</b></td><td>✅ Levels 1–3 traps</td><td>💎 Full library, Levels 4–10</td></tr>
           <tr><td><b>🚀 Phrasal Verb Power</b></td><td>✅ Levels 1–3 verbs</td><td>💎 Full library, Levels 4–10</td></tr>
           <tr><td><b>AI speaking &amp; writing</b></td><td>—</td><td>🗺️ Roadmap</td></tr>
           <tr><td><b>Real leagues</b></td><td>Preview tiers</td><td>🗺️ With accounts</td></tr>
@@ -335,12 +337,12 @@ function showView(v){ document.querySelectorAll('.view').forEach(x=>x.classList.
   safeRender('renderAll',renderAll); }
 
 const MODES=[
- ['daily','🌅','Daily Quest','10 mixed questions · weak spots + reviews','var(--green)'],
- ['hkfixer','🇭🇰','HK Mistake Fixer','Fix discuss about, open the light & more','var(--red)'],
+ ['daily','🌅','Daily Quest','10 fresh mixed questions · no repeats','var(--green)'],
+ ['hkfixer','<span class="hk-badge big-hk">HK</span>','HK Mistake Fixer','Fix discuss about, open the light & more','var(--red)'],
  ['phrasal','🚀','Phrasal Verb Power','put off · follow up · come up with','var(--purple)'],
  ['quick','⚡','Quick 5','Five fast questions, big energy','var(--amber)'],
  ['weak','🎯','Weak-Spot Training','Attack your lowest skills','var(--pink)'],
- ['review','📓','Mistake Review','Beat your notebook mistakes','var(--purple)'],
+ ['review','📓','Mistake Review','Repeats on purpose · beat your notebook mistakes','var(--purple)'],
  ['checkpoint','🏰','Level Checkpoint','20 fresh questions · no hints · 75% to pass','var(--blue)'],
  ['listening','🎧','Listening Sprint','Hear it, understand it','var(--cyan,#06b6d4)'],
  ['business','💼','Business English','Emails, meetings, interviews','#0f766e'],
@@ -355,7 +357,7 @@ function renderAllInner(){
   document.body.classList.toggle('dark', !!S.dark);
   const sim=$('simBtn'); if(sim) sim.style.display=new URLSearchParams(location.search).has('demo')?'':'none';
   const gb=$('goalBox'); if(gb) gb.innerHTML = S.goal
-    ? '<p class="mini">🎯 Your goal: <b>'+esc(S.goal)+'</b> · 🧊 '+((S.freezes||0))+' streak freeze(s) · '+L.unseenRemaining(BANK,S,S.premium)+' fresh questions left on your plan</p>'
+    ? '<p class="mini">🎯 Your goal: <b>'+esc(S.goal)+'</b> · 🧊 '+((S.freezes||0))+' streak freeze(s) · '+L.unseenRemaining(BANK,S,S.premium)+' fresh questions left on your plan · ✨ fresh first, repeats only in Mistake Review</p>'
     : '<p class="mini"><b>What is your goal?</b></p><div class="row">'+['Workplace','Daily life','Exam','Travel'].map(g=>'<button class="goalchip" onclick="setGoal(\''+g+'\')">'+g+'</button>').join('')+'</div>';
   const db=$('dataBanner'); if(db){ const stale=S.totalAnswered>=20&&(!S.lastExportAt||Date.now()-S.lastExportAt>7*86400000);
     db.innerHTML=stale?'<div class="summit-msg">💾 <b>Your progress lives only in this browser.</b> Clearing browser data would erase your level, streak and Mistake Notebook. <button class="btn small blue" onclick="exportProgress()">⬇ Back up my progress</button> <button class="btn small ghost" onclick="downloadReminder()">📅 Daily reminder</button></div>':''; }
@@ -504,18 +506,20 @@ function startPlacement(){ session={mode:'placement',title:'🧭 Placement Test'
 function queuePlacementNext(){
   if(session.answers.length>=15){ finishPlacement(); return; }
   const lvl=L.nextPlacementLevel(session.answers);
-  const candidates=BANK.filter(q=>q.type!=='build'&&Math.abs(q.level-lvl)<=1&&!session.queue.some(x=>x.id===q.id));
-  const pool=candidates.length?candidates:BANK.filter(q=>q.type!=='build');
-  session.current=pool[Math.floor(Math.random()*pool.length)]; session.queue.push(session.current);
+  session.current=L.selectPlacementQuestion(BANK,S,{level:lvl,excludeIds:session.queue.map(x=>x.id),seed:Math.floor(Math.random()*1e9)});
+  session.queue.push(session.current);
+  if((S.seenIds||[]).includes(session.current.id)) session.recycledIds=(session.recycledIds||[]).concat(session.current.id);
 }
 function startSession(mode){
   const cpTarget=mode==='checkpoint'?L.checkpointTargetLevel(S):null; // free L3 -> Level 4 sample proof; playing L4 quests stays Premium
   const counts={daily:10,quick:5,weak:10,review:10,checkpoint:20,listening:8,business:10,hkfixer:10,phrasal:10};
-  const titles={daily:'🌅 Daily Quest',quick:'⚡ Quick 5',weak:'🎯 Weak-Spot Training',review:'📓 Mistake Review',checkpoint:'🏰 Level '+(cpTarget||'')+' Checkpoint',listening:'🎧 Listening Sprint',business:'💼 Business English',hkfixer:'🇭🇰 HK Mistake Fixer',phrasal:'🚀 Phrasal Verb Power'};
-  let queue=L.selectQuestions(BANK,{skillRatings:S.skillRatings,stats:S.stats,mistakes:S.mistakes,recentIds:S.recentIds,seenIds:S.seenIds,rating:S.rating,unlockedLevel:S.unlockedLevel,premium:!!S.premium},{count:counts[mode]||10,mode,seed:Math.floor(Math.random()*1e9),now:nowMs()});
+  const titles={daily:'🌅 Daily Quest',quick:'⚡ Quick 5',weak:'🎯 Weak-Spot Training',review:'📓 Mistake Review',checkpoint:'🏰 Level '+(cpTarget||'')+' Checkpoint',listening:'🎧 Listening Sprint',business:'💼 Business English',hkfixer:'🔧 HK Mistake Fixer',phrasal:'🚀 Phrasal Verb Power'};
+  const sel=L.selectSession(BANK,{skillRatings:S.skillRatings,stats:S.stats,mistakes:S.mistakes,recentIds:S.recentIds,seenIds:S.seenIds,rating:S.rating,unlockedLevel:S.unlockedLevel,premium:!!S.premium},{count:counts[mode]||10,mode,seed:Math.floor(Math.random()*1e9),now:nowMs()});
+  const queue=sel.questions;
   if(mode==='review'&&!queue.length){ toast('🎉 No due mistakes — try Daily Quest!'); return; }
-  session={mode,title:titles[mode]||'Quest',queue,idx:0,answers:[],scoreDelta:0,combo:0,correctCount:0,started:Date.now(),current:queue[0],checkpointTarget:cpTarget};
+  session={mode,title:titles[mode]||'Quest',queue,idx:0,answers:[],scoreDelta:0,combo:0,correctCount:0,started:Date.now(),current:queue[0],checkpointTarget:cpTarget,freshCount:sel.freshCount,recycledCount:sel.recycledCount,recycledIds:sel.recycledIds||[]};
   track('session_start_'+mode); save(); showView('play');
+  if(sel.recycledCount>0&&mode!=='review') setTimeout(()=>toast('♻️ Fresh pool finished for this quest — recycling your oldest questions ('+sel.recycledCount+'). Repeats earn Paw Points only, no rating credit.'),350);
   const lesson=L.lessonFor(mode);
   if(lesson && !(S.lessonSeen||{})[mode]){ S.lessonSeen=S.lessonSeen||{}; S.lessonSeen[mode]=true; save();
     $('sessionTitle').textContent=session.title; $('sessionProgress').style.width='0%';
@@ -532,7 +536,7 @@ function renderQuestion(){
   const done=session.mode==='placement'?session.answers.length:session.idx;
   $('sessionTitle').textContent=session.title; $('sessionScore').textContent='⭐ '+(session.scoreDelta>=0?'+':'')+session.scoreDelta+' · 🔥 combo '+session.combo;
   $('sessionProgress').style.width=(done/total*100)+'%';
-  let html=`<div class="qmeta"><span class="tag">${esc(q.skill)}</span><span class="tag">Level ${q.level} · ${L.LEVELS[q.level-1].cefr}</span><span class="tag">Question ${done+1}/${total}</span><span class="tag">${session.mode==='checkpoint'?'🏰 Checkpoint exam · no hints · 75% to pass':'⏱️ fast bonus ≤8s'}</span></div>`;
+  let html=`<div class="qmeta"><span class="tag">${esc(q.skill)}</span><span class="tag">Level ${q.level} · ${L.LEVELS[q.level-1].cefr}</span><span class="tag">Question ${done+1}/${total}</span><span class="tag">${session.mode==='checkpoint'?'🏰 Checkpoint exam · no hints · 75% to pass':'⏱️ fast bonus ≤8s'}</span><span class="tag">${session.mode==='review'?'📓 Mistake Review — repeats on purpose':(session.recycledIds||[]).includes(q.id)?'♻️ recycled oldest — fresh pool finished':'✨ fresh question'}</span></div>`;
   if(q.passage) html+=`<div class="passage">${esc(q.passage)}</div>`;
   html+=`<div class="prompt">${esc(q.prompt)}</div>`;
   if(q.type==='listening') html+=`<div class="row" style="margin-top:14px"><button class="btn blue" onclick="speakCurrent()">🔊 Play sentence</button><button class="btn ghost" onclick="speakCurrentSlow()">🐢 Slow</button></div>`;
@@ -577,7 +581,7 @@ function handleAnswer(correct, chosenText, chosenIdx){
       S.skillRatings[q.skill]=L.applyRating(S.skillRatings[q.skill]||S.rating,skCredit);
     }
   }
-  if(firstAttempt) S.seenIds=(S.seenIds||[]).concat(q.id);
+  S.seenIds=(S.seenIds||[]).filter(id=>id!==q.id).concat(q.id); // order = last-seen order, drives oldest-first recycling
   session.scoreDelta+=scored.delta;
   // persist stats (placement also counts as learning, but gentler: still counts)
   S.score=Math.max(0,S.score+scored.delta); S.weeklyScore=Math.max(0,S.weeklyScore+scored.delta);
@@ -617,7 +621,7 @@ function handleAnswer(correct, chosenText, chosenIdx){
     <div style="margin-top:8px"><b>Answer:</b> ${esc(correctText)}</div>
     ${!correct?`<div><b>You chose:</b> ${esc(chosenText)} — saved to your Mistake Notebook 📓 Paw will bring this back tomorrow.</div>`:''}
     <div style="margin-top:8px">${esc(q.explanation)}</div>
-    ${S.zh?`<div style="margin-top:6px">🇭🇰 ${esc(q.zh||'')}</div>`:''}
+    ${S.zh?`<div style="margin-top:6px"><b>中文解說：</b>${esc(q.zh||'')}</div>`:''}
     <div style="margin-top:8px"><b>Example:</b> ${esc(q.example||correctText)} <button class="btn ghost small" onclick="speakExample()">🔊 Hear it</button></div>
     <div class="row" style="margin-top:14px"><button class="btn" onclick="nextQuestion()">${isLastQuestion()?'🏁 See results':'Next →'}</button></div>`;
   if(correct){ soundGood(); if(session.combo>=3) confetti(); } else soundBad();
@@ -660,8 +664,10 @@ function finishSession(){
       extra='<p class="sub">🏰 <b>Level '+cpT+' checkpoint passed '+res.correct+'/20 ('+Math.round(res.pct*100)+'%)</b> — far above guessing. Rating +10 calibration. Your level proof is recorded'+(!S.premium&&cpT>L.FREE_LEVEL_CAP?' — you proved Level '+cpT+' readiness; playing Level '+cpT+' quests is Premium, Levels 1–3 stay free':'')+'.</p>'; }
     else extra='<p class="sub">🏰 Checkpoint needs <b>75% (15/20)</b>; you scored '+res.correct+'/20. Rating −10 calibration, level kept. Review your Mistake Notebook, then retake with fresh questions — Paw believes in you!</p>';
     extra+='<p class="mini">'+Object.entries(res.bySkill).map(([sk,v])=>esc(sk)+' '+v.correct+'/'+v.seen).join(' · ')+'</p>';
+    if(session.recycledCount>0) extra+='<p class="mini">♻️ '+session.recycledCount+' of 20 checkpoint questions were recycled oldest-seen because fewer than 20 fresh questions remained; repeats earn no per-question rating credit.</p>';
     save();
   }
+  if(session.mode!=='checkpoint'&&session.mode!=='review'&&session.recycledCount>0) extra+='<p class="mini">♻️ '+session.recycledCount+' recycled oldest question(s) — you have seen every fresh question in this quest. Repeats earn Paw Points only.</p>';
   confetti(); soundGood();
   $('questionArea').innerHTML=`<div style="text-align:center;padding:12px"><div style="font-size:4rem">${acc>=80?'🏆':acc>=50?'🌟':'💪'}</div>
     <h2>Quest complete!</h2><p class="sub"><b>${correct}/${total}</b> correct (${acc}%) · <b>${session.scoreDelta>=0?'+':''}${session.scoreDelta} Paw Points</b></p>${extra}

@@ -132,23 +132,37 @@
       nextBand: level < 10 ? ratingBand(level + 1).lo : null };
   }
   // Checkpoint exam: 20 fresh unseen mixed-skill questions at target level, >=75% to pass
-  // (15/20 is statistically far above 25% guessing). Fresh first; oldest-seen only if bank exhausted.
-  function selectCheckpoint(bank, state, targetLevel, seed) {
+  // (15/20 is statistically far above 25% guessing). Fresh first; repeats only if fewer
+  // than 20 fresh remain, recycled least-recently-seen first and reported in meta so the
+  // result screen can say so honestly.
+  function seenOrderMap(state) { const m = new Map(); ((state && state.seenIds) || []).forEach((id, i) => m.set(id, i)); return m; }
+  function selectCheckpointWithMeta(bank, state, targetLevel, seed) {
     const rand = seededRand(seed || 12345);
     const seen = new Set((state && state.seenIds) || []);
+    const order = seenOrderMap(state);
     const target = Math.max(2, Math.min(10, targetLevel || 2));
     let pool = bank.filter(q => q.type !== 'build' && q.level <= target && q.level >= target - 1);
     if (pool.filter(q => !seen.has(q.id)).length < 20) pool = bank.filter(q => q.type !== 'build' && q.level <= target);
     const shuffled = pool.map(q => ({ q, r: rand() })).sort((a, b) => a.r - b.r).map(x => x.q);
-    const fresh = shuffled.filter(q => !seen.has(q.id)), old = shuffled.filter(q => seen.has(q.id));
+    const fresh = shuffled.filter(q => !seen.has(q.id));
+    const old = shuffled.filter(q => seen.has(q.id))
+      .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0)); // least-recently-seen first
     const picked = [], skillCount = {};
-    for (const q of fresh.concat(old)) {
+    for (const q of fresh) {
       if (picked.length >= 20) break;
       if ((skillCount[q.skill] || 0) >= 4 && fresh.length >= 20) continue; // mixed skills
       picked.push(q); skillCount[q.skill] = (skillCount[q.skill] || 0) + 1;
     }
-    if (picked.length < 20) for (const q of fresh.concat(old)) { if (picked.length >= 20) break; if (!picked.includes(q)) picked.push(q); }
-    return picked;
+    // Skill cap must never pull a repeat ahead of a fresh question: fill fresh first.
+    if (picked.length < 20) for (const q of fresh) { if (picked.length >= 20) break; if (!picked.includes(q)) picked.push(q); }
+    if (picked.length < 20) for (const q of old) { if (picked.length >= 20) break; if (!picked.includes(q)) picked.push(q); }
+    const recycled = picked.filter(q => seen.has(q.id));
+    return { questions: picked, freshCount: picked.length - recycled.length,
+      recycledCount: recycled.length, recycledIds: recycled.map(q => q.id),
+      unseenInPool: fresh.length, poolSize: pool.length, exhausted: fresh.length < 20 };
+  }
+  function selectCheckpoint(bank, state, targetLevel, seed) {
+    return selectCheckpointWithMeta(bank, state, targetLevel, seed).questions;
   }
   function checkpointResult(answers) {
     const total = (answers || []).length, correct = (answers || []).filter(a => a.correct).length;
@@ -338,40 +352,92 @@
     const stretch = Math.round(count * 0.25);
     return { at, stretch, below: Math.max(0, count - at - stretch) };
   }
-  function selectQuestions(bank, state, opts) {
-    const { count = 10, mode = 'daily', seed = Date.now() % 100000, now = Date.now() } = opts || {};
-    const premium = opts && opts.premium !== undefined ? opts.premium : state.premium;
-    const maxLevel = premium ? 10 : FREE_LEVEL_CAP; // normal sessions: free questions capped at L3
-    if (mode === 'checkpoint') return selectCheckpoint(bank, state, checkpointTargetLevel(Object.assign({}, state, { premium })), seed);
-    const rand = seededRand(seed);
-    const ratings = state.skillRatings || {};
-    const mistakes = state.mistakes || {};
-    const dueIds = new Set();
-    Object.values(mistakes).forEach(m => { if (m.due <= now && !m.retired) (m.questionIds || []).forEach(id => dueIds.add(id)); });
+  // ===== No-repeat policy (strict) =====
+  // Normal modes (daily/quick/weak/business/hkfixer/phrasal/listening): UNSEEN questions
+  // only while enough fresh remain in that mode's pool (within plan cap). Seen questions
+  // are excluded, not merely penalised. Due Mistake Notebook questions are also excluded
+  // from normal modes — repeats live in Mistake Review (the primary CTA routes there when
+  // reviews are due), never injected silently into a fresh quest.
+  // Mistake Review: repeats due mistakes intentionally, labelled in the UI.
+  // Checkpoint: fresh first; repeats only if <20 fresh remain (see above).
+  // Placement: unseen near-level first, least-recently-seen only if no fresh alternative.
+  // Pool exhaustion (a mode's fresh pool runs out): recycle least-recently-seen first
+  // (seenIds order = last-seen order; the UI moves each answered id to the end) and
+  // report it in meta so the UI can label recycled questions honestly. Recycled repeats
+  // earn Paw Points only, zero rating credit (first-attempt rule).
+  function dueMistakeIds(state, now) {
+    const due = new Set();
+    Object.values((state && state.mistakes) || {}).forEach(m => {
+      if (m.due <= now && !m.retired) (m.questionIds || []).forEach(id => due.add(id));
+    });
+    return due;
+  }
+  function modePool(bank, mode, premium, dueIds) {
+    const maxLevel = premium ? 10 : FREE_LEVEL_CAP; // normal sessions: free questions capped at L3 (placement bypasses)
     let pool = bank.filter(q => q.level <= maxLevel);
     if (mode === 'listening') pool = pool.filter(q => q.skill === 'Listening');
     if (mode === 'business') pool = pool.filter(q => q.skill === 'Business');
     if (mode === 'hkfixer') pool = pool.filter(q => q.skill === 'HK Mistake Fixer');
     if (mode === 'phrasal') pool = pool.filter(q => q.skill === 'Phrasal Verbs');
-    if (mode === 'review') pool = pool.filter(q => dueIds.has(q.id));
+    if (mode === 'review') pool = pool.filter(q => (dueIds || new Set()).has(q.id));
     if (!pool.length && mode !== 'review') pool = bank.filter(q => q.level <= maxLevel);
-
-    const scored = pool.map(q => {
+    return pool;
+  }
+  function freshRemaining(bank, state, premium, mode) {
+    const seen = new Set((state && state.seenIds) || []);
+    const due = dueMistakeIds(state, Date.now());
+    return modePool(bank, mode || 'daily', premium, due)
+      .filter(q => !seen.has(q.id) && (mode === 'review' || !due.has(q.id))).length;
+  }
+  function selectPlacementQuestion(bank, state, opts) {
+    const { level = 3, excludeIds = [], seed = Date.now() % 100000 } = opts || {};
+    const rand = seededRand(seed);
+    const seen = new Set((state && state.seenIds) || []);
+    const order = seenOrderMap(state);
+    const excluded = new Set(excludeIds);
+    let candidates = bank.filter(q => q.type !== 'build' && Math.abs(q.level - level) <= 1 && !excluded.has(q.id));
+    if (!candidates.length) candidates = bank.filter(q => q.type !== 'build' && !excluded.has(q.id));
+    if (!candidates.length) return null;
+    const fresh = candidates.filter(q => !seen.has(q.id));
+    if (fresh.length) return fresh[Math.floor(rand() * fresh.length)];
+    // No fresh alternative: least-recently-seen, random tie-break.
+    return candidates.map(q => ({ q, o: order.get(q.id) ?? -1, r: rand() }))
+      .sort((a, b) => (a.o - b.o) || (a.r - b.r))[0].q;
+  }
+  function selectSession(bank, state, opts) {
+    const { count = 10, mode = 'daily', seed = Date.now() % 100000, now = Date.now() } = opts || {};
+    const premium = opts && opts.premium !== undefined ? opts.premium : state.premium;
+    const maxLevel = premium ? 10 : FREE_LEVEL_CAP;
+    if (mode === 'checkpoint') {
+      return selectCheckpointWithMeta(bank, state, checkpointTargetLevel(Object.assign({}, state, { premium })), seed);
+    }
+    const rand = seededRand(seed);
+    const ratings = state.skillRatings || {};
+    const seen = new Set(state.seenIds || []);
+    const order = seenOrderMap(state);
+    const dueIds = dueMistakeIds(state, now);
+    const pool = modePool(bank, mode, premium, dueIds);
+    const score = q => {
       const skillTarget = Math.min(maxLevel, ratingToLevel(ratings[q.skill] || state.rating || 490));
       let s = 100 - Math.abs(q.level - skillTarget) * 18; // near ability
-      if (dueIds.has(q.id)) s += mode === 'review' ? 80 : 45; // due reviews first
       const skillAcc = state.stats && state.stats.bySkill && state.stats.bySkill[q.skill];
       if (skillAcc && skillAcc.seen >= 5) s += (1 - skillAcc.correct / skillAcc.seen) * 30; // weak skills
       if (mode === 'weak' && skillAcc) s += (1 - (skillAcc.correct / Math.max(1, skillAcc.seen))) * 60;
+      // Main selling point: HK mistake rectification + phrasal verbs feature in mixed quests.
       if ((mode === 'daily' || mode === 'quick' || mode === 'weak') && (q.skill === 'HK Mistake Fixer' || q.skill === 'Phrasal Verbs')) s += 12;
-      if ((state.recentIds || []).includes(q.id)) s -= 60;
-      if ((state.seenIds || []).includes(q.id)) s -= 220; else s += 60; // unseen first
-      s += rand() * 22;
-      return { q, s, diff: q.level - skillTarget, due: dueIds.has(q.id) };
-    }).sort((a, b) => b.s - a.s);
-
-    if (mode === 'review') return scored.slice(0, count).map(x => x.q);
-
+      s += rand() * 22; // variety
+      return { q, s, diff: q.level - skillTarget };
+    };
+    if (mode === 'review') {
+      // Repeats on purpose: due mistakes only, labelled as review in the UI.
+      const picked = pool.map(score).sort((a, b) => b.s - a.s).slice(0, count).map(x => x.q);
+      return { questions: picked, freshCount: 0, recycledCount: picked.length,
+        recycledIds: picked.map(q => q.id), unseenInPool: 0, poolSize: pool.length,
+        exhausted: false, review: true };
+    }
+    // Normal modes: fresh (unseen, not due-for-review) questions ONLY.
+    const freshPool = pool.filter(q => !seen.has(q.id) && !dueIds.has(q.id));
+    const scored = freshPool.map(score).sort((a, b) => b.s - a.s);
     const quota = adaptiveMix(count);
     const picked = [], pickedIds = new Set(), skillCount = {};
     const remaining = { at: quota.at, stretch: quota.stretch, below: quota.below };
@@ -384,22 +450,35 @@
       const b = bucketOf(x); if (remaining[b] > 0) remaining[b]--;
       return true;
     }
-    // 1) Due mistakes first (capped so the mix survives), counting toward their bucket.
-    let duePicked = 0; const dueCap = Math.max(quota.below, Math.ceil(count * 0.3));
-    for (const x of scored) { if (duePicked >= dueCap || picked.length >= count) break; if (x.due && tryPick(x, true)) duePicked++; }
-    // 2) Fill each difficulty bucket to quota: stretch, at-level, below.
+    // Fill each difficulty bucket to quota from fresh questions: stretch, at-level, below.
     for (const bucket of ['stretch', 'at', 'below']) {
       for (const x of scored) { if (remaining[bucket] <= 0 || picked.length >= count) break; if (bucketOf(x) === bucket) tryPick(x, true); }
     }
-    // 3) Fill any shortfall (e.g. free L3 stretch capped, L1 has no below) with best remaining,
-    //    preferring nearest-to-level, hardest first (free L3 capped stretch fills with L3).
+    // Fill any shortfall (e.g. free L3 stretch capped, L1 has no below) with best fresh
+    // remaining, preferring nearest-to-level, hardest first.
     const fillOrder = scored.slice().sort((a, b) => (Math.abs(a.diff) - Math.abs(b.diff)) || (b.q.level - a.q.level) || (b.s - a.s));
     for (const x of fillOrder) { if (picked.length >= count) break; tryPick(x, true); }
     for (const x of fillOrder) { if (picked.length >= count) break; tryPick(x, false); }
+    const freshCount = picked.length;
+    // Pool exhaustion: only now recycle, least-recently-seen first (never due mistakes —
+    // those stay in Mistake Review; a short session beats a silent repeat).
+    let recycledIds = [];
+    if (picked.length < count) {
+      const recycled = pool.filter(q => seen.has(q.id) && !dueIds.has(q.id) && !pickedIds.has(q.id))
+        .map(q => Object.assign(score(q), { o: order.get(q.id) ?? 0 }))
+        .sort((a, b) => a.o - b.o);
+      for (const bucket of ['stretch', 'at', 'below']) {
+        for (const x of recycled) { if (remaining[bucket] <= 0 || picked.length >= count) break; if (bucketOf(x) === bucket && tryPick(x, false)) recycledIds.push(x.q.id); }
+      }
+      for (const x of recycled) { if (picked.length >= count) break; if (tryPick(x, false)) recycledIds.push(x.q.id); }
+    }
     // Ramp: warm-up below/at first, stretch questions last — the quest gets harder.
     picked.sort((a, b) => (a.q.level - b.q.level) || (b.s - a.s));
-    return picked.map(x => x.q);
+    return { questions: picked.map(x => x.q), freshCount, recycledCount: recycledIds.length,
+      recycledIds, unseenInPool: freshPool.length, poolSize: pool.length,
+      exhausted: freshPool.length < count };
   }
+  function selectQuestions(bank, state, opts) { return selectSession(bank, state, opts).questions; }
 
   // SRS for mistakes
   const SRS_DAYS = [0, 1, 3, 7]; // stage 0 same-session, then 1/3/7 days
@@ -520,11 +599,11 @@
     return bank.filter(q => q.level <= maxLevel && !seen.has(q.id)).length;
   }
   const LESSONS = {
-    hkfixer: { title: '🇭🇰 30-second lesson: 3 HK traps', lines: ['discuss about ❌ → discuss ✅ (discuss already means talk about)', 'open the light ❌ → turn on the light ✅', 'I very like it ❌ → I like it very much ✅'], tip: 'Cantonese word order sneaks into English. Paw will catch it kindly.' },
+    hkfixer: { title: '🔧 30-second lesson: 3 HK traps', lines: ['discuss about ❌ → discuss ✅ (discuss already means talk about)', 'open the light ❌ → turn on the light ✅', 'I very like it ❌ → I like it very much ✅'], tip: 'Cantonese word order sneaks into English. Paw will catch it kindly.' },
     phrasal: { title: '🚀 30-second lesson: phrasal verbs natives use', lines: ['put off = postpone · “Don’t put off the meeting.”', 'follow up = check again later · “I’ll follow up tomorrow.”', 'come up with = invent an idea · “She came up with a plan.”'], tip: 'Verb + small word = new meaning. Learn them inside a sentence, not alone.' },
     business: { title: '💼 30-second lesson: polite workplace English', lines: ['“Could you send me the file?” beats “Send me the file.”', '“I’ll get back to you by Friday.” = I will reply by Friday.', '“Just following up on…” is the polite nudge.'], tip: 'Polite + clear + a deadline. That is professional English.' }
   };
   function lessonFor(mode) { return LESSONS[mode] || null; }
 
-  return { TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
+  return { TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
 });
