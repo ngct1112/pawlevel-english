@@ -42,7 +42,7 @@ Level-up needs **all three**: score threshold **+** mastery (≥70% accuracy ove
 
 - Correct: **+10** (L1–3) / **+15** (L4–6) / **+25** (L7–10)
 - Combo bonus: +2 per 3-answer streak, capped +10 · Fast bonus: +3 (≤8s) / +1 (≤15s)
-- Hint: −4 from a correct answer
+- Hint: earn 4 fewer points on a correct answer (button reads “💡 Hint (earn 4 fewer pts)”); no extra penalty if still wrong
 - Wrong: **−3 / −5**, but never below your current level floor and never negative
 - Lifetime score and weekly score tracked separately; weekly tiers Bronze → Diamond
 
@@ -64,9 +64,13 @@ Daily Quest (10) · Quick 5 · Weak-Spot Training · Mistake Review · Level Che
 
 Weekly tiers and percentile bands are **estimates from your own score**. There are no fake competitors. Real leagues need accounts (roadmap).
 
-### Monetisation preview
+### Monetisation: free up to Level 3, Premium unlocks 4–10
 
-Free: Daily Quest, placement, Mistake Notebook. Planned Premium **HK$58/month or HK$398/year**: unlimited quests, offline packs, AI speaking/writing feedback, real leagues, parent/teacher reports. The in-app Premium page is a **validation preview** — waitlist is stored only on-device/exportable, no payment is taken, no fake checkout.
+Ct's chosen model. **Free plan:** Levels 1–3 fully playable — placement test, Daily Quest, Mistake Notebook and all modes, with normal-session questions capped at Level ≤3 difficulty (placement itself uses all levels so the estimate stays honest: a strong learner is told “Your English looks like Level 6!”, never faked down). Islands 4–10 show a 🔒 Premium badge; tapping one (or a checkpoint past Level 3) opens the Premium page with “You've reached the free summit! Premium unlocks Levels 4–10”.
+
+**Score keeps banking:** free users keep accumulating lifetime points past the Level 3 gate — displayed level caps at “Level 3 · Pathfinder — Free summit reached 🏔️” with banked points shown, and upgrading counts them instantly. Nothing is deleted. Logic: `FREE_LEVEL_CAP = 3`, `isLevelLocked(level, premium)`, `levelForPlan(score, premium)` in `docs/logic.js`; old saves without a `premium` field default to free.
+
+**Premium (planned HK$58/month or HK$398/year):** Levels 4–10, unlimited quests, AI speaking/writing feedback (roadmap), real leagues (with accounts). The in-app Premium page shows a Free vs Premium comparison table and is a **validation preview** — no checkout, no payment taken. A clearly labelled “👀 Preview Premium unlock (demo only — no payment)” button flips a local `S.premium` demo switch on-device (toggle off in the same view) so Ct/users can preview Levels 4–10. Waitlist is stored only on-device/exportable.
 
 ## Architecture (free to run)
 
@@ -95,10 +99,10 @@ Cloudflare Worker (opt.)   worker/worker.js — future AI writing feedback endpo
 ## Tests
 
 ```bash
-node tests/run-tests.mjs   # 72 tests
+node tests/run-tests.mjs   # 87 tests
 ```
 
-Covers scoring (+/−/floor/combo/fast/hint), level thresholds + mastery/checkpoint gates + anti-farming, Elo, placement estimation/adaptation, adaptive selection (daily mix, listening-only, due-review priority), SRS retire/relapse, streak logic, tiers/achievements, and full question-bank integrity (counts by skill/level, 4 unique options, valid answers, build-question consistency, explanation/zh/example present, no duplicate prompts). Syntax-checked: `logic.js`, `questions.js`, inline app script, `worker.js`. Served locally: index/logic/questions all HTTP 200. Secret scan clean. No headless-browser click-through was run — UI logic is covered via shared-logic tests + syntax checks.
+Covers scoring (+/−/floor/combo/fast/hint), free-cap model (free score 5,000 → Level 3, Premium → higher, Levels 4–10 locked free / unlocked Premium, free questions capped ≤L3, placement estimate uncapped, old-save migration), level thresholds + mastery/checkpoint gates + anti-farming, Elo, placement estimation/adaptation, adaptive selection (daily mix, listening-only, due-review priority), SRS retire/relapse, streak logic, tiers/achievements, and full question-bank integrity (counts by skill/level, 4 unique options, valid answers, build-question consistency, explanation/zh/example present, no duplicate prompts). Syntax-checked: `logic.js`, `questions.js`, inline app script, `worker.js`. Served locally: index/logic/questions all HTTP 200. Secret scan clean. No headless-browser click-through was run — UI logic is covered via shared-logic tests + syntax checks.
 
 ## Validation plan (before building payments)
 
@@ -119,5 +123,5 @@ Accounts + cross-device sync (D1) · real weekly leagues with anti-cheat · spee
 - `docs/logic.js` — shared pure logic
 - `docs/questions.js` — 382 original questions
 - `worker/worker.js` — optional AI feedback endpoint (wired, not active)
-- `tests/run-tests.mjs` — 72 automated tests
+- `tests/run-tests.mjs` — 87 automated tests
 - `README.md` — this file
