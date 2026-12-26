@@ -2,7 +2,7 @@
 
 **Level up your English, one paw at a time.**
 
-**Built for Hong Kong: fix the English mistakes HK people make every day — and master phrasal verbs natives actually use.** A cartoon English-learning quest that **remembers your mistakes** and finds your **true level**, made for Hong Kong / Cantonese-speaking learners and usable globally. Original mascot Paw (white dog, blue collar, blue cape); no copied characters or branding from any existing app.
+**Built for Hong Kong: fix the English mistakes HK people make every day — and master phrasal verbs natives actually use.** A cartoon English-learning quest that **remembers your mistakes** and estimates your English and lets you climb game levels, made for Hong Kong / Cantonese-speaking learners and usable globally. Original mascot Paw (white dog, blue collar, blue cape); no copied characters or branding from any existing app.
 
 **Live demo:** https://ngct1112.github.io/pawlevel-english/ (GitHub Pages, served from `docs/`)
 
@@ -21,7 +21,7 @@ Tap **🎯 Find my level** first: 15 questions, about 3 minutes. It starts at Le
 
 ## The core system
 
-### 10 big levels = true level, not fake XP
+### Two clear numbers: English estimate + game level
 
 | Level | Name | CEFR approx | Points gate |
 |---|---|---|---|
@@ -36,12 +36,13 @@ Tap **🎯 Find my level** first: 15 questions, about 3 minutes. It starts at Le
 | 9 | 🦉 Sage | C1 | 13,800 |
 | 10 | 👑 Grandmaster | C2 | 19,000 |
 
-### True Level Rating — you can't luck your way up
+### Game score — you can't luck your way up
 
-Two numbers, kept separate everywhere in the UI:
+Two level numbers, kept separate everywhere in the UI:
 
-- **⭐ Paw Points** show **effort**. They accumulate (+10/+15/+25 by difficulty, combo/fast bonuses, hint = earn 4 fewer, wrong = −3/−5) and **never decide your level**.
-- **🎯 True Level Rating** shows **ability**: an Elo/IRT-style estimate on a **400–2400 scale, 180 points per level band** (L1 400–579 · L2 580–759 · L3 760–939 · L4 940–1119 · L5 1120–1299 · L6 1300–1479 · L7 1480–1659 · L8 1660–1839 · L9 1840–2019 · L10 2020–2400), mapped to Levels 1–10 / CEFR A1–C2. It moves **up and down** with difficulty-weighted first-attempt performance, using a 3PL-style expected score with a 25% guessing floor.
+- **🎯 Your English: about Level X** = placement estimate only (`placementLevel/cefr/date`). It unlocks nothing and never changes game rating, islands, or Premium.
+- **🐾 Your game level** starts at **Level 1 for everyone** and is climbed by playing. Game score is an Elo/IRT-style **400–2400 scale, 180 points per band**, moving up/down with difficulty-weighted first tries (25% guessing floor).
+- **⭐ Paw Points** show effort (+10/+15/+25, combo/fast, hint −4, wrong −3/−5) and never decide game level.
 
 **Anti-luck / anti-guessing rules (implemented + simulation-tested):**
 
@@ -49,12 +50,12 @@ Two numbers, kept separate everywhere in the UI:
 - **Hint used = no rating gain** (wrong with hint = half loss). **Too-fast answers (<1.5s) earn no rating credit** — flagged gently as possible guessing.
 - Correct on a hard question gains a lot; wrong on an easy question loses a lot; questions more than 1 level below your rating give **no gain** (anti-farming), though getting them wrong still counts as evidence.
 - **Guessing simulation:** a 25%-correct guesser answering 200 adaptive questions falls from rating 940 to ~420 (**Level 1**) — random luck mathematically drives rating to the true level. A consistent 80%-at-level user rises multiple levels over 200 questions. **Farming simulation:** 300 correct Level-1 answers stall below the Level 4 gate (rating <940).
-- **Evidence gates:** level is **Provisional** until ≥40 rated first attempts across ≥4 skills (confidence Low → Medium); **Confirmed** only after ≥100 rated + a passed checkpoint (confidence High). Dashboard shows rating, confidence, rated count and the next-gate checklist.
+- **Fast early climb:** Levels 2–3 open on game-score band + **10 rated answers**, no checkpoint burden (optional L2/L3 checkpoint = 10 questions, pass 7/10). Simulation: 80%-correct user reaches game Level 3 within 4 Daily Quests; 25% guesser stays Level 1. Level 4+ keeps full proof: ≥40 rated across ≥4 skills, skill balance, 20-question checkpoint at 15/20; Confirmed needs ≥100 rated + checkpoint.
 - **Skill-balance gate:** no core skill (HK Mistake Fixer, Phrasal Verbs, Vocabulary, Grammar, Listening, Reading, Business, Conversation) with ≥5 rated questions may sit more than ~1.5 levels below overall; the weakest blocking skill is named. One-skill farming cannot confirm a level.
-- **Island map follows true level** (`islandStates`): levels below your true level show **✅ Reached** (colour icon), your level shows **📍 You are here**, the next island shows **🔒 with the exact gate reason** (rating points / rated questions / skills / checkpoint remaining), Levels 4–10 on free show **🔒 Premium**. A level at/below your true level is **never shown locked**. Status is honest: **◐ Provisional** until evidence + checkpoint confirm it, then **✅ Confirmed**. When rating crosses into a new band (with ≥10 rated first attempts or a placement) the island **auto-opens provisionally — no manual claim button** (`autoSyncUnlocked`, never demotes).
-- **Checkpoint exam** targets your **next true level** (never a stale claimed island): **20 fresh unseen mixed-skill questions**, **no hints**, need **≥75% (15/20)** — statistically far above guessing. **Free Level 3 users may take the Level 4 checkpoint as a free sample proof** of readiness; playing Level 4 quests stays Premium (free checkpoint target capped at 4). Per-skill breakdown shown; pass = +10 rating calibration + proof recorded, fail = −10 and level kept; retakes use fresh questions while any remain (see no-repeat policy).
-- **Adaptive difficulty mix** (`adaptiveMix`, quota-tested): every normal quest is **~60% at your per-skill level, ~25% stretch (+1 level, within plan cap), ~15% one level below / review / weak-skill**, ordered as a ramp (stretch last), drawn under the strict no-repeat policy below. Simulated per 10 questions: **L1 free = 7×L1 + 3×L2; L3 free = 1×L2 + 9×L3** (stretch would be Premium L4, so slots fill with hardest L3 and the UI says so); **L6 Premium = 1×L5 + 6×L6 + 3×L7**. As rating rises, question level rises; easy farming earns no rating gain. Home shows **“🧗 How to climb”** with exact remaining rating points, rated questions (x/40), skills (x/4) and checkpoint status.
-- Rating can fall. If sustained evidence drops below your unlocked island, the level shows **“recalibrating / at risk”** rather than instant demotion; confirmed level changes only via checkpoint/calibration. Placement seeds the rating provisionally with wide uncertainty. Old saves migrate to a conservative provisional rating seeded from placement/score.
+- **Island map follows game level** (`islandStates`): below = **✅ Reached**, current = **📍 You are here**, next = **🔒 + simple reason**, Levels 4–10 free = **🔒 Premium**. Islands auto-open on score band + ≥10 rated answers or a passed checkpoint (`autoSyncUnlocked`, never demotes). **Placement alone opens nothing.** Old saves where placement seeded rating (<40 rated) migrate back to game Level 1, keeping points/mistakes/streak/seen, with a one-time notice.
+- **Checkpoint** targets the next game level, no hints, fresh first: **L2/L3 free + optional, 10 questions, pass 7/10; L4+ Premium + required proof, 20 questions, pass 15/20** (no free L4 sample — simple rule). Pass opens/records proof; fail keeps game level; retakes use fresh questions while any remain.
+- **Adaptive difficulty mix** (`adaptiveMix`, quota-tested): every normal quest is **~60% at your per-skill level, ~25% stretch (+1 level, within plan cap), ~15% one level below / review / weak-skill**, ordered as a ramp (stretch last), drawn under the strict no-repeat policy below. Simulated per 10 questions: **L1 free = 7×L1 + 3×L2; L3 free = 1×L2 + 9×L3** (stretch would be Premium L4, so slots fill with hardest L3 and the UI says so); **L6 Premium = 1×L5 + 6×L6 + 3×L7**. As rating rises, question level rises; easy farming earns no rating gain. Home shows **“🧗 How to climb”** in simple words (early: level points + answers x/10, no checkpoint needed).
+- Game score can fall; sustained low evidence shows “recalibrating” rather than instant island demotion. Placement never seeds game score.
 
 **Honest limits:** PawLevel estimates vocabulary, grammar, listening and reading. **Speaking and writing are not yet assessed**, so the level is receptive + grammar/vocab based until those launch. It is **not an official CEFR exam**; the estimate sharpens as rated evidence grows.
 
@@ -62,8 +63,8 @@ Two numbers, kept separate everywhere in the UI:
 
 - **Normal quests** (Daily, Quick 5, Weak-Spot, Business, HK Mistake Fixer, Phrasal Verb Power, Listening): **unseen questions only** while enough fresh remain in that mode's pool within your plan cap. Seen questions are excluded outright, not just deprioritised — verified by simulation: 15 sequential Daily Quests = 150 questions, zero repeats.
 - **Mistake Review is the only repeat mode**: due Mistake Notebook questions repeat there on purpose (labelled "📓 Mistake Review — repeats on purpose"), and are **excluded from normal quests** rather than injected silently. The primary CTA routes to review when reviews are due.
-- **Checkpoint**: 20 fresh unseen questions first; repeats only if fewer than 20 fresh remain, recycled least-recently-seen first, and the result screen states how many were recycled.
-- **Placement (redesigned)**: 15 questions, ~3 minutes. True adaptive staircase starting at **Level 5**: Q1–6 move **±2 levels** to find your range fast, then **±1** to converge, final questions confirm at your estimate and one above. Skills rotate (vocabulary, grammar, HK mistakes, phrasal verbs, business/conversation, listening/reading, idioms/spelling), **max 4 per skill**. Selection prefers **62 new placement-grade L4–L10 questions** (`placement:true`, close distractors: collocations, tense/aspect, conditionals, phrasal verbs in context, inference, register) and unseen questions; least-recently-seen only if no fresh alternative. Estimate = maximum-likelihood level score under the same 3PL model, capped so 15 questions cannot prove the scale extremes. Result page is simple and selling: “Your level: Level 6 · B1+ / You can: … / Next: Level 7 / Weakest: … / Free: Levels 1–3. Premium: train at your level, Levels 4–10”, with honest trial/waitlist CTA above Level 3 (payment still not open) and “Estimate from 15 questions. Play more to confirm.”
+- **Checkpoint**: fresh unseen first (10 early / 20 Level 4+); repeats only if too few fresh remain, recycled least-recently-seen first, count stated honestly.
+- **Placement (redesigned)**: 15 questions, ~3 minutes. True adaptive staircase starting at **Level 5**: Q1–6 move **±2 levels** to find your range fast, then **±1** to converge, final questions confirm at your estimate and one above. Skills rotate (vocabulary, grammar, HK mistakes, phrasal verbs, business/conversation, listening/reading, idioms/spelling), **max 4 per skill**. Selection prefers **62 new placement-grade L4–L10 questions** (`placement:true`, close distractors: collocations, tense/aspect, conditionals, phrasal verbs in context, inference, register) and unseen questions; least-recently-seen only if no fresh alternative. Estimate = maximum-likelihood level score under the same 3PL model, capped so 15 questions cannot prove the scale extremes. Result page is simple: “🎯 Your English is about Level 4 · A2+ / 🐾 Your game starts at Level 1. Levels 1–3 are easy and free. Climb fast. / Premium opens Levels 4–10 + all modes”, with Start Daily Quest / trial / Premium buttons (payment still not open).
 - **Placement simulations** (400 seeds each; accuracy 90% far below / 85% below / 65% at / 40% above / 25% far above true level): true L2 → median **L2**, 90.0% within ±1, avg 6.9/15 correct, 10.9 questions ≤L4; true L4 → median **L4**, 90.8% within ±1, 7.5/15; true L6 → median **L6**, 94.8% within ±1, 8.2/15, 7.8 questions L7+; true L8 → median **L8**, 93.0% within ±1, 9.0/15, 12.8 questions L7+. All-correct reaches L10 questions and a L9+ estimate; all-wrong falls to L1 questions and a L1 estimate. Nobody gets 15 easy questions.
 - **Pool exhaustion**: when a mode's fresh pool runs out (e.g. free Listening now has 39 questions), the quest recycles your **least-recently-seen** questions first (`seenIds` order = last-seen order), each labelled "♻️ recycled oldest — fresh pool finished" with a toast at session start. Recycled repeats earn Paw Points only, zero rating credit. Fresh-remaining count is shown on Home.
 - Every question is tagged **✨ fresh question** / **♻️ recycled** / **📓 review repeat** so the policy is visible, not just promised.
@@ -75,12 +76,13 @@ Two numbers, kept separate everywhere in the UI:
 - Hint: earn 4 fewer points on a correct answer (button reads “💡 Hint (earn 4 fewer pts)”); no extra penalty if still wrong
 - Wrong: **−3 / −5**, but never below your current level floor and never negative
 - Lifetime score and weekly score tracked separately; weekly tiers Bronze → Diamond
-- **Simple wording everywhere:** hero = “First, know your real level. Then fix your mistakes and climb.” Home points card: “✅ Correct: Easy +10 · Medium +15 · Hard +25 / ❌ Wrong: −3 (Hard −5) / 💡 Hint: −4 / ⚡ Fast: +3”. Every question shows **“Correct = +15 pts”** before answering; feedback is one line: “🎉 Correct! +18 pts (base 15 + fast 3)”. Quest cards are one short line: “10 questions · 3 min · +10 to +25 each”. Detail lives in collapsed **How it works**; “rating” is shown as **level score** (ability) vs points (effort).
+- **Simple wording everywhere:** hero = “🎯 Know your English. 🐾 Climb the game. Free: Daily Quest, Levels 1–3. Premium: all modes, Levels 4–10.” Points card + per-question “Correct = +15 pts” stay. Detail lives in collapsed **How it works**.
+- **⏱️ Daily Quest timer:** visible **5:00 countdown** (amber under 1:00; at 0:00 “Time up — finish for points, no time bonus”, never kicked out). Finish bonus by time left: **≥2:00 +30 · ≥1:00 +20 · >0 +10 · 0 = +0**, **first Daily Quest finished each day only** (slow finish uses it up). Timer runs during feedback reading. Other modes have no timer clutter.
 
 ### What makes it better than a generic quiz app
 
-1. **🔧 HK Mistake Fixer (main selling point)** — 68 questions rectifying common Hong Kong / Cantonese-transfer mistakes (*discuss about* ❌ → *discuss* ✅, *marry with*, *return back*, *I very like*, *open the light*, *eat medicine*, *advices/furnitures*, although…but, because…so…), each showing ❌ wrong → ✅ right with a Traditional Chinese note on the Cantonese reason behind the trap. Dedicated quest mode; 55 questions at free Levels 1–3, full library through Level 7 in Premium.
-2. **🚀 Phrasal Verb Power (main selling point)** — 44 phrasal-verb questions (*put off, follow up, come up with, run out of, sort out, put up with…*) in workplace + daily contexts with Chinese notes. Dedicated quest mode; 23 at free Levels 1–3.
+1. **🔧 HK Mistake Fixer (main selling point)** — 68 questions rectifying common Hong Kong / Cantonese-transfer mistakes (*discuss about* ❌ → *discuss* ✅, *marry with*, *return back*, *I very like*, *open the light*, *eat medicine*, *advices/furnitures*, although…but, because…so…), each showing ❌ wrong → ✅ right with a Traditional Chinese note on the Cantonese reason behind the trap. Premium quest mode; free taste inside Daily Quest (guaranteed ≥2 HK/phrasal questions when fresh available).
+2. **🚀 Phrasal Verb Power (main selling point)** — 44 phrasal-verb questions (*put off, follow up, come up with, run out of, sort out, put up with…*) in workplace + daily contexts with Chinese notes. Premium quest mode; free taste inside Daily Quest.
 3. **Mistake Notebook** — every error saved by concept, resurfaces same-session then day 1/3/7, retires after 2 consecutive correct reviews, relapse resets it.
 4. **Adaptive engine** — per-skill Elo ratings; sessions mix weak skills and fresh material near your ability (due reviews live in Mistake Review).
 5. **646 original questions** across HK Mistake Fixer (76), Phrasal Verbs (52), Vocabulary (100), Grammar (70), Business (66, including 30 at free Levels 1–3), Spelling/word forms (38), Listening (96, browser TTS, speed/length scale with level), Idioms (34), Conversation (34), Prepositions/articles (30), Sentence Building (24), Reading (26), including 62 placement-grade L4–L10 questions with close distractors. Every question has EN explanation, Traditional Chinese note, example and concept tag.
@@ -91,19 +93,19 @@ Two numbers, kept separate everywhere in the UI:
 
 ### Modes
 
-Daily Quest (10) · 🔧 HK Mistake Fixer (10) · 🚀 Phrasal Verb Power (10) · Quick 5 · Weak-Spot Training · Mistake Review · Level Checkpoint · Listening Sprint · Business English · Find My Level (15 adaptive, starts L5). Mixed quests are weighted toward HK Mistake Fixer + Phrasal Verbs, and both appear in the skill profile / Mistake Notebook by concept.
+**Free:** Find My Level (15 adaptive) · Daily Quest (10, 5:00 timer bonus, ≥2 HK/phrasal taste) · Mistake Review · L2/L3 checkpoint. **🔒 Premium:** HK Mistake Fixer · Phrasal Verb Power · Quick 5 · Weak-Spot · Listening Sprint · Business · Daily Challenge · Speaking · L4+ checkpoint. Locked cards show 🔒 Premium and open the Premium page; trial unlocks all.
 
 ### Ranking — honest preview
 
 Weekly tiers and percentile bands are **estimates from your own score**. There are no fake competitors. Real leagues need accounts (roadmap).
 
-### Monetisation: free up to Level 3, Premium unlocks 4–10
+### Monetisation: free Daily Quest + Levels 1–3, Premium all modes + 4–10
 
-Ct's chosen model. **Free plan:** Levels 1–3 fully playable — placement test, Daily Quest, Mistake Notebook and all modes, with normal-session questions capped at Level ≤3 difficulty (placement itself uses all levels so the estimate stays honest: a strong learner is told “Your English looks like Level 6!”, never faked down). Islands 4–10 show a 🔒 Premium badge; tapping one opens the Premium page (the Level 4 checkpoint sample stays free as proof) with “You've reached the free summit! Premium unlocks Levels 4–10”.
+Ct's chosen model. **Free:** Find My Level, Daily Quest, Mistake Review, game Levels 1–3 (Daily questions capped ≤L3; placement uses all levels so the English estimate stays honest). **Premium:** all other modes + game Levels 4–10. Locked mode/island cards show 🔒 Premium and open the Premium page. Existing free users keep all progress; modes lock going forward.
 
 **Score keeps banking:** free users keep accumulating lifetime points past the Level 3 gate — displayed level caps at “Level 3 · Pathfinder — Free summit reached 🏔️” with banked points shown, and upgrading counts them instantly. Nothing is deleted. Logic: `FREE_LEVEL_CAP = 3`, `isLevelLocked(level, premium)`, `levelForPlan(score, premium)` in `docs/logic.js`; old saves without a `premium` field default to free.
 
-**Premium (planned HK$58/month or HK$398/year):** Levels 4–10 including the full HK Mistake Fixer + Phrasal Verb libraries (free gets the Levels 1–3 slice), unlimited quests, AI speaking/writing feedback (roadmap), real leagues (with accounts). The in-app Premium page shows a Free vs Premium comparison table and is a **validation preview** — no checkout, no payment taken. A clearly labelled “👀 Preview Premium unlock (demo only — no payment)” button flips a local `S.premium` demo switch on-device (toggle off in the same view) so Ct/users can preview Levels 4–10. Waitlist is stored only on-device/exportable.
+**Premium (planned HK$58/month or HK$398/year):** all modes + Levels 4–10, AI speaking/writing feedback (roadmap), real leagues (with accounts). The in-app Premium page shows a Free vs Premium comparison table and is a **validation preview** — no checkout, no payment taken. A clearly labelled “👀 Preview Premium unlock (demo only — no payment)” button flips a local `S.premium` demo switch on-device (toggle off in the same view) so Ct/users can preview Levels 4–10. Waitlist is stored only on-device/exportable.
 
 ## Architecture (free to run)
 
@@ -135,10 +137,10 @@ Cloudflare D1 (free)       users / sessions (hashed) / auth_codes / progress / s
 ## Tests
 
 ```bash
-node tests/run-tests.mjs   # 407 tests
+node tests/run-tests.mjs   # 455 tests
 ```
 
-Covers True Level Rating (band mapping, guessing-floor expected score, hard-gain/easy-loss magnitudes, repeat/hint/too-fast/too-easy zero credit, guesser + 80%-user + L1-farmer simulations, evidence/confidence, skill-balance gate, checkpoint 15/20 pass vs 14/20 fail + fresh-question retakes, old-save migration, at-risk recalibration), Paw Points scoring (+/−/floor/combo/fast/hint), free-cap model (free score 5,000 → Level 3, Premium → higher, Levels 4–10 locked free / unlocked Premium, free questions capped ≤L3, placement estimate uncapped, old-save migration), rating/evidence/balance/checkpoint level gates + anti-farming, Elo, placement estimation/adaptation, adaptive selection (60/25/15 difficulty-mix distribution simulated at L1/L3-free/L6, listening-only), strict no-repeat policy (zero seen in every normal mode after 100 seen, 15 sequential quests = 150 questions zero repeats, due mistakes excluded from Daily / repeated only in Mistake Review, exhausted-pool oldest-first recycling, checkpoint fresh-first + recycled meta, placement unseen-first), no flag emoji / no duplicated-HK wording anywhere, island-state regression (True L3 + claimed L1 free → L1/L2 reached, L3 current, none locked; premium L6; at-risk recalibrating), checkpoint targeting (free L4 sample, stale-unlock ignored), climb-info exact remaining, SRS retire/relapse, streak logic, tiers/achievements, and full question-bank integrity (counts by skill/level, 4 unique options, valid answers, build-question consistency, explanation/zh/example present, no duplicate prompts). Syntax-checked: `logic.js`, `questions.js`, inline app script, `worker.js`. Served locally: index/logic/questions all HTTP 200. Secret scan clean. Plus a VM/DOM-stub UI smoke test that executes the real inline script and plays through load, primary CTA, every quest mode, answer/next, full-quest finish, placement, premium/trial, goal and navigation, asserting questions render with zero render errors (regression guard for a renderPremium undefined-variable crash that once blanked the play screen). Phase 1 accounts covered with mock D1 + mock Google (real RS256 id_token): OAuth start/state-cookie, state-mismatch rejection, callback → one-time code, single-use exchange, /me, progress CRUD + 409 version conflict + invalid-state rejection, CORS lock (app/localhost allowed, evil origin blocked), expired-session cleanup, wrong-audience/unverified-email rejection, logout revocation, delete-account wipes user/sessions/progress, unconfigured 503, worker health/waitlist/AI routes alongside auth, mergeProgress never-lose rules, and account-card UI states (launching soon / signed-in synced / offline). No headless-browser click-through was run; live Google sign-in needs Ct's deployed Worker.
+Covers game score (band mapping, guessing-floor expected score, hard-gain/easy-loss magnitudes, repeat/hint/too-fast/too-easy zero credit, guesser + 80%-user + L1-farmer simulations, evidence/confidence, skill-balance gate, early checkpoint 7/10 vs 6/10, L4+ checkpoint 15/20 vs 14/20, fresh-question retakes, placement/game separation + Ct-save migration, at-risk recalibration), Paw Points scoring (+/−/floor/combo/fast/hint), free-cap model (free score 5,000 → Level 3, Premium → higher, Levels 4–10 locked free / unlocked Premium, free questions capped ≤L3, placement estimate uncapped, old-save migration), rating/evidence/balance/checkpoint level gates + anti-farming, Elo, placement estimation/adaptation, adaptive selection (60/25/15 difficulty-mix distribution simulated at L1/L3-free/L6, listening-only), strict no-repeat policy (zero seen in every normal mode after 100 seen, 15 sequential quests = 150 questions zero repeats, due mistakes excluded from Daily / repeated only in Mistake Review, exhausted-pool oldest-first recycling, checkpoint fresh-first + recycled meta, placement unseen-first), no flag emoji / no duplicated-HK wording anywhere, island-state regression (True L3 + claimed L1 free → L1/L2 reached, L3 current, none locked; premium L6; at-risk recalibrating), checkpoint targeting (L2/L3 free, L4+ Premium locked), daily timer bonus tiers + once/day, free/premium mode gating + trial unlock, daily HK/phrasal taste, early-climb simulation (good user Level 3 in 4 Daily Quests, guesser Level 1), climb-info exact remaining, SRS retire/relapse, streak logic, tiers/achievements, and full question-bank integrity (counts by skill/level, 4 unique options, valid answers, build-question consistency, explanation/zh/example present, no duplicate prompts). Syntax-checked: `logic.js`, `questions.js`, inline app script, `worker.js`. Served locally: index/logic/questions all HTTP 200. Secret scan clean. Plus a VM/DOM-stub UI smoke test that executes the real inline script and plays through load, primary CTA, every quest mode, answer/next, full-quest finish, placement, premium/trial, goal and navigation, asserting questions render with zero render errors (regression guard for a renderPremium undefined-variable crash that once blanked the play screen). Phase 1 accounts covered with mock D1 + mock Google (real RS256 id_token): OAuth start/state-cookie, state-mismatch rejection, callback → one-time code, single-use exchange, /me, progress CRUD + 409 version conflict + invalid-state rejection, CORS lock (app/localhost allowed, evil origin blocked), expired-session cleanup, wrong-audience/unverified-email rejection, logout revocation, delete-account wipes user/sessions/progress, unconfigured 503, worker health/waitlist/AI routes alongside auth, mergeProgress never-lose rules, and account-card UI states (launching soon / signed-in synced / offline). No headless-browser click-through was run; live Google sign-in needs Ct's deployed Worker.
 
 ## Accounts + progress sync (Phase 1 — built, deploy pending)
 
@@ -156,7 +158,7 @@ Covers True Level Rating (band mapping, guessing-floor expected score, hard-gain
 3. **Kill/pivot signal:** lots of one-time plays, nobody returns, “Duolingo is enough” with no waitlist.
 4. Accounts + D1 sync are built (Phase 1, deploy pending Ct setup); payments stay closed until validation signal.
 
-Profitability is **not guaranteed** — English learning is competitive (free incumbents are strong). The wedge is HK mistake rectification + phrasal-verb mastery + mistake memory + true level + HK-learner explanations + Paw character; distribution and retention decide.
+Profitability is **not guaranteed** — English learning is competitive (free incumbents are strong). The wedge is HK mistake rectification + phrasal-verb mastery + mistake memory + clear levels + HK-learner explanations + Paw character; distribution and retention decide.
 
 ## Roadmap to enterprise
 
@@ -171,7 +173,7 @@ Real weekly leagues with anti-cheat · speech recognition pronunciation scoring 
 - `worker/auth.js` — Google OAuth, hashed sessions, progress sync, delete account
 - `worker/schema.sql` / `worker/wrangler.toml` / `worker/DEPLOY.md` — D1 schema, Worker template, Ct deploy guide
 - `worker/waitlist.js` — standalone waitlist/feedback Worker (alternative)
-- `tests/run-tests.mjs` — 407 automated tests
+- `tests/run-tests.mjs` — 455 automated tests
 - `README.md` — this file
 
 ## PM audit (10-year PM lens) — judgement, fixes, remaining roadmap
@@ -181,7 +183,7 @@ Scores /10 before fixes: value prop 7 · first minute 4 · learning efficacy 6 �
 Fixed in this pass (P0/P1):
 - **First minute:** one dynamic primary CTA (new user = 2-minute HK Mistake check; returning = due reviews / today's quest), goal onboarding chips (Workplace/Daily life/Exam/Travel) steering quest choice, 4 featured modes + "More quests" collapsed (was 10 equal cards + 3 hero CTAs).
 - **Teach before test:** 30-second micro-lessons before first HK Mistake Fixer / Phrasal Verb / Business quest.
-- **Monetisation integrity:** infinite Premium preview toggle replaced by a one-time free 7-day trial (no card), expiry re-locks Levels 4–10 while points/rating stay banked; high-placement users are offered the trial at their true level. Price anchored ("less than one coffee a week").
+- **Monetisation integrity:** infinite Premium preview toggle replaced by a one-time free 7-day trial (no card), expiry re-locks Premium modes + Levels 4–10 while progress stays banked; placement users are offered the trial. Price anchored ("less than one coffee a week").
 - **Data-loss protection:** persistent-storage request, backup banner after 20 answers / 7 days without export, export timestamp, calendar reminder (.ics) download.
 - **Trust/anti-cheat:** "Simulate tomorrow" hidden unless `?demo=1`; placement retakes only nudge an established rating (no rating gaming); plain-language confidence explanation; CEFR disclaimer kept visible.
 - **Bugs:** weekly score now actually resets each Monday (it never did); dates use local time not UTC (HK midnight); unseen-first question selection so content lasts and rating credit stays available; fresh-questions-remaining shown.
@@ -202,7 +204,7 @@ Still NOT done (needs backend deploy/money/real users — honestly labelled in-a
 
 ## Marketing + product audit (20-year lens): what was missing to be a real profitable app
 
-Verdict: the learning core (HK wedge + true level + mistake memory) was strong; the **business** was missing — no funnel, no growth loop, no retention hooks beyond streak, no way to capture demand, no trust/SEO surface, no feedback loop. Fixed everything fixable free/static; the rest needs Ct decisions (below). No fake users, testimonials or checkout anywhere.
+Verdict: the learning core (HK wedge + English estimate + game climb + mistake memory) was strong; the **business** was missing — no funnel, no growth loop, no retention hooks beyond streak, no way to capture demand, no trust/SEO surface, no feedback loop. Fixed everything fixable free/static; the rest needs Ct decisions (below). No fake users, testimonials or checkout anywhere.
 
 | Missing feature | Status |
 |---|---|
