@@ -38,12 +38,27 @@ const ready = { ...readyNoCheckpoint, checkpoints: { 1: true } };
 ok('score+mastery+checkpoint can level up', L.canLevelUp(ready).ok === true);
 eq('effective level capped by unlocked', L.effectiveLevel({ score: 99999, unlockedLevel: 3 }).level, 3);
 
+// Free cap: Levels 1-3 free, Premium unlocks 4-10 (score keeps banking, never deleted)
+eq('FREE_LEVEL_CAP is 3', L.FREE_LEVEL_CAP, 3);
+eq('free score 5000 -> plan level 3', L.levelForPlan(5000, false).level, 3);
+ok('premium score 5000 -> higher than 3', L.levelForPlan(5000, true).level > 3);
+eq('free effective level capped at 3 despite banked score+unlock', L.effectiveLevel({ score: 5000, unlockedLevel: 6, premium: false }).level, 3);
+eq('premium effective level uses banked score instantly', L.effectiveLevel({ score: 5000, unlockedLevel: 6, premium: true }).level, 6);
+eq('old save without premium field defaults to free cap', L.effectiveLevel({ score: 5000, unlockedLevel: 6 }).level, 3);
+ok('levels 1-3 unlocked free', [1,2,3].every(lv => !L.isLevelLocked(lv, false)));
+ok('levels 4-10 locked free', [4,5,6,7,8,9,10].every(lv => L.isLevelLocked(lv, false)));
+ok('levels 4-10 unlocked premium', [4,5,6,7,8,9,10].every(lv => !L.isLevelLocked(lv, true)));
+const summitReady = { score: 2000, unlockedLevel: 3, premium: false, checkpoints: { 3: true }, stats: { byLevel: { 3: { seen: 30, correct: 27 } } } };
+eq('free cannot level past 3 (premium gate)', L.canLevelUp(summitReady).reason, 'premium');
+ok('premium can level past 3 when gates pass', L.canLevelUp({ ...summitReady, premium: true }).ok === true);
+
 // Elo + placement
 ok('elo rises on correct', L.eloUpdate(1100, 5, true) > 1100);
 ok('elo falls on wrong', L.eloUpdate(1100, 5, false) < 1100);
 const strong = Array.from({ length: 15 }, () => ({ level: 8, correct: true, skill: 'Grammar' }));
 const weak = Array.from({ length: 15 }, () => ({ level: 3, correct: false, skill: 'Grammar' }));
 ok('placement strong > weak', L.placementEstimate(strong).level > L.placementEstimate(weak).level);
+ok('placement estimate uncapped for free users', L.placementEstimate(strong).level > 3);
 ok('placement level in 1..10', L.placementEstimate(strong).level <= 10 && L.placementEstimate(weak).level >= 1);
 eq('placement empty -> L1', L.placementEstimate([]).level, 1);
 ok('next placement adapts up after correct', L.nextPlacementLevel([{ level: 4, correct: true, skill: 'Grammar' }]) >= 4);
@@ -53,6 +68,12 @@ const state = { skillRatings: { Grammar: 900 }, stats: { bySkill: { Grammar: { s
 const picked = L.selectQuestions(bank, state, { count: 10, mode: 'daily', seed: 42, now: Date.now() });
 eq('daily picks 10', picked.length, 10);
 eq('daily picks unique', new Set(picked.map(q => q.id)).size, 10);
+const freePicked = L.selectQuestions(bank, { ...state, premium: false, unlockedLevel: 6 }, { count: 10, mode: 'daily', seed: 42, now: Date.now() });
+ok('free session questions capped at level 3', freePicked.length === 10 && freePicked.every(q => q.level <= 3));
+const freeBusiness = L.selectQuestions(bank, { ...state, premium: false }, { count: 10, mode: 'business', seed: 3, now: Date.now() });
+ok('free business mode still playable within cap', freeBusiness.length > 0 && freeBusiness.every(q => q.level <= 3));
+const premiumPicked = L.selectQuestions(bank, { ...state, premium: true, unlockedLevel: 6, skillRatings: { Grammar: 1700, Vocabulary: 1700, Listening: 1700, Reading: 1700, Idioms: 1700, Business: 1700, Conversation: 1700, Spelling: 1700, Prepositions: 1700, 'Sentence Building': 1700 } }, { count: 10, mode: 'daily', seed: 42, now: Date.now() });
+ok('premium session can draw above level 3', premiumPicked.some(q => q.level > 3));
 const listening = L.selectQuestions(bank, state, { count: 8, mode: 'listening', seed: 7, now: Date.now() });
 ok('listening mode only listening', listening.every(q => q.skill === 'Listening'));
 const dueMistake = { concept: { due: Date.now() - 1000, retired: false, questionIds: [bank[0].id] } };
