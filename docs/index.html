@@ -199,7 +199,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
       <details class="faq"><summary>Can I cancel? What happens to my progress?</summary><p class="sub">There is no paid subscription yet, so there is nothing to cancel. When payments launch, cancelling will keep Levels 1–3 free and your points/rating banked — progress is never deleted for downgrading. Trial expiry already works this way.</p></details>
       <details class="faq"><summary>Is my data private? (Privacy)</summary><p class="sub">Your progress, mistakes and waitlist entry are stored <b>only in this browser on this device</b> (localStorage). No accounts, no tracking cookies, no ads. Speech uses your browser’s built-in voices; shadowing recognition, where available, runs through your browser. Export or delete your data anytime from Progress / Premium. If a waitlist server is connected later, only the email you submit is sent.</p></details>
       <details class="faq"><summary>Terms of use (plain English)</summary><p class="sub">PawLevel English is a learning aid, not an official CEFR exam and not a guarantee of exam or job outcomes. Level estimates cover vocabulary, grammar, listening and reading; speaking practice is beta with no rating credit. Content is original; please do not scrape or resell the question bank. Free features may evolve, but banked progress will not be deleted for downgrading.</p></details>
-      <details class="faq"><summary>Why do listening questions get faster?</summary><p class="sub">Speed scales with level: 0.85× at Levels 1–2 up to 1.25× at Levels 9–10, and passages get longer with closer traps. The 🐢 Slow button always plays 0.25× slower than your level speed. Replay rule: first listen + 1 free replay (normal or slow); every extra replay before answering costs 5 Paw Points and earns no rating gain if correct. After answering, listening again is free review.</p></details>
+      <details class="faq"><summary>Why do listening questions get faster?</summary><p class="sub">Speed scales with level: 0.85× at Levels 1–2 up to 1.25× at Levels 9–10, and passages get longer with closer traps. The 🐢 Slow button always plays 0.25× slower than your level speed. Replay rule: first listen + 1 free replay (normal or slow); every extra replay before answering costs 5 Paw Points and correct-answer score is discounted (1 extra replay = 50% of points and rating gain, 2 = 25%, 3+ = 10%, minimum +1 pt; wrong-answer rating loss still counts in full). After answering, listening again is free review.</p></details>
     </section>
   </main>
 
@@ -604,7 +604,7 @@ function playListening(slow){
   if(cost<0){ const applied=-Math.min(-cost,S.score); // floor at 0
     S.score=Math.max(0,S.score+applied); S.weeklyScore=Math.max(0,S.weeklyScore+applied);
     session.scoreDelta+=applied; session.listenCostTotal=(session.listenCostTotal||0)+applied;
-    toast(applied===cost?'🎧 Extra replay '+cost+' Paw Points':'🎧 Extra replay '+applied+' Paw Points (score floor 0)');
+    toast('🎧 Extra replay '+applied+' Paw Points · correct score now '+Math.round(L.listeningRatingFactor(session.listenPlays)*100)+'%');
     track('listening_extra_replay'); }
   save(); updateListeningButtons(); }
 function speakCurrent(){ playListening(false); }
@@ -624,7 +624,7 @@ function handleAnswer(correct, chosenText, chosenIdx){
   if(correct){ session.combo++; session.correctCount++; } else session.combo=0;
   S.bestCombo=Math.max(S.bestCombo||0,session.combo);
   const eff=L.trueLevel(S).info;
-  const scored=L.scoreAnswer({correct,difficulty:q.level,streak:session.combo,seconds,hintUsed:session.hintUsed,currentScore:S.score,currentLevel:eff.level});
+  const scored=L.scoreAnswer({correct,difficulty:q.level,streak:session.combo,seconds,hintUsed:session.hintUsed,currentScore:S.score,currentLevel:eff.level,extraReplays:q.type==='listening'?L.extraReplaysUsed(session.listenPlays||0):0});
   const firstAttempt=!(S.seenIds||[]).includes(q.id);
   let credit={counted:false,delta:0,reason:'placement-seed'};
   if(session.mode!=='placement'){
@@ -670,9 +670,9 @@ function handleAnswer(correct, chosenText, chosenIdx){
   const correctText=q.type==='build'?q.correctOrder.join(' '):q.options[q.answer];
   const fb=$('feedback');
   fb.className='feedback show '+(correct?'good':'bad');
-  fb.innerHTML=`<b>${correct?'🎉 Correct! +'+scored.delta+' Paw Points':'💙 Not quite '+(scored.delta<0?scored.delta+' Paw Points':'(floor protected, no deduction)')}</b>
+  fb.innerHTML=`<b>${correct?'🎉 Correct! +'+scored.delta+' pts'+(scored.discounted?' ('+Math.round(scored.discountFactor*100)+'% — extra replay discount; normally +'+scored.normalDelta+')':' Paw Points'):'💙 Not quite '+(scored.delta<0?scored.delta+' Paw Points':'(floor protected, no deduction)')}</b>
     ${correct&&scored.combo?` <span class="tag">combo +${scored.combo}</span>`:''}${correct&&scored.fast?` <span class="tag">fast +${scored.fast}</span>`:''}${scored.hintCost?` <span class="tag">hint used: earn ${scored.hintCost} fewer pts</span>`:''}
-    ${credit.counted?` <span class="tag">🎯 rating ${credit.delta>=0?'+':''}${credit.delta} → ${S.rating}</span>`:credit.reason==='repeat'?' <span class="tag">🔁 repeat: Paw Points only, no rating credit</span>':credit.reason==='hint'?' <span class="tag">💡 hint: no rating gain</span>':credit.reason==='too-fast'?' <span class="tag">⚡ too fast (&lt;1.5s): no rating credit — read it properly, woof</span>':credit.reason==='too-easy'?' <span class="tag">🌱 too easy for your rating: no rating gain</span>':credit.reason==='extra-replay'?' <span class="tag">🎧 extra replay: no rating gain</span>':''}${q.type==='listening'&&L.extraReplaysUsed(session.listenPlays||0)>0?` <span class="tag">🎧 extra replays ${session.listenCostTotal||0} Paw Points${correct?'':' · rating loss still counts'}</span>`:''}
+    ${credit.counted?` <span class="tag">🎯 rating ${credit.delta>=0?'+':''}${credit.delta} → ${S.rating}${credit.reason==='extra-replay-discounted'?' ('+Math.round(credit.discountFactor*100)+'% — extra replay discount; normally +'+credit.rawDelta+')':''}</span>`:credit.reason==='repeat'?' <span class="tag">🔁 repeat: Paw Points only, no rating credit</span>':credit.reason==='hint'?' <span class="tag">💡 hint: no rating gain</span>':credit.reason==='too-fast'?' <span class="tag">⚡ too fast (&lt;1.5s): no rating credit — read it properly, woof</span>':credit.reason==='too-easy'?' <span class="tag">🌱 too easy for your rating: no rating gain</span>':credit.reason==='extra-replay-discounted'?' <span class="tag">🎧 rating gain discounted to '+Math.round(credit.discountFactor*100)+'% (normally +'+credit.rawDelta+')</span>':''}${q.type==='listening'&&L.extraReplaysUsed(session.listenPlays||0)>0?` <span class="tag">🎧 extra replays ${session.listenCostTotal||0} Paw Points${correct?'':' · rating loss still counts'}</span>`:''}
     <div style="margin-top:8px"><b>Answer:</b> ${esc(correctText)}</div>
     ${!correct?`<div><b>You chose:</b> ${esc(chosenText)} — saved to your Mistake Notebook 📓 Paw will bring this back tomorrow.</div>`:''}
     <div style="margin-top:8px">${esc(q.explanation)}</div>
