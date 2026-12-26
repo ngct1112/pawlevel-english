@@ -104,7 +104,10 @@ ok('checkpoint 15/20 passes (75%)', L.checkpointResult(mkAnswers(15)).passed ===
 ok('checkpoint 14/20 fails', L.checkpointResult(mkAnswers(14)).passed === false);
 ok('checkpoint per-skill breakdown', Object.keys(L.checkpointResult(mkAnswers(15)).bySkill).length === 4);
 const cp = L.selectCheckpoint(bank, { seenIds: [], unlockedLevel: 2 }, 3, 99);
-eq('checkpoint selects 20 questions', cp.length, 20);
+eq('early checkpoint selects 10 questions', cp.length, 10);
+eq('L4 checkpoint selects 20 questions', L.selectCheckpoint(bank,{seenIds:[]},4,99).length,20);
+ok('early checkpoint 7/10 passes', L.checkpointResult(Array.from({length:10},(_,i)=>({skill:'Grammar',correct:i<7})),2).passed);
+ok('early checkpoint 6/10 fails', !L.checkpointResult(Array.from({length:10},(_,i)=>({skill:'Grammar',correct:i<6})),3).passed);
 ok('checkpoint questions at/near target level', cp.every(q => q.level <= 3 && q.level >= 2));
 const cpFresh = L.selectCheckpoint(bank, { seenIds: cp.map(q => q.id), unlockedLevel: 2 }, 3, 7);
 ok('checkpoint retake uses fresh questions', cpFresh.every(q => !cp.some(x => x.id === q.id)));
@@ -209,8 +212,8 @@ eq('no freeze = streak resets',L.streakWithFreeze('2026-12-24','2026-12-26',5,0)
 eq('weekKey Monday',L.weekKey('2026-12-26'),'2026-12-21');
 ok('weekly score resets new week',(()=>{const r=L.weeklyReset({weeklyScore:500,weekStart:'2026-12-14'},'2026-12-26');return r.reset&&r.state.weeklyScore===0&&r.state.lastWeekScore===500})());
 ok('weekly score kept same week',!L.weeklyReset({weeklyScore:500,weekStart:'2026-12-21'},'2026-12-26').reset);
-eq('placement seeds new user',L.blendPlacement(490,0,1200),1200);
-ok('placement retake cannot game established rating',Math.abs(L.blendPlacement(700,150,1800)-700)<200);
+eq('placement never seeds game rating',L.blendPlacement(490,0,1200),490);
+eq('placement retake never changes game rating',L.blendPlacement(700,150,1800),700);
 ok('strict no-repeat: daily after 120 seen = 10 fresh, zero repeats',(()=>{const seen=bank.filter(q=>q.level<=3).slice(0,120).map(q=>q.id);
   const q=L.selectQuestions(bank,{seenIds:seen,recentIds:[],skillRatings:{},stats:{bySkill:{}},mistakes:{},rating:600,unlockedLevel:3},{count:10,mode:'daily',seed:42,premium:false});
   return q.length===10&&q.every(x=>!seen.includes(x.id))})());
@@ -238,20 +241,22 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   const isl6 = L.islandStates(prem6);
   ok('premium L6: L1-L5 reached, L6 current, none locked', isl6.slice(0, 5).every(i => i.state === 'reached') && isl6[5].state === 'current' && isl6.slice(0, 6).every(i => !i.locked));
   eq('premium L6: L7 next-locked with gate reason', isl6[6].state, 'next-locked');
-  ok('next island reason names exact gates', /rating points/.test(isl6[6].reason) && /checkpoint/.test(isl6[6].reason));
+  ok('next island reason names exact gates', /level points/.test(isl6[6].reason) && /checkpoint/.test(isl6[6].reason));
   const confirmed = L.islandStates({ ...prem6, ratedCount: 120, checkpoints: { 6: true } });
   ok('confirmed status after 100 rated + checkpoint', confirmed[5].label.includes('Confirmed'));
   const riskIsl = L.islandStates({ rating: 600, ratedCount: 80, ratedBySkill: { Grammar: 20, Vocabulary: 20, Listening: 20, Reading: 20 }, unlockedLevel: 4, premium: true });
   ok('at-risk: claimed L4 stays current + recalibrating, L1-L3 reached', riskIsl[3].state === 'current' && riskIsl[3].label.includes('recalibrating') && riskIsl.slice(0, 3).every(i => i.state === 'reached'));
   // Checkpoint targeting
-  eq('free True L3 checkpoint target = L4 sample', L.checkpointTargetLevel(ctState), 4);
+  eq('free game L3 checkpoint target = L4 (Premium)', L.checkpointTargetLevel(ctState), 4);
   eq('premium True L6 checkpoint target = L7', L.checkpointTargetLevel(prem6), 7);
   eq('checkpoint target ignores stale unlockedLevel', L.checkpointTargetLevel({ rating: 1400, unlockedLevel: 1, premium: true }), 7);
   const freeCp = L.selectQuestions(bank, { ...ctState, seenIds: [] }, { count: 20, mode: 'checkpoint', seed: 5, premium: false });
-  ok('free L4 checkpoint sample: 20 Qs at L3-L4 only', freeCp.length === 20 && freeCp.every(q => q.level >= 3 && q.level <= 4) && freeCp.some(q => q.level === 4));
+  ok('L4 checkpoint selection: 20 Qs at L3-L4 only (access gated in UI)', freeCp.length === 20 && freeCp.every(q => q.level >= 3 && q.level <= 4) && freeCp.some(q => q.level === 4));
+  ok('free L4 checkpoint locked', L.isModeLocked('checkpoint', ctState));
+  ok('free L2 checkpoint open', !L.isModeLocked('checkpoint', { rating: 490, unlockedLevel: 1, premium: false }));
   // Climb clarity maths
   const climb = L.climbInfo(ctState);
-  ok('climbInfo exact remaining', climb.pointsToNext === 90 && climb.ratedRemaining === 20 && climb.skillsRemaining === 2 && climb.checkpointTarget === 4 && climb.stretchCappedByFreePlan === true);
+  ok('climbInfo exact remaining', climb.pointsToNext === 90 && climb.ratedRemaining === 20 && climb.ratedNeeded === 40 && climb.skillsRemaining === 2 && climb.checkpointTarget === 4 && climb.checkpointRequired === true && climb.stretchCappedByFreePlan === true);
   // Adaptive mix distribution simulation (20 daily quests each)
   function mixDist(rating, premium) {
     const skills = {}; L.SKILLS.forEach(sk => skills[sk] = rating);
@@ -317,9 +322,9 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   // Checkpoint fresh-first, then oldest recycled with meta
   const cpSeen = bank.filter((q, i) => q.level <= 3 && i % 2 === 0).slice(0, 100).map(q => q.id);
   const cpMeta = L.selectCheckpointWithMeta(bank, { seenIds: cpSeen }, 3, 11);
-  ok('checkpoint fresh-first: zero seen while fresh remain', cpMeta.questions.length === 20 && cpMeta.recycledCount === 0 && cpMeta.questions.every(q => !cpSeen.includes(q.id)));
-  const cpTiny = Array.from({ length: 30 }, (_, i) => ({ id: 'c' + i, skill: L.SKILLS[i % 6], level: i % 2 ? 3 : 2, type: 'mcq', prompt: 'cp' + i }));
-  const cpEx = L.selectCheckpointWithMeta(cpTiny, { seenIds: cpTiny.slice(0, 25).map(q => q.id) }, 3, 5);
+  ok('checkpoint fresh-first: zero seen while fresh remain', cpMeta.questions.length === 10 && cpMeta.recycledCount === 0 && cpMeta.questions.every(q => !cpSeen.includes(q.id)));
+  const cpTiny = Array.from({ length: 30 }, (_, i) => ({ id: 'c' + i, skill: L.SKILLS[i % 6], level: i % 2 ? 4 : 3, type: 'mcq', prompt: 'cp' + i }));
+  const cpEx = L.selectCheckpointWithMeta(cpTiny, { seenIds: cpTiny.slice(0, 25).map(q => q.id) }, 4, 5);
   ok('checkpoint exhausted: 5 fresh + 15 oldest recycled, meta honest', cpEx.questions.length === 20 && cpEx.freshCount === 5 && cpEx.recycledCount === 15 &&
     JSON.stringify([...cpEx.recycledIds].sort()) === JSON.stringify(cpTiny.slice(0, 15).map(q => q.id).sort()));
   // Placement avoids seen when a fresh alternative exists; else least-recently-seen
@@ -354,13 +359,13 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('no HK HK duplication', !(html + logicSrc + bankSrc + readme).includes('HK HK'));
   ok('HK prompts clean', bankSrc.includes("'HK trap — choose the correct sentence:'") && bankSrc.includes("'Spot the mistake — which sentence is correct?'"));
   ok('HK badge marker used instead of flag', html.includes('hk-badge'));
-  ok('fresh-first copy in app', html.includes('Fresh questions first') && html.includes('repeats only in Mistake Review'));
+  ok('free modes copy in app', html.includes('Free: Daily Quest + Mistake Review') && html.includes('Premium: all other modes'));
   ok('seenIds order maintained as last-seen order', html.includes('order = last-seen order'));
   ok('mascot renamed to Paw', html.includes('I’m Paw') && html.includes('Paw remembers every mistake'));
-  ok('map renders from islandStates + How to climb copy', html.includes('L.islandStates(S)') && html.includes('How to climb to Level') && html.includes('stretch (+1 level)'));
+  ok('map renders from islandStates + game copy', html.includes('L.islandStates(S)') && html.includes('How to climb to Level') && html.includes('Everyone starts at Level 1'));
   ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
   const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
-  ok('service worker cache bumped to pawlevel-v10', sw.includes("pawlevel-v10"));
+  ok('service worker cache bumped to pawlevel-v11', sw.includes("pawlevel-v11"));
   const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
   const errors = [];
   class El {
@@ -411,6 +416,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('answering shows feedback', els.feedback.innerHTML.length > 20);
   sandbox.nextQuestion();
   ok('continue/next shows next question', hasQuestion());
+  vm.runInContext('S.premium=true;save();', sandbox); // trial/premium unlocks all modes
   for (const mode of ['daily','hkfixer','phrasal','quick','weak','checkpoint','listening','business']) {
     sandbox.startSession(mode);
     if (!hasQuestion()) sandbox.renderQuestion();
@@ -435,13 +441,13 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
     sandbox.setGoal('Workplace'); sandbox.islandTap(5); sandbox.islandTap(2);
   } catch (e) { errors.push('direct render call threw: ' + e.message); }
   // Ct regression in the real UI: True L3 rating, claimed island still 1, free plan
-  vm.runInContext("S.rating=850;S.ratedCount=20;S.ratedBySkill={Grammar:10,Vocabulary:10};S.unlockedLevel=1;S.premium=false;S.checkpoints={};renderAll();", sandbox);
+  vm.runInContext("S.rating=850;S.ratedCount=20;S.ratedBySkill={Grammar:10,Vocabulary:10};S.unlockedLevel=1;S.premium=false;S.trialEndsAt=null;S.checkpoints={};renderAll();", sandbox);
   const mapHtml = els.levelMap.innerHTML;
   ok('UI map: L2 reached + L3 You are here, not locked', mapHtml.includes('Level 2') && mapHtml.includes('✅ Reached') && mapHtml.includes('📍 You are here'));
-  ok('UI How to climb exact remaining', els.levelNext.textContent.includes('How to climb to Level 4') && els.levelNext.textContent.includes('+90 level points') && els.levelNext.textContent.includes('20 more rated questions (20/40)'));
+  ok('UI next island simple Premium copy', els.levelNext.textContent.includes('Level 4 is Premium') && els.levelNext.textContent.includes('Free game: Levels 1–3'));
   ok('UI auto-sync claimed island to 3', vm.runInContext("S.unlockedLevel", sandbox) === 3);
   sandbox.startSession('checkpoint');
-  ok('UI free checkpoint is Level 4 sample with question', els.sessionTitle.textContent.includes('Level 4') && hasQuestion());
+  ok('UI free L4 checkpoint locked to Premium', vm.runInContext('session', sandbox) === null && els['view-premium'].classList.contains('active'));
   sandbox.primaryAction();
   if (!hasQuestion()) sandbox.renderQuestion();
   ok('play still shows question after premium/goal/navigation', hasQuestion());
@@ -570,7 +576,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   vm3.runInContext(fs3.readFileSync(new URL('../docs/questions.js', import.meta.url),'utf8'), sb);
   vm3.runInContext(inline3, sb);
   const run = code => vm3.runInContext(code, sb);
-  run('S.score=100;S.weeklyScore=100;S.rating=850;save();');
+  run('S.score=100;S.weeklyScore=100;S.rating=850;S.premium=true;save();');
   sb.startSession('listening');
   if (!els3.questionArea.innerHTML.includes('listenPlayBtn')) sb.renderQuestion();
   ok('UI listening: first listen free + rule line', els3.questionArea.innerHTML.includes('first listen free') && els3.questionArea.innerHTML.includes('Extra replays −5 pts and correct-answer score is discounted (50% / 25% / 10%)'));
@@ -587,7 +593,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   const ratingBefore = run('S.rating');
   run('session.qStart=Date.now()-6000;');
   sb.answerMCQ(run('session.current.answer'));
-  ok('UI 2 extra replays correct: feedback shows 25% discount calc', els3.feedback.innerHTML.includes('→ 25% replay discount') && els3.feedback.innerHTML.includes('Level score') );
+  ok('UI 2 extra replays correct: feedback shows 25% discount calc', els3.feedback.innerHTML.includes('→ 25% replay discount') && els3.feedback.innerHTML.includes('Game score') );
   ok('UI 2 extra replays correct: rating gain discounted not zero', run('S.rating') > ratingBefore);
   ok('UI discounted points granted (score 90 + discounted grant)', run('S.score') > 90 && run('S.score') < 90 + 25);
   ok('UI feedback free-review button', els3.feedback.innerHTML.includes('Listen again (free review)') && els3.listenPlayBtn.textContent.includes('free review'));
@@ -963,14 +969,116 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   const htmlW = fsW.readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
   const modeSubs = [...htmlW.matchAll(/\['[a-z]+','[^']*','[^']*','([^']*)'/g)].map(m => m[1]);
   ok('quest cards: one short line each (<=48 chars)', modeSubs.length >= 10 && modeSubs.every(x => x.length <= 48));
-  ok('quest cards show questions + minutes', modeSubs.filter(x => /questions? · \d+ min|sentence · 1 min|mistakes/.test(x)).length >= 10);
+  ok('quest cards show questions + time/pass', modeSubs.filter(x => /questions? · (\d+ min|5:00 timer|pass)|sentence · 1 min|mistakes/.test(x)).length >= 10);
   ok('points card on home', htmlW.includes('✅ Correct: Easy') && htmlW.includes('❌ Wrong:') && htmlW.includes('💡 Hint:'));
   ok('points tag before answering', htmlW.includes('L.pointsLabel(q.level)'));
-  ok('placement result simple selling copy', ['Your level: Level','You can:','Next:','Weakest:','Free:</b> Levels 1–3','Premium:</b> train at your level','Estimate from 15 questions. Play more to confirm.'].every(x => htmlW.includes(x)));
-  ok('hero short: know your real level', htmlW.includes('First, know your real level.'));
+  ok('placement result simple selling copy', ['Your English is about Level','You can:','Weakest:','Your game','Levels 1–3 are easy and free. Climb fast.','Premium opens Levels 4–10 + all modes','Estimate from 15 questions'].every(x => htmlW.includes(x)));
+  ok('hero short: two clear numbers', htmlW.includes('Know your English') && htmlW.includes('Climb the game'));
   ok('details How it works present', (htmlW.match(/How it works/g) || []).length >= 2);
 }
 
+
+// ===== Two levels + timer bonus + free/premium modes =====
+{
+  // Placement = English estimate only; game untouched.
+  const before = { rating: 490, skillRatings: {}, unlockedLevel: 1, score: 120,
+    premium: false, ratedCount: 0, ratedBySkill: {}, seenIds: ['x'] };
+  const placed = L.applyPlacement(before, { level: 4, cefr: 'A2+', correct: 9, total: 15,
+    weakestSkill: { skill: 'Phrasal Verbs' } }, '2026-12-26');
+  ok('placement stores estimate separately', placed.placementLevel === 4 && placed.placementCefr === 'A2+' && placed.placementDate === '2026-12-26');
+  ok('placement does not change game rating/islands/premium', placed.rating === 490 && placed.unlockedLevel === 1 && placed.premium === false && placed.score === 120);
+  eq('placement game level still 1', L.gameLevel(placed).level, 1);
+  eq('placement islands: L1 current, L4 premium', L.islandStates(placed)[0].state + '/' + L.islandStates(placed)[3].state, 'current/premium');
+  ok('seedRating ignores placement/score/unlock', L.seedRating({ placement: { level: 8 }, score: 9999, unlockedLevel: 6 }) === 490);
+  ok('auto-sync: placement alone opens nothing', L.autoSyncUnlocked({ ...placed, rating: 1000, ratedCount: 0 }).unlockedLevel === 1);
+
+  // Migration: Ct-like save (placement seeded L4, little evidence) resets game only.
+  const ctSave = { placement: { level: 4, cefr: 'A2+', total: 15 }, rating: 1010,
+    skillRatings: { Grammar: 1010 }, unlockedLevel: 3, ratedCount: 15,
+    ratedBySkill: { Grammar: 3 }, score: 640, streak: 4, seenIds: ['a', 'b'],
+    mistakes: { x: { retired: false, due: 1, questionIds: ['a'] } }, premium: false };
+  const mig = L.migrateLevelModel(ctSave);
+  ok('migration resets rating/skills/island to Level 1 start', mig.reset && mig.state.rating === 490 && mig.state.unlockedLevel === 1 && Object.keys(mig.state.skillRatings).length === 0);
+  ok('migration keeps points/streak/seen/mistakes/estimate', mig.state.score === 640 && mig.state.streak === 4 && mig.state.seenIds.length === 2 && !!mig.state.mistakes.x && mig.state.placementLevel === 4);
+  ok('migration notice pending + one-time', mig.state.levelFixNoticePending === true && L.migrateLevelModel(mig.state).reset === false);
+  const earned = L.migrateLevelModel({ ...ctSave, ratedCount: 80, rating: 850, unlockedLevel: 3 });
+  ok('migration keeps earned progress at >=40 rated', earned.reset === false && earned.state.rating === 850 && earned.state.unlockedLevel === 3);
+
+  // Early climb simulation through real Daily Quest selection.
+  function climbSim(correctPattern, quests) {
+    let st = { rating: 490, skillRatings: {}, ratedCount: 0, ratedBySkill: {}, seenIds: [],
+      recentIds: [], mistakes: {}, stats: { bySkill: {} }, premium: false, unlockedLevel: 1, checkpoints: {} };
+    let n = 0;
+    for (let q = 0; q < quests; q++) {
+      const sel = L.selectSession(bank, st, { count: 10, mode: 'daily', seed: 500 + q, premium: false });
+      for (const question of sel.questions) {
+        const correct = correctPattern(n++, question);
+        const credit = L.ratingCredit({ rating: st.rating, qLevel: question.level, correct,
+          firstAttempt: true, seconds: 6, ratedCount: st.ratedCount });
+        if (credit.counted) { st.rating = L.applyRating(st.rating, credit); st.ratedCount++;
+          st.ratedBySkill[question.skill] = (st.ratedBySkill[question.skill] || 0) + 1; }
+        st.seenIds.push(question.id);
+      }
+      st.unlockedLevel = L.autoSyncUnlocked(st).unlockedLevel;
+    }
+    return st;
+  }
+  const good = climbSim(i => i % 5 !== 4, 4); // 80% correct
+  console.log('  early climb good user after 4 daily quests: rating', good.rating, 'game level', good.unlockedLevel);
+  ok('good user reaches game Level 3 within 4 daily quests', good.unlockedLevel >= 3);
+  const guessRand = L.seededRand(7);
+  const guesser = climbSim(() => guessRand() < 0.25, 4);
+  console.log('  early climb guesser after 4 daily quests: rating', guesser.rating, 'game level', guesser.unlockedLevel);
+  ok('guesser stays game Level 1', guesser.unlockedLevel === 1 && L.levelForRating(guesser.rating) === 1);
+  ok('early gate: L2 needs 10 answers, no checkpoint', (() => {
+    const g = L.canLevelUp({ rating: 600, ratedCount: 10, ratedBySkill: { Grammar: 10 }, skillRatings: {}, unlockedLevel: 1, premium: false, checkpoints: {} });
+    return g.gates.early && g.gates.ratedNeeded === 10 && g.gates.checkpointOk && g.reason === 'rating';
+  })());
+
+  // Daily timer bonus tiers + once/day.
+  eq('timer bonus >=2:00 left = +30', L.dailyTimeBonus(120), 30);
+  eq('timer bonus >=1:00 left = +20', L.dailyTimeBonus(60), 20);
+  eq('timer bonus >0 left = +10', L.dailyTimeBonus(1), 10);
+  eq('timer bonus 0 left = +0', L.dailyTimeBonus(0), 0);
+  eq('countdown format 5:00', L.formatCountdown(300), '5:00');
+  eq('countdown format 0:09', L.formatCountdown(9), '0:09');
+  const tb1 = L.completeDailyQuestTimer({ score: 100, weeklyScore: 10 }, '2026-12-26', 130);
+  ok('time bonus added to score+weekly', tb1.bonus === 30 && tb1.state.score === 130 && tb1.state.weeklyScore === 40);
+  ok('time bonus once per day', L.completeDailyQuestTimer(tb1.state, '2026-12-26', 200).bonus === 0);
+  const tbSlow = L.completeDailyQuestTimer({ score: 100, weeklyScore: 0 }, '2026-12-26', 0);
+  ok('slow first finish uses up bonus (no farm)', tbSlow.bonus === 0 && L.completeDailyQuestTimer(tbSlow.state, '2026-12-26', 200).bonus === 0);
+  ok('time bonus next day again', L.completeDailyQuestTimer(tb1.state, '2026-12-27', 70).bonus === 20);
+
+  // Free vs Premium modes.
+  for (const m of ['placement', 'daily', 'review'])
+    ok('free mode open: ' + m, !L.isModeLocked(m, { premium: false, rating: 490, unlockedLevel: 1 }));
+  for (const m of ['quick', 'weak', 'hkfixer', 'phrasal', 'business', 'listening', 'speaking', 'dailychallenge'])
+    ok('premium mode locked free: ' + m, L.isModeLocked(m, { premium: false, rating: 490, unlockedLevel: 1 }));
+  const trialState = L.startTrial({ rating: 490, unlockedLevel: 1 }, Date.now()).state;
+  ok('trial unlocks all modes', ['quick', 'hkfixer', 'dailychallenge', 'speaking'].every(m => !L.isModeLocked(m, trialState)));
+  ok('expired trial re-locks premium modes', L.isModeLocked('hkfixer', { ...trialState, trialEndsAt: Date.now() - 1000 }, Date.now()));
+  ok('premium unlocks L4 checkpoint', !L.isModeLocked('checkpoint', { premium: true, rating: 850, unlockedLevel: 3 }));
+
+  // Daily Quest taste: >=2 HK/phrasal when fresh available.
+  let tasteOk = true, tasteMin = 99;
+  for (let seed = 1; seed <= 30; seed++) {
+    const sel = L.selectSession(bank, { rating: 490, skillRatings: {}, stats: { bySkill: {} },
+      mistakes: {}, seenIds: [], recentIds: [], premium: false },
+      { count: 10, mode: 'daily', seed, premium: false });
+    const taste = sel.questions.filter(q => q.skill === 'HK Mistake Fixer' || q.skill === 'Phrasal Verbs').length;
+    tasteMin = Math.min(tasteMin, taste); if (taste < 2) tasteOk = false;
+  }
+  ok('daily quest includes >=2 HK/phrasal (30 seeds, min ' + tasteMin + ')', tasteOk);
+
+  // UI copy: simple two numbers, timer, locked modes, migration notice.
+  const fsT = require('node:fs');
+  const htmlT = fsT.readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
+  ok('UI: two clear numbers copy', ['Your English:','Your game level','placement = your English estimate. Game starts at Level 1'].every(x => htmlT.includes(x)));
+  ok('UI: daily timer + bonus copy', ['sessionTimer','Finish fast = bonus: +30 / +20 / +10','Time up — finish for points, no time bonus','⏱️ Time bonus +'].every(x => htmlT.includes(x)));
+  ok('UI: locked mode cards', htmlT.includes('🔒 Premium') && htmlT.includes('openPremiumModes') && htmlT.includes('L.isModeLocked(mode,S)'));
+  ok('UI: free/premium simple copy', htmlT.includes('Free: Daily Quest, Levels 1–3.') && htmlT.includes('Premium: all modes, Levels 4–10.'));
+  ok('UI: placement unlocks nothing in code', htmlT.includes('Placement unlocks nothing') && !htmlT.includes('blendPlacement(S.rating'));
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
