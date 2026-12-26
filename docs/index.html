@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PawLevel English — Learn English, Level Up!</title>
-<meta name="description" content="PawLevel English — built for Hong Kong adults: fix the English mistakes HK people make every day, master phrasal verbs natives actually use, and find your true level A1 to C2. Free up to Level 3.">
+<meta name="description" content="Find your real English level in 15 questions. Fix HK mistakes. Master phrasal verbs. Free up to Level 3.">
 <meta name="theme-color" content="#2563eb">
 <link rel="canonical" href="https://ngct1112.github.io/pawlevel-english/">
 <link rel="manifest" href="manifest.webmanifest">
@@ -128,17 +128,17 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
   <main id="view-home" class="view active">
     <section class="hero">
       <div>
-        <span class="tag"><span class="hk-badge">HK</span> For Hong Kong adults &amp; workplace English · EN + 中文解說</span>
+        <span class="tag"><span class="hk-badge">HK</span> For Hong Kong adults · EN + 中文解說</span>
         <h1>Fix your HK English mistakes. <span class="hl">Master phrasal verbs.</span></h1>
-        <p class="sub"><b>Built for Hong Kong: fix the English mistakes HK people make every day — and master phrasal verbs natives actually use.</b> Paw finds your <b>true level</b>, saves every wrong answer in your Mistake Notebook, and brings it back until you truly master it. 10 levels, from 🌱 Sprout A1 to 👑 Grandmaster C2. <b>Free up to Level 3</b> — Premium unlocks Levels 4–10.</p>
+        <p class="sub"><b>First, know your real level.</b> Then fix your mistakes and climb.<br>Free: Levels 1–3. Premium: Levels 4–10.</p>
         <p class="mini"><span class="hk-badge">HK</span> <i>discuss about</i> ❌ → <i>discuss</i> ✅ · <i>open the light</i> ❌ → <i>turn on the light</i> ✅ · 🚀 <i>put off, follow up, come up with…</i></p>
         <div id="goalBox"></div>
         <div class="row" style="margin-top:10px">
-          <button class="btn" id="primaryCta" style="font-size:1.08rem;padding:16px 24px" onclick="primaryAction()">▶ Start free — 2-minute HK Mistake check</button>
+          <button class="btn" id="primaryCta" style="font-size:1.08rem;padding:16px 24px" onclick="primaryAction()">🎯 Find my level — 15 questions · 3 min</button>
         </div>
-        <p class="mini" style="margin-top:8px">Play as guest — no sign-up needed. Free up to Level 3. Or <a href="#" onclick="startPlacement();return false">🎯 find your true level first (15 questions)</a> · <a href="#" onclick="shareApp();return false">📤 share with a friend</a></p>
-        <p class="mini" style="margin-top:12px"><b>You can’t luck your way up.</b> Paw Points show effort. True Level Rating shows ability. Your level needs ability + proof — first attempts only, no hint credit, and a 20-question checkpoint at 75%.</p>
-        <p class="mini" style="margin-top:8px">Paw Points: correct <b>+10 / +15 / +25</b> by difficulty, combo &amp; fast bonuses, wrong <b>−3 / −5</b>. Points never decide your level — rating, evidence, skill balance and a checkpoint do.</p>
+        <p class="mini" style="margin-top:8px">No sign-up. Or <a href="#" onclick="startSession('hkfixer');return false">▶ start a free quest</a> · <a href="#" onclick="shareApp();return false">📤 share</a></p>
+        <div class="passage" style="margin-top:12px"><b>⭐ Points — simple:</b><br>✅ Correct: Easy <b>+10</b> · Medium <b>+15</b> · Hard <b>+25</b><br>❌ Wrong: <b>−3</b> (Hard −5) · 💡 Hint: <b>−4</b> · ⚡ Fast: <b>+3</b></div>
+        <details class="faq"><summary>How it works</summary><p class="mini"><b>Points = effort. Level score = ability.</b> Only first tries count. Hints and repeats do not raise your level. Guessing pulls your level down. Quests mix your level, stretch (+1 level) and review. To confirm a level: 40 answers + a 20-question checkpoint (75%).</p></details>
       </div>
       <div class="mascot-wrap">
         <!-- Original Paw mascot: white dog, blue collar, blue cape -->
@@ -155,7 +155,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
           <rect x="82" y="140" width="76" height="16" rx="8" fill="#2563eb"/><circle cx="120" cy="162" r="11" fill="#f59e0b" stroke="#fff" stroke-width="3"/><text x="120" y="167" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">P</text>
           <ellipse cx="88" cy="212" rx="20" ry="10" fill="#fff" stroke="#e2e8f0" stroke-width="3"/><ellipse cx="152" cy="212" rx="20" ry="10" fill="#fff" stroke="#e2e8f0" stroke-width="3"/>
         </svg>
-        <div class="speech" id="mascotSpeech">Woof! I’m Paw 🐶 Answer, learn from mistakes, and climb the 10 islands with me!</div>
+        <div class="speech" id="mascotSpeech">Woof! I’m Paw 🐶 Find your level. Fix mistakes. Climb!</div>
       </div>
     </section>
 
@@ -179,29 +179,29 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
 
     <section class="card" id="planCard" style="margin-top:16px"></section>
     <h2 style="margin-top:22px">🎮 Choose your quest</h2>
-    <p class="mini">✨ <b>Fresh questions first</b> — normal quests never repeat a question you have seen until you have seen them all. Repeats live in 📓 Mistake Review, where they belong.</p>
+    <p class="mini">✨ <b>Fresh questions first</b> — repeats only in Mistake Review.</p>
     <div class="grid" id="modeGrid"></div><details class="morequests"><summary>More quests ▾ (Quick 5 · Weak-Spot · Listening · Business · Checkpoint…)</summary><div class="grid" id="modeGridMore"></div></details>
 
     <section class="map">
       <h2 style="text-align:center">🗺️ The 10 Islands of English</h2>
-      <p class="mini" style="text-align:center">Your island follows your true level: below = ✅ reached, 📍 = you are here (◐ provisional until evidence + checkpoint confirm it ✅). Rating opens the next island provisionally — no claim button. Free up to Level 3 🏔️ · 🔒 Premium unlocks Levels 4–10.</p>
+      <p class="mini" style="text-align:center">✅ Done · 📍 You are here · 🔒 Next. Free: Levels 1–3. Premium: 4–10.</p>
       <div class="path" id="levelMap"></div>
     </section>
 
     <div class="grid">
-      <section class="card"><h3>🔧 HK Mistake Fixer — our superpower</h3><p class="sub">The mistakes Hong Kong people make every day, fixed kindly and for good: <i>discuss about</i> ❌ → <i>discuss</i> ✅, <i>marry with</i> ❌ → <i>marry</i> ✅, <i>eat medicine</i> ❌ → <i>take medicine</i> ✅, <i>I very like</i> ❌ → <i>I like it very much</i> ✅. Every trap explains the Cantonese reason behind it, in 中文.</p><button class="btn small" onclick="startSession('hkfixer')">🔧 Fix my HK mistakes</button></section>
-      <section class="card"><h3>🚀 Phrasal Verb Power</h3><p class="sub">Natives don’t say “postpone, investigate, tolerate” all day — they <i>put off</i>, <i>look into</i> and <i>put up with</i>. Master the phrasal verbs used in real offices and daily life: <i>follow up, come up with, run out of, sort out…</i></p><button class="btn small blue" onclick="startSession('phrasal')">🚀 Power up phrasal verbs</button></section>
-      <section class="card"><h3>🎯 You can’t luck your way up</h3><p class="sub"><b>Paw Points show effort. Rating shows ability.</b> Only first attempts count toward your True Level Rating; hints and repeats earn no rating credit, easy-question farming stalls, and guessing mathematically pulls your rating down to your real level. Your island opens provisionally when your rating crosses into it; confirming it needs 40 rated questions across 4 skills + balanced skills + a 20-question checkpoint at 75%. Quests get harder as you climb: ~60% at your level, ~25% stretch (+1 level), ~15% review below.</p></section>
-      <section class="card"><h3>🧠 Paw remembers every mistake</h3><p class="sub">Most apps give XP and forget. Paw <b>remembers every mistake</b>, groups it by concept in your Mistake Notebook, and re-tests you on day 1, 3 and 7 until you beat it twice — in Mistake Review only. Normal quests stay fresh: no repeats until you have seen every question. Plus a true level that needs rating, evidence, balance and a checkpoint — no fake XP.</p></section>
+      <section class="card"><h3>🔧 HK Mistake Fixer</h3><p class="sub"><i>discuss about</i> ❌ → <i>discuss</i> ✅<br><i>eat medicine</i> ❌ → <i>take medicine</i> ✅<br>With 中文 reasons.</p><button class="btn small" onclick="startSession('hkfixer')">🔧 Start</button></section>
+      <section class="card"><h3>🚀 Phrasal Verb Power</h3><p class="sub">Words natives really use:<br><i>put off · follow up · come up with</i></p><button class="btn small blue" onclick="startSession('phrasal')">🚀 Start</button></section>
+      <section class="card"><h3>🎯 Real level. No luck.</h3><p class="sub">Hard questions when you do well.<br>Easier when you struggle.<br>Guessing cannot raise your level.</p></section>
+      <section class="card"><h3>🧠 Paw remembers every mistake</h3><p class="sub">Wrong answers come back<br>on day 1, 3 and 7.<br>Beat each one twice.</p></section>
     </div>
 
-    <section class="card" style="margin-top:16px"><h2>❓ Frequently asked questions</h2>
-      <details class="faq"><summary>How does the true level rating work?</summary><p class="sub">Only <b>first attempts</b> count. Hints, repeats and too-fast answers earn no rating credit, farming easy questions stalls, and guessing mathematically pulls your rating down to your real level. Confirming a level needs 40 rated questions across 4 skills, balanced skills, and a 20-question checkpoint at 75%. Paw Points show effort; rating shows ability.</p></details>
-      <details class="faq"><summary>What is free, what is Premium, and what does it cost?</summary><p class="sub"><b>Free forever:</b> Levels 1–3, Daily Quest, HK Mistake Fixer + Phrasal Verb Power (Levels 1–3), Mistake Notebook, placement test, daily challenge. <b>Premium unlocks Levels 4–10</b> and the full libraries. Planned price: <b>HK$58/month</b> or <b>HK$398/year — about HK$33/month, save 43%</b>. This is a validation preview: no checkout, no payment taken. A free 7-day trial preview runs on this device, no card.</p></details>
-      <details class="faq"><summary>Can I cancel? What happens to my progress?</summary><p class="sub">There is no paid subscription yet, so there is nothing to cancel. When payments launch, cancelling will keep Levels 1–3 free and your points/rating banked — progress is never deleted for downgrading. Trial expiry already works this way.</p></details>
-      <details class="faq"><summary>Is my data private? (Privacy)</summary><p class="sub">As a guest, your progress and mistakes are stored <b>only in this browser on this device</b> (localStorage). If you choose <b>Continue with Google</b>, PawLevel stores your <b>Google email, name, profile picture and learning progress</b> on our Cloudflare database so your level, streak and Mistake Notebook sync across devices. We never see your Google password. No tracking cookies, no ads. Speech uses your browser’s built-in voices; shadowing recognition, where available, runs through your browser. You can export your data, sign out, or <b>delete your account and cloud progress</b> anytime from the account card on Home. Waitlist/feedback entries are only sent if you submit them.</p></details>
-      <details class="faq"><summary>Terms of use (plain English)</summary><p class="sub">PawLevel English is a learning aid, not an official CEFR exam and not a guarantee of exam or job outcomes. Level estimates cover vocabulary, grammar, listening and reading; speaking practice is beta with no rating credit. Content is original; please do not scrape or resell the question bank. Free features may evolve, but banked progress will not be deleted for downgrading.</p></details>
-      <details class="faq"><summary>Why do listening questions get faster?</summary><p class="sub">Speed scales with level: 0.85× at Levels 1–2 up to 1.25× at Levels 9–10, and passages get longer with closer traps. The 🐢 Slow button always plays 0.25× slower than your level speed. Replay rule: first listen + 1 free replay (normal or slow); every extra replay before answering costs 5 Paw Points and correct-answer score is discounted (1 extra replay = 50% of points and rating gain, 2 = 25%, 3+ = 10%, minimum +1 pt; wrong-answer rating loss still counts in full). After answering, listening again is free review.</p></details>
+    <section class="card" style="margin-top:16px"><h2>❓ Questions</h2>
+      <details class="faq"><summary>How is my level decided?</summary><p class="sub">15 questions first. Hard when you do well, easier when you struggle. Then play more to confirm. Points = effort. Level score = ability.</p></details>
+      <details class="faq"><summary>Free or Premium?</summary><p class="sub"><b>Free:</b> Levels 1–3. <b>Premium:</b> Levels 4–10. Planned <b>HK$58/month</b> or <b>HK$398/year ≈ HK$33/mo — save 43%</b>. No payment yet. Free 7-day trial, no card.</p></details>
+      <details class="faq"><summary>Can I cancel?</summary><p class="sub">No paid plan yet. Later: cancel anytime. Levels 1–3 and your progress stay.</p></details>
+      <details class="faq"><summary>Privacy</summary><p class="sub">Guest: progress stays on this device. Google sign-in: we store your Google email, name, profile picture and learning progress to sync. No ads. Delete your account anytime.</p></details>
+      <details class="faq"><summary>Terms of use</summary><p class="sub">A learning aid, not an official exam. Speaking is beta. Please do not copy the question bank.</p></details>
+      <details class="faq"><summary>Listening: speed and replays?</summary><p class="sub">Faster at higher levels: 0.85× → 1.25×. First listen + 1 free replay. Extra replay: −5 pts, score 50% / 25% / 10%. After answering: free.</p></details>
     </section>
   </main>
 
@@ -221,7 +221,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
   <main id="view-notebook" class="view">
     <section class="card" style="margin-top:16px">
       <h2>📓 Mistake Notebook</h2>
-      <p class="sub">Every wrong answer lives here until you beat it twice in review. This is the heart of PawLevel English.</p>
+      <p class="sub">Beat each mistake twice to clear it.</p>
       <div class="row">
         <button class="btn pink" onclick="startSession('review')">🔁 Review due mistakes</button>
         <button class="btn ghost" id="simBtn" style="display:none" onclick="simulateTomorrow()">⏩ Simulate tomorrow (demo)</button>
@@ -260,7 +260,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
     <section class="card" style="margin-top:16px">
       <h2>🏟️ Weekly League</h2>
       <p class="sub" id="leagueSummary"></p>
-      <p class="mini">Honest note: this is a <b>preview design</b>. There are no real competitors yet — tiers and percentile bands are estimates from your score, never fake users. Real leagues arrive with accounts.</p>
+      <p class="mini">Preview only. No fake users.</p>
       <table><thead><tr><th>Tier</th><th>Weekly points</th><th>Reward idea</th></tr></thead><tbody id="leagueTable"></tbody></table>
     </section>
   </main>
@@ -272,9 +272,9 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
       <div>
         <span class="tag">💎 Validation preview — no payment taken</span>
         <h1>PawLevel Premium</h1>
-        <p class="sub"><b>Free up to Level 3.</b> Premium unlocks <b>Levels 4–10</b> — and every point you banked for free counts instantly. No progress is ever deleted.</p>
+        <p class="sub"><b>Free: Levels 1–3.</b><br><b>Premium: Levels 4–10.</b> Your progress stays.</p>
         <div class="row"><span class="tag">Monthly <b>HK$58/mo</b> — less than one coffee a week</span><span class="tag" style="background:#dcfce7">⭐ Annual <b>HK$398/yr ≈ HK$33/mo — save 43%</b></span></div>
-        <p class="mini">Price FAQ: annual = HK$398 ÷ 12 ≈ HK$33/month vs HK$58 monthly (HK$696/yr) — you save HK$298 a year. No payment is taken in this preview; joining the waitlist locks launch pricing interest only.</p>
+        <p class="mini">Annual saves HK$298 a year. No payment yet.</p>
         <div id="premiumTeaser"></div>
         <table class="compare"><thead><tr><th></th><th>🌱 Free</th><th>💎 Premium</th></tr></thead><tbody>
           <tr><td><b>Levels</b></td><td>Levels 1–3 (A1–A2)</td><td>Levels 4–10 unlocked (A2+ → C2)</td></tr>
@@ -286,7 +286,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
           <tr><td><b>AI speaking &amp; writing</b></td><td>—</td><td>🗺️ Roadmap</td></tr>
           <tr><td><b>Real leagues</b></td><td>Preview tiers</td><td>🗺️ With accounts</td></tr>
         </tbody></table>
-        <p class="mini">This is a validation preview: there is no checkout and no payment is taken. Start a <b>free 7-day Premium trial preview</b> on this device (once only, no card, no payment). When it ends, Levels 4–10 lock again — your points and rating stay banked.</p>
+        <p class="mini">Free 7-day trial. No card. Then Levels 4–10 lock again. Progress stays.</p>
         <div class="row"><button class="btn pink" id="premiumPreviewBtn" onclick="togglePremiumPreview()">🎁 Start free 7-day Premium trial (no card)</button></div>
         <p class="mini" id="premiumPreviewState"></p>
       </div>
@@ -296,11 +296,11 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
         <label>Your current level</label>
         <select id="waitLevel"><option>Beginner A1–A2</option><option>Intermediate B1–B2</option><option>Advanced C1–C2</option><option>Not sure</option></select>
         <button class="btn pink" style="width:100%;margin-top:14px" onclick="joinWaitlist()">Join waitlist</button>
-        <p class="mini">⚠️ Honest note: there is no server yet, so this list is stored only on this device and Paw cannot email you from it. Use 📤 Share / copy below to send your interest to the maker, or export it. No payment is taken.</p>
+        <p class="mini">Saved on this device only for now. No payment.</p>
         <div class="row"><button class="btn ghost small" onclick="exportWaitlist()">⬇ Export waitlist</button><button class="btn ghost small" onclick="shareApp()">📤 Share PawLevel</button><button class="btn ghost small" onclick="deleteWaitlist()">🗑 Delete my waitlist data</button></div>
       </div>
     </section>
-    <section class="card" style="margin-top:16px"><h3>🤔 What is stopping you?</h3><p class="sub">One tap helps us build the right thing. Stored on this device (and sent only if a feedback server is connected).</p><div class="row" id="exitSurvey"></div><p class="mini" id="surveyState"></p></section>
+    <section class="card" style="margin-top:16px"><h3>🤔 What is stopping you?</h3><p class="sub">One tap helps us.</p><div class="row" id="exitSurvey"></div><p class="mini" id="surveyState"></p></section>
     <section class="card" style="margin-top:16px"><h3>💬 Tell Paw what to build next</h3>
       <label>Your feedback</label><textarea id="feedbackText" rows="3" placeholder="e.g. More workplace listening, please…"></textarea>
       <label>Rating (1–5, optional)</label><select id="feedbackRating"><option value="0">No rating</option><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select>
@@ -374,21 +374,21 @@ function showView(v){ document.querySelectorAll('.view').forEach(x=>x.classList.
   safeRender('renderAll',renderAll); }
 
 const MODES=[
- ['daily','🌅','Daily Quest','10 fresh mixed questions · no repeats','var(--green)'],
- ['hkfixer','<span class="hk-badge big-hk">HK</span>','HK Mistake Fixer','Fix discuss about, open the light & more','var(--red)'],
- ['phrasal','🚀','Phrasal Verb Power','put off · follow up · come up with','var(--purple)'],
- ['quick','⚡','Quick 5','Five fast questions, big energy','var(--amber)'],
- ['weak','🎯','Weak-Spot Training','Attack your lowest skills','var(--pink)'],
- ['review','📓','Mistake Review','Repeats on purpose · beat your notebook mistakes','var(--purple)'],
- ['checkpoint','🏰','Level Checkpoint','20 fresh questions · no hints · 75% to pass','var(--blue)'],
- ['listening','🎧','Listening Sprint','Hear it, understand it','var(--cyan,#06b6d4)'],
- ['business','💼','Business English','Emails, meetings, interviews','#0f766e'],
- ['placement','🧭','Placement Test','15 adaptive questions · find your level','#b45309'],
- ['dailychallenge','📅','Daily Challenge','Same 5 questions for everyone today · +50 bonus','#db2777'],
- ['speaking','🗣️','Speaking Shadowing (beta)','Listen, repeat, get a match score · no rating credit','#0891b2']
+ ['daily','🌅','Daily Quest','10 questions · 3 min · +10 to +25 each','var(--green)'],
+ ['hkfixer','<span class="hk-badge big-hk">HK</span>','HK Mistake Fixer','10 questions · 3 min · fix HK traps','var(--red)'],
+ ['phrasal','🚀','Phrasal Verb Power','10 questions · 3 min · real native phrases','var(--purple)'],
+ ['quick','⚡','Quick 5','5 questions · 2 min · fast practice','var(--amber)'],
+ ['weak','🎯','Weak-Spot Training','10 questions · 3 min · your weakest skills','var(--pink)'],
+ ['review','📓','Mistake Review','Your mistakes · repeats on purpose','var(--purple)'],
+ ['checkpoint','🏰','Level Checkpoint','20 questions · 6 min · pass at 75%','var(--blue)'],
+ ['listening','🎧','Listening Sprint','8 questions · 3 min · speed rises by level','var(--cyan,#06b6d4)'],
+ ['business','💼','Business English','10 questions · 3 min · emails and meetings','#0f766e'],
+ ['placement','🧭','Find My Level','15 questions · 3 min · know your level','#b45309'],
+ ['dailychallenge','📅','Daily Challenge','5 questions · 2 min · +50 bonus','#db2777'],
+ ['speaking','🗣️','Speaking Shadowing (beta)','1 sentence · 1 min · practice only','#0891b2']
 ];
 function renderModes(){ const cpTarget=L.checkpointTargetLevel(S); const card=m=>{ const isCp=m[0]==='checkpoint';
-  const sub=isCp?('20 fresh questions · Level '+cpTarget+' sample · no hints · 75% to pass'+(!S.premium&&cpTarget>L.FREE_LEVEL_CAP?' · free proof, playing L'+cpTarget+' is Premium':'')):m[3];
+  const sub=isCp?('20 questions · 6 min · Level '+cpTarget+' · pass at 75%'):m[3];
   return `<section class="card mode" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" onclick="${m[0]==='placement'?'startPlacement()':m[0]==='speaking'?'startSpeaking()':`startSession('${m[0]}')`}"><div class="big">${m[1]}</div><h3>${m[2]}</h3><p class="sub">${sub}</p><span class="tag" style="background:${m[4]};color:#fff">Play →</span></section>`; }; const featured=['daily','hkfixer','phrasal','review','dailychallenge']; $('modeGrid').innerHTML=MODES.filter(m=>featured.includes(m[0])).map(card).join(''); $('modeGridMore').innerHTML=MODES.filter(m=>!featured.includes(m[0])).map(card).join(''); }
 
 function renderAll(){ safeRender('renderAllInner',renderAllInner); }
@@ -396,12 +396,12 @@ function renderAllInner(){
   document.body.classList.toggle('dark', !!S.dark);
   const sim=$('simBtn'); if(sim) sim.style.display=new URLSearchParams(location.search).has('demo')?'':'none';
   const gb=$('goalBox'); if(gb) gb.innerHTML = S.goal
-    ? '<p class="mini">🎯 Your goal: <b>'+esc(S.goal)+'</b> · 🧊 '+((S.freezes||0))+' streak freeze(s) · '+L.unseenRemaining(BANK,S,S.premium)+' fresh questions left on your plan · ✨ fresh first, repeats only in Mistake Review</p>'
+    ? '<p class="mini">🎯 Goal: <b>'+esc(S.goal)+'</b> · ✨ '+L.unseenRemaining(BANK,S,S.premium)+' fresh questions left</p>'
     : '<p class="mini"><b>What is your goal?</b></p><div class="row">'+['Workplace','Daily life','Exam','Travel'].map(g=>'<button class="goalchip" onclick="setGoal(\''+g+'\')">'+g+'</button>').join('')+'</div>';
   const db=$('dataBanner'); if(db){ const stale=S.totalAnswered>=20&&(!S.lastExportAt||Date.now()-S.lastExportAt>7*86400000);
     db.innerHTML=(stale&&!authUser)?'<div class="summit-msg">💾 <b>Your progress lives only in this browser.</b> Clearing browser data would erase your level, streak and Mistake Notebook. <button class="btn small blue" onclick="exportProgress()">⬇ Back up my progress</button> <button class="btn small ghost" onclick="downloadReminder()">📅 Daily reminder</button></div>':''; }
   const pc=$('primaryCta'); if(pc){ const due=Object.values(S.mistakes||{}).filter(m=>!m.retired&&m.due<=nowMs()).length;
-    pc.textContent=due>0?'📓 Review '+due+' due mistake'+(due>1?'s':'')+' — 5 minutes':!S.totalAnswered?'▶ Start free — 2-minute HK Mistake check':'▶ Continue — today\'s quest ('+S.todayCount+'/'+S.dailyGoal+')'; }
+    pc.textContent=due>0?'📓 Review '+due+' mistake'+(due>1?'s':'')+' · 5 min':!S.totalAnswered?'🎯 Find my level — 15 questions · 3 min':'▶ Continue today ('+S.todayCount+'/'+S.dailyGoal+')'; }
   $('soundBtn').textContent = S.sound ? '🔊' : '🔇';
   const sync=L.autoSyncUnlocked(S); if(sync.changed){ S.unlockedLevel=sync.unlockedLevel; save(); }
   const tl = L.trueLevel(S);
@@ -410,10 +410,10 @@ function renderAllInner(){
   $('pillScore').textContent='⭐ '+S.score.toLocaleString(); $('pillStreak').textContent='🔥 '+S.streak;
   const atFreeSummit = !S.premium && tl.displayLevel >= L.FREE_LEVEL_CAP;
   const estimateAboveFree = !S.premium && tl.level > L.FREE_LEVEL_CAP;
-  $('pillLevel').textContent=tl.info.icon+' True L'+tl.level+' · '+tl.cefr+(tl.status==='Confirmed'?' ✅':' ◐')+(estimateAboveFree?' 🏔️':'')+(S.premium?' 💎':'');
-  $('levelTitle').textContent='True Level '+tl.level+' · '+tl.info.icon+' '+tl.info.name+' — '+tl.status+(tl.atRisk?' · ⚠️ recalibrating':'');
-  $('trueLevelLine').innerHTML='🎯 Rating <b>'+tl.rating+'</b> · CEFR approx <b>'+tl.cefr+'</b> · Confidence <b>'+tl.confidence+'</b> · '+tl.evidence.rated+' rated first attempts across '+tl.evidence.skillsRated+' skills'+(tl.atRisk?'<br>⚠️ Your recent evidence is below your unlocked island — level is <b>recalibrating</b>, not instantly demoted. Review mistakes, then take a checkpoint to confirm.':'')+(estimateAboveFree?'<br>🏔️ Honest estimate above the free summit: playable islands are Levels 1–3 free; <b>Premium unlocks Levels 4–10</b> at your true level.':'');
-  $('levelCanDo').innerHTML='You can: '+esc(tl.info.canDo)+'<br><span class="mini">In plain words: Paw has seen <b>'+tl.evidence.rated+' first-try answers</b>, so this level is <b>'+tl.status.toLowerCase()+'</b> with '+tl.confidence.toLowerCase()+' confidence — it gets more accurate the more you play. Points show effort. Rating shows ability. Estimate based on vocabulary, grammar, listening &amp; reading — speaking/writing not yet assessed, and this is not an official CEFR exam.</span>';
+  $('pillLevel').textContent=tl.info.icon+' Level '+tl.level+' · '+tl.cefr+(tl.status==='Confirmed'?' ✅':'')+(S.premium?' 💎':'');
+  $('levelTitle').textContent='Level '+tl.level+' · '+tl.info.icon+' '+tl.info.name+' · '+tl.cefr;
+  $('trueLevelLine').innerHTML='Level score <b>'+tl.rating+'</b> · '+tl.evidence.rated+' answers counted'+(estimateAboveFree?'<br>🏔️ Your level is above free. <b>Premium: train at Level '+tl.level+'.</b>':'')+(tl.atRisk?'<br>⚠️ Recent answers are lower. Review mistakes.':'');
+  $('levelCanDo').innerHTML='You can: '+esc(tl.info.canDo);
   $('kpiScore').textContent=S.score.toLocaleString();
   const tier=L.weeklyTier(S.weeklyScore);
   $('kpiWeekly').textContent='this week '+S.weeklyScore+' · '+tier.icon+' '+tier.tier;
@@ -422,25 +422,21 @@ function renderAllInner(){
   if(nxt){
     const band=L.ratingBand(nxt.level), prevBand=L.ratingBand(tl.level);
     pct=Math.max(0,Math.min(100,(tl.rating-prevBand.lo)/(band.lo-prevBand.lo)*100));
-    nextText='🧗 How to climb to Level '+nxt.level+' '+nxt.icon+' '+nxt.name+': '
-      +(climb.pointsToNext>0?'+'+climb.pointsToNext+' rating points (you '+tl.rating+' / '+band.lo+')':'rating reached ✅')
-      +' · '+(climb.ratedRemaining>0?climb.ratedRemaining+' more rated questions ('+climb.rated+'/40)':'evidence 40/40 ✅')
-      +' · '+(climb.skillsRemaining>0?climb.skillsRemaining+' more skill'+(climb.skillsRemaining>1?'s':'')+' ('+climb.skillsRated+'/4)':'4 skills ✅')
-      +' · checkpoint Level '+climb.checkpointTarget+': '+(climb.checkpointPassed?'passed ✅':'not yet (20 questions, 75%)')
-      +(climb.balanced?'':' · balance '+(climb.blocking?esc(climb.blocking.skill):'weakest skill'))
-      +'. Harder questions unlock as your rating rises — each quest is ~60% at your level, ~25% stretch (+1 level), ~15% review below.'
-      +(climb.stretchCappedByFreePlan?' At the free summit your stretch questions are the hardest Level 3 ones; Level 4 stretch + playing Level 4 is Premium — but you may take the free Level 4 checkpoint sample to prove readiness.':'')
-      +' Your island opens provisionally the moment your rating crosses — no claim button.';
+    nextText='🧗 How to climb to Level '+nxt.level+': '
+      +(climb.pointsToNext>0?'+'+climb.pointsToNext+' level points':'level points done ✅')
+      +' · '+(climb.ratedRemaining>0?climb.ratedRemaining+' more rated questions ('+climb.rated+'/40)':'40 answers done ✅')
+      +' · checkpoint '+(climb.checkpointPassed?'passed ✅':'75% to pass')
+      +(climb.stretchCappedByFreePlan?'. Free stops at Level 3. Premium trains at your level.':'.');
   }
   $('levelProgress').style.width=pct+'%'; $('levelNext').textContent=nextText;
   $('ringFg').style.strokeDashoffset = 314-(314*pct/100); $('ringFg').style.stroke=tl.info.color;
   $('ringText').textContent='L'+tl.level; $('ringSub').textContent=tl.cefr;
   $('gateRow').innerHTML = !nxt ? '<span class="tag">👑 Max level</span>' : [
-    `<span class="tag">${climb.pointsToNext>0?'⬜ +'+climb.pointsToNext+' rating pts to L'+nxt.level:'✅ Rating for L'+nxt.level}</span>`,
-    `<span class="tag">${climb.ratedRemaining>0?'⬜ '+climb.ratedRemaining+' more rated Qs':'✅ Evidence'} (${climb.rated}/40 · ${climb.skillsRated}/4 skills)</span>`,
-    `<span class="tag">${climb.balanced?'✅ Skill balance':'⬜ Balance '+(climb.blocking?esc(climb.blocking.skill)+' L'+climb.blocking.level:'')}</span>`,
-    `<span class="tag">${climb.checkpointPassed?'✅':'⬜'} Level ${climb.checkpointTarget} checkpoint 75%</span>`,
-    `<button class="btn small blue" onclick="startSession('checkpoint')">🏰 Take Level ${climb.checkpointTarget} checkpoint${climb.checkpointFreeSample?' (free sample)':''}</button>`,
+    `<span class="tag">${climb.pointsToNext>0?'⬜ +'+climb.pointsToNext+' level pts':'✅ Level points done'}</span>`,
+    `<span class="tag">${climb.ratedRemaining>0?'⬜ '+climb.ratedRemaining+' more answers':'✅ Evidence'} (${climb.rated}/40 · ${climb.skillsRated}/4 skills)</span>`,
+    `<span class="tag">${climb.balanced?'✅ Skills balanced':'⬜ Balance '+(climb.blocking?esc(climb.blocking.skill)+' L'+climb.blocking.level:'')}</span>`,
+    `<span class="tag">${climb.checkpointPassed?'✅':'⬜'} Checkpoint 75%</span>`,
+    `<button class="btn small blue" onclick="startSession('checkpoint')">🏰 Take checkpoint</button>`,
     (!S.premium&&tl.displayLevel>=L.FREE_LEVEL_CAP)?`<button class="btn small pink" onclick="openPremiumSummit()">💎 Premium unlocks Levels 4–10</button>`:''
   ].join('');
   $('levelMap').innerHTML = L.islandStates(S).map(isl=>{
@@ -465,13 +461,13 @@ let premiumSummit=false;
 function openPremiumSummit(){ premiumSummit=true; showView('premium'); }
 function renderPremium(){
   const msg=$('premiumSummitMsg'); if(!msg) return;
-  msg.innerHTML=premiumSummit?'<div class="summit-msg">🏔️ <b>You\'ve reached the free summit! Premium unlocks Levels 4–10</b><br><span class="sub">Woof, amazing climbing! 🐶 Your rating estimate (Level '+L.trueLevel(S).level+', rating '+L.trueLevel(S).rating+') and '+S.score.toLocaleString()+' banked Paw Points count instantly when Premium opens. Keep playing Levels 1–3 free meanwhile — Paw keeps remembering your mistakes.</span></div>':'';
+  msg.innerHTML=premiumSummit?'<div class="summit-msg">🏔️ <b>Above free level!</b><br><span class="sub">Your level: Level '+L.trueLevel(S).level+'. Premium unlocks Levels 4–10. Train at your level.</span></div>':'';
   const btn=$('premiumPreviewBtn'), st=$('premiumPreviewState');
   const ts=L.trialStatus(S,Date.now());
   if(btn) btn.textContent=ts.active?'🎁 Premium trial active — '+ts.daysLeft+' day(s) left':(S.trialUsed?'💎 Trial used — join the waitlist for launch':'🎁 Start free 7-day Premium trial (no card)');
-  const teaser=$('premiumTeaser'); if(teaser&&!teaser.innerHTML){ const t=L.premiumTeaser(BANK); if(t) teaser.innerHTML='<p class="mini"><b>👀 Peek at Premium (Level '+t.level+' '+esc(t.skill)+'):</b></p><div class="passage"><b>'+esc(t.prompt)+'</b><div class="teaser-blur">'+t.options.map(o=>'<div>• '+esc(o)+'</div>').join('')+'</div><span class="mini">Options blurred — unlock Levels 4–10 with the free trial to play it. Honest teaser, no fake content.</span></div>'; }
+  const teaser=$('premiumTeaser'); if(teaser&&!teaser.innerHTML){ const t=L.premiumTeaser(BANK); if(t) teaser.innerHTML='<p class="mini"><b>👀 Peek at Premium (Level '+t.level+' '+esc(t.skill)+'):</b></p><div class="passage"><b>'+esc(t.prompt)+'</b><div class="teaser-blur">'+t.options.map(o=>'<div>• '+esc(o)+'</div>').join('')+'</div><span class="mini">Try the free trial to play it.</span></div>'; }
   const sv=$('exitSurvey'); if(sv&&!sv.innerHTML){ sv.innerHTML=L.EXIT_SURVEY_OPTIONS.map(o=>'<button class="goalchip" onclick="submitSurvey(\''+esc(o)+'\')">'+esc(o)+'</button>').join(''); }
-  if(st) st.textContent=ts.active?'💎 Premium trial active on this device ('+ts.daysLeft+' day(s) left, no payment taken). Levels 4–10 unlocked.':'🌱 Free plan active: Levels 1–3. One free 7-day trial per device; no card, no account.';
+  if(st) st.textContent=ts.active?'💎 Trial: '+ts.daysLeft+' day(s) left. Levels 4–10 open.':'🌱 Free: Levels 1–3. One 7-day trial. No card.';
 }
 function togglePremiumPreview(){
   const st=L.trialStatus(S,Date.now());
@@ -495,7 +491,7 @@ function setGoal(g){ S.goal=g; track('goal_'+g); save(); renderAll(); toast('�
 function primaryAction(){
   const due=Object.values(S.mistakes||{}).filter(m=>!m.retired&&m.due<=nowMs()).length;
   if(due>0) return startSession('review');
-  if(!S.totalAnswered) return startSession('hkfixer');
+  if(!S.totalAnswered) return startPlacement();
   return startSession(S.goal==='Workplace'?'business':S.goal==='Daily life'?'phrasal':'daily');
 }
 function downloadReminder(){
@@ -520,13 +516,13 @@ function renderProgress(){
     $('scoreChart').innerHTML=`<svg viewBox="0 0 300 125" style="width:100%"><polyline points="${pts}" fill="none" stroke="#8b5cf6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>${hist.map((h,i)=>`<circle cx="${(i/(hist.length-1))*280+10}" cy="${110-(h.score/max)*95}" r="5" fill="#f59e0b"/>`).join('')}</svg>`; }
   $('historyNote').textContent='Lifetime '+S.score.toLocaleString()+' pts · '+S.totalAnswered+' answered · '+(S.totalAnswered?Math.round(S.totalCorrect/S.totalAnswered*100):0)+'% accuracy · '+S.masteredConcepts+' concepts mastered';
   const tl=L.trueLevel(S), gate=L.canLevelUp(S);
-  $('trueLevelCard').innerHTML='<p class="sub">'+tl.info.icon+' <b>True Level '+tl.level+' · '+tl.info.name+'</b> · CEFR approx <b>'+tl.cefr+'</b> · <b>'+tl.status+'</b>'+(tl.atRisk?' · ⚠️ recalibrating':'')+'</p>'
-    +'<p class="sub">🎯 Rating <b>'+tl.rating+'</b> (400–2400) · Confidence <b>'+tl.confidence+'</b> · '+tl.evidence.rated+' rated first attempts · '+tl.evidence.skillsRated+' skills with evidence</p>'
-    +(gate.gates?'<p class="mini">Next gate checklist: '+(gate.gates.ratingOk?'✅':'⬜')+' rating '+gate.gates.rating+'/'+gate.gates.ratingNeeded+' · '+(gate.gates.evidenceOk?'✅':'⬜')+' evidence '+gate.gates.rated+'/40 across '+gate.gates.skillsRated+'/4 skills · '+(gate.gates.balanceOk?'✅':'⬜')+' skill balance'+(gate.gates.blocking?' (weakest blocking: '+esc(gate.gates.blocking.skill)+' L'+gate.gates.blocking.level+')':'')+' · '+(gate.gates.checkpointOk?'✅':'⬜')+' Level '+gate.gates.checkpointTarget+' checkpoint 75%</p>':'')
-    +'<p class="mini">⭐ Paw Points '+S.score.toLocaleString()+' show effort only — they never decide your level. Only first attempts count toward rating; hints, repeats and too-fast answers earn no rating credit. Honest limit: this estimates vocabulary, grammar, listening &amp; reading. Speaking/writing are not yet assessed, and PawLevel is not an official CEFR exam — the estimate sharpens with more evidence. Retake placement anytime to recalibrate.</p>';
+  $('trueLevelCard').innerHTML='<p class="sub">'+tl.info.icon+' <b>Level '+tl.level+' · '+tl.info.name+'</b> · '+tl.cefr+'</p>'
+    +'<p class="sub">Level score <b>'+tl.rating+'</b> · '+tl.evidence.rated+' answers counted</p>'
+    +(gate.gates?'<p class="mini">Next level needs: '+(gate.gates.ratingOk?'✅':'⬜')+' level points · '+(gate.gates.evidenceOk?'✅':'⬜')+' 40 answers / 4 skills · '+(gate.gates.balanceOk?'✅':'⬜')+' balanced skills · '+(gate.gates.checkpointOk?'✅':'⬜')+' checkpoint 75%</p>':'')
+    +'<details class="faq"><summary>How it works</summary><p class="mini">Points = effort. Level score = ability. Only first tries count. Not an official exam. Speaking is beta.</p></details>';
   $('skillBars').innerHTML=L.SKILLS.map(sk=>{ const st=S.stats.bySkill[sk]||{seen:0,correct:0}; const acc=st.seen?Math.round(st.correct/st.seen*100):0;
     const rating=S.skillRatings[sk]; const rated=(S.ratedBySkill||{})[sk]||0;
-    return `<div class="bar-row"><span>${esc(sk)}</span><div class="progress"><i style="width:${acc}%"></i></div><span>${st.seen?acc+'%':'—'}</span></div><div class="mini" style="margin:-4px 0 6px 140px">${rating!==undefined?'rating '+rating+' · L'+L.levelForRating(rating):'no rating yet'} · ${rated} rated · ${st.seen} answered</div>`; }).join('');
+    return `<div class="bar-row"><span>${esc(sk)}</span><div class="progress"><i style="width:${acc}%"></i></div><span>${st.seen?acc+'%':'—'}</span></div><div class="mini" style="margin:-4px 0 6px 140px">${rating!==undefined?'level score '+rating+' · L'+L.levelForRating(rating):'no score yet'} · ${rated} rated · ${st.seen} answered</div>`; }).join('');
   $('streakBox').innerHTML=`<div class="kpi">🔥 ${S.streak} day${S.streak===1?'':'s'}</div><p class="sub">Today: <b>${S.todayCount}/${S.dailyGoal}</b> questions ${S.todayCount>=S.dailyGoal?'✅ goal smashed!':''}</p>
     <div class="progress"><i style="width:${Math.min(100,S.todayCount/Math.max(1,S.dailyGoal)*100)}%"></i></div>`;
   const unlocked=new Set(S.achievements);
@@ -544,12 +540,12 @@ function renderLeague(){
 
 /* ---------- Sessions ---------- */
 let session=null;
-function startPlacement(){ session={mode:'placement',title:'🧭 Placement Test',queue:[],idx:0,answers:[],scoreDelta:0,combo:0,correctCount:0,started:Date.now()};
+function startPlacement(){ session={mode:'placement',title:'🧭 Find My Level',queue:[],idx:0,answers:[],scoreDelta:0,combo:0,correctCount:0,started:Date.now()};
   queuePlacementNext(); showView('play'); renderQuestion(); }
 function queuePlacementNext(){
   if(session.answers.length>=15){ finishPlacement(); return; }
   const lvl=L.nextPlacementLevel(session.answers);
-  session.current=L.selectPlacementQuestion(BANK,S,{level:lvl,excludeIds:session.queue.map(x=>x.id),seed:Math.floor(Math.random()*1e9)});
+  session.current=L.selectPlacementQuestion(BANK,S,{level:lvl,excludeIds:session.queue.map(x=>x.id),answers:session.answers,seed:Math.floor(Math.random()*1e9)});
   session.queue.push(session.current);
   if((S.seenIds||[]).includes(session.current.id)) session.recycledIds=(session.recycledIds||[]).concat(session.current.id);
 }
@@ -583,18 +579,18 @@ function renderQuestion(){
   const done=session.mode==='placement'?session.answers.length:session.idx;
   $('sessionTitle').textContent=session.title; $('sessionScore').textContent='⭐ '+(session.scoreDelta>=0?'+':'')+session.scoreDelta+' · 🔥 combo '+session.combo;
   $('sessionProgress').style.width=(done/total*100)+'%';
-  let html=`<div class="qmeta"><span class="tag">${esc(q.skill)}</span><span class="tag">Level ${q.level} · ${L.LEVELS[q.level-1].cefr}</span><span class="tag">Question ${done+1}/${total}</span><span class="tag">${session.mode==='checkpoint'?'🏰 Checkpoint exam · no hints · 75% to pass':'⏱️ fast bonus ≤8s'}</span><span class="tag">${session.mode==='review'?'📓 Mistake Review — repeats on purpose':(session.recycledIds||[]).includes(q.id)?'♻️ recycled oldest — fresh pool finished':'✨ fresh question'}</span></div>`;
+  let html=`<div class="qmeta"><span class="tag">${esc(q.skill)}</span><span class="tag">Level ${q.level} · ${L.LEVELS[q.level-1].cefr}</span><span class="tag">Question ${done+1}/${total}</span><span class="tag">⭐ ${L.pointsLabel(q.level)}</span>${session.mode==='checkpoint'?'<span class="tag">🏰 No hints · pass at 75%</span>':''}<span class="tag">${session.mode==='review'?'📓 Review repeat':(session.recycledIds||[]).includes(q.id)?'♻️ Seen before':'✨ Fresh'}</span></div>`;
   if(q.passage) html+=`<div class="passage">${esc(q.passage)}</div>`;
   html+=`<div class="prompt">${esc(q.prompt)}</div>`;
   if(q.type==='listening'){ const ll=L.listeningReplayLabels(session.listenPlays||0,!!session.answered,q.level);
-    html+=`<div class="row" style="margin-top:14px"><span class="tag">${L.listeningRateLabel(q.level)}</span><button class="btn blue" id="listenPlayBtn" onclick="speakCurrent()">${ll.play}</button><button class="btn ghost" id="listenSlowBtn" onclick="speakCurrentSlow()">${ll.slow}</button></div><p class="mini" id="listenRule">${ll.rule}</p><p class="mini">Listening gets faster and longer as levels rise: 0.85× (L1–2) → 1.25× (L9–10).</p>`; }
+    html+=`<div class="row" style="margin-top:14px"><span class="tag">${L.listeningRateLabel(q.level)}</span><button class="btn blue" id="listenPlayBtn" onclick="speakCurrent()">${ll.play}</button><button class="btn ghost" id="listenSlowBtn" onclick="speakCurrentSlow()">${ll.slow}</button></div><p class="mini" id="listenRule">${ll.rule}</p>`; }
   if(q.type==='build'){
     html+=`<div class="answerline" id="answerLine"><span class="mini">Tap words below…</span></div><div class="wordbank">${q.words.map((w,i)=>`<button class="word" id="word-${i}" onclick="pickWord(${i},'${esc(w).replace(/'/g,"\\'")}')">${esc(w)}</button>`).join('')}</div>
     <div class="row"><button class="btn ghost small" onclick="clearBuild()">↩ Clear</button><button class="btn small" onclick="submitBuild()">Check ✓</button></div>`;
   } else {
     html+=`<div class="options">${q.options.map((o,i)=>`<button class="opt" id="opt-${i}" onclick="answerMCQ(${i})">${'ABCD'[i]}. ${esc(o)}</button>`).join('')}</div>`;
   }
-  html+=`<div class="row" style="margin-top:14px">${session.mode==='checkpoint'?'<span class="tag">🚫 No hints in checkpoint — this proves your level</span>':'<button class="btn ghost small" onclick="useHint()">💡 Hint (earn 4 fewer pts · no rating gain)</button>'}
+  html+=`<div class="row" style="margin-top:14px">${session.mode==='checkpoint'?'<span class="tag">🚫 No hints</span>':'<button class="btn ghost small" onclick="useHint()">💡 Hint (−4 pts)</button>'}
     <button class="btn ghost small" onclick="toggleZh()">${S.zh?'中文解說：開':'中文解說：關'}</button></div>
     <div id="hintBox"></div><div class="feedback" id="feedback" aria-live="polite"></div>`;
   $('questionArea').innerHTML=html;
@@ -684,14 +680,14 @@ function handleAnswer(correct, chosenText, chosenIdx){
   const correctText=q.type==='build'?q.correctOrder.join(' '):q.options[q.answer];
   const fb=$('feedback');
   fb.className='feedback show '+(correct?'good':'bad');
-  fb.innerHTML=`<b>${correct?'🎉 Correct! +'+scored.delta+' pts'+(scored.discounted?' ('+Math.round(scored.discountFactor*100)+'% — extra replay discount; normally +'+scored.normalDelta+')':' Paw Points'):'💙 Not quite '+(scored.delta<0?scored.delta+' Paw Points':'(floor protected, no deduction)')}</b>
-    ${correct&&scored.combo?` <span class="tag">combo +${scored.combo}</span>`:''}${correct&&scored.fast?` <span class="tag">fast +${scored.fast}</span>`:''}${scored.hintCost?` <span class="tag">hint used: earn ${scored.hintCost} fewer pts</span>`:''}
-    ${credit.counted?` <span class="tag">🎯 rating ${credit.delta>=0?'+':''}${credit.delta} → ${S.rating}${credit.reason==='extra-replay-discounted'?' ('+Math.round(credit.discountFactor*100)+'% — extra replay discount; normally +'+credit.rawDelta+')':''}</span>`:credit.reason==='repeat'?' <span class="tag">🔁 repeat: Paw Points only, no rating credit</span>':credit.reason==='hint'?' <span class="tag">💡 hint: no rating gain</span>':credit.reason==='too-fast'?' <span class="tag">⚡ too fast (&lt;1.5s): no rating credit — read it properly, woof</span>':credit.reason==='too-easy'?' <span class="tag">🌱 too easy for your rating: no rating gain</span>':credit.reason==='extra-replay-discounted'?' <span class="tag">🎧 rating gain discounted to '+Math.round(credit.discountFactor*100)+'% (normally +'+credit.rawDelta+')</span>':''}${q.type==='listening'&&L.extraReplaysUsed(session.listenPlays||0)>0?` <span class="tag">🎧 extra replays ${session.listenCostTotal||0} Paw Points${correct?'':' · rating loss still counts'}</span>`:''}
+  const calc=correct?('base '+scored.base+(scored.combo?' + combo '+scored.combo:'')+(scored.fast?' + fast '+scored.fast:'')+(scored.hintCost?' − hint '+scored.hintCost:'')+(scored.discounted?' → '+Math.round(scored.discountFactor*100)+'% replay discount':'')):'';
+  fb.innerHTML=`<b>${correct?'🎉 Correct! +'+scored.delta+' pts ('+calc+')':'💙 Wrong. '+(scored.delta<0?scored.delta+' pts':'No points lost')}</b>
+    ${credit.counted?` <span class="tag">🎯 Level score ${credit.delta>=0?'+':''}${credit.delta} → ${S.rating}</span>`:credit.reason==='repeat'?' <span class="tag">🔁 Repeat: points only</span>':credit.reason==='hint'?' <span class="tag">💡 Hint: level score unchanged</span>':credit.reason==='too-fast'?' <span class="tag">⚡ Too fast: level score unchanged</span>':credit.reason==='too-easy'?' <span class="tag">🌱 Too easy: level score unchanged</span>':''}
     <div style="margin-top:8px"><b>Answer:</b> ${esc(correctText)}</div>
-    ${!correct?`<div><b>You chose:</b> ${esc(chosenText)} — saved to your Mistake Notebook 📓 Paw will bring this back tomorrow.</div>`:''}
+    ${!correct?`<div>You chose: ${esc(chosenText)}. Saved to 📓 Mistakes.</div>`:''}
     <div style="margin-top:8px">${esc(q.explanation)}</div>
     ${S.zh?`<div style="margin-top:6px"><b>中文解說：</b>${esc(q.zh||'')}</div>`:''}
-    <div style="margin-top:8px"><b>Example:</b> ${esc(q.example||correctText)} <button class="btn ghost small" onclick="speakExample()">🔊 Hear it</button>${q.type==='listening'?' <button class="btn ghost small" onclick="speakCurrent()">🔁 Listen again (free review)</button> <button class="btn ghost small" onclick="speakCurrentSlow()">🐢 Slow listen again (free review)</button>':''}</div>
+    <div style="margin-top:8px"><b>Example:</b> ${esc(q.example||correctText)} <button class="btn ghost small" onclick="speakExample()">🔊 Hear it</button>${q.type==='listening'?' <button class="btn ghost small" onclick="speakCurrent()">🔁 Listen again (free review)</button>':''}</div>
     <div class="row" style="margin-top:14px"><button class="btn" onclick="nextQuestion()">${isLastQuestion()?'🏁 See results':'Next →'}</button></div>`;
   session.feedbackHtml=fb.innerHTML; session.lastCorrect=correct; session.chosenIdx=chosenIdx;
   updateListeningButtons();
@@ -715,13 +711,16 @@ function finishPlacement(){
   Object.entries(est.perSkill).forEach(([sk,v])=>{ S.skillRatings[sk]=v.rating; });
   save(); confetti(); soundGood();
   const lv=L.LEVELS[est.level-1];
+  const next=L.LEVELS[est.level]||null;
   const aboveFreeCap=!S.premium&&est.level>L.FREE_LEVEL_CAP;
+  const weak=est.weakestSkill;
   $('questionArea').innerHTML=`<div style="text-align:center;padding:12px"><div style="font-size:4rem">${lv.icon}</div>
-    <h2>${aboveFreeCap?'Your English looks like Level '+lv.level+'!':'You are Level '+lv.level+' · '+lv.name}</h2><p class="sub">${aboveFreeCap?lv.icon+' '+lv.name+' · ':''}CEFR approx <b>${lv.cefr}</b> · rating ${est.rating} · Provisional — confidence grows with rated evidence</p>
-    <p class="sub">${esc(lv.canDo)}</p>
-    ${aboveFreeCap?'<p class="sub">🏔️ Honest result, no fake downgrade: your true level is above the free summit. Your free journey plays <b>Levels 1–3</b>, your points are banked, and <b>Premium unlocks your true-level islands (Levels 4–10)</b>.</p>':'<p class="mini">Provisional estimate. Confirm it with 40+ rated first attempts across 4 skills, balanced skills, and a 20-question checkpoint at 75%. You can’t luck your way up — guessing pulls rating down.</p>'}
-    ${planCardHtml()}
-    <div class="row" style="justify-content:center"><button class="btn" onclick="startSession('daily')">▶ Start Daily Quest</button>${L.trialOfferEligible(S,'placement')?'<button class="btn pink" onclick="togglePremiumPreview()">🎁 Start free 7-day Premium trial</button>':''}<button class="btn blue" onclick="shareApp()">⚔️ Challenge a friend</button><button class="btn ghost" onclick="showView('home')">🏠 Home</button></div></div>`;
+    <h2>Your level: Level ${lv.level} · ${lv.cefr}</h2>
+    <p class="sub"><b>You can:</b> ${esc(lv.canDo)}</p>
+    <p class="sub">${next?'Next: <b>Level '+next.level+' · '+next.cefr+'</b>.':'Top level. Keep proving it.'}${weak?' Weakest: <b>'+esc(weak.skill)+'</b>.':''}</p>
+    <p class="mini">Estimate from 15 questions. Play more to confirm. (${est.correct}/15 correct)</p>
+    <div class="passage" style="text-align:left"><b>Free:</b> Levels 1–3.<br><b>Premium:</b> train at your level, Levels 4–10.</div>
+    <div class="row" style="justify-content:center">${aboveFreeCap&&L.trialOfferEligible(S,'placement')?'<button class="btn pink" onclick="togglePremiumPreview()">🎁 Try Premium free — 7 days</button>':''}<button class="btn" onclick="startSession('daily')">▶ Start free quest</button>${aboveFreeCap?'<button class="btn blue" onclick="showView(\'premium\')">💎 See Premium</button>':''}<button class="btn ghost" onclick="shareApp()">⚔️ Challenge a friend</button><button class="btn ghost" onclick="showView('home')">🏠 Home</button></div></div>`;
   $('sessionProgress').style.width='100%'; session=null; renderAll();
 }
 function finishSession(){
@@ -822,8 +821,7 @@ function renderAccount(){
   if (!authUser) {
     el.innerHTML = '<div class="account-row"><div style="flex:1;min-width:220px">'
       + '<h3 style="margin:0 0 6px">👤 Save your progress everywhere</h3>'
-      + '<p class="sub" style="margin:0">Continue with Google to sync your true level, streak and Mistake Notebook across devices. '
-      + 'Guest play stays free — signing in never deletes the progress already on this device; Paw merges both.</p>'
+      + '<p class="sub" style="margin:0">Sync progress on every device. Guest play stays free.</p>'
       + '<p class="mini">' + esc(syncStatusText()) + '</p></div>'
       + '<button class="btn blue" onclick="loginWithGoogle()"><span class="g-badge">G</span> Continue with Google</button></div>';
     return;
@@ -838,7 +836,7 @@ function renderAccount(){
     + '<div class="row"><button class="btn small blue" onclick="syncNow()">☁️ Sync now</button>'
     + '<button class="btn small ghost" onclick="logoutAccount()">Sign out</button>'
     + '<button class="btn small ghost" onclick="deleteAccount()">🗑 Delete account</button></div></div>'
-    + '<p class="mini">Deleting removes your account and cloud progress from our database. Progress on this device stays as guest progress unless you also Reset it in Progress.</p>';
+    + '<p class="mini">Delete = remove account + cloud progress.</p>';
 }
 function loginWithGoogle(){
   if (!WORKER_ENDPOINT) { toast('👤 Accounts launching soon — progress saved on this device'); return; }
@@ -992,14 +990,14 @@ function enableReviewReminders(){ track('notification_optin_click'); save();
   const el=$('notifState');
   if(typeof Notification==='undefined'){ if(el)el.textContent='Notifications not supported in this browser — use the 📅 daily reminder calendar file instead.'; toast('🔔 Notifications not supported here — try the calendar reminder'); return; }
   Notification.requestPermission().then(p=>{ track('notification_permission_'+p); save();
-    if(el)el.textContent=p==='granted'?'✅ Reminders on for this browser. Honest limit: without a server, Paw can only remind you while the app/browser allows it — no push yet.':'Reminders not enabled ('+p+'). You can still use the 📅 calendar reminder.';
+    if(el)el.textContent=p==='granted'?'✅ Reminders on.':'Reminders not enabled ('+p+'). You can still use the 📅 calendar reminder.';
     if(p==='granted'){ const due=Object.values(S.mistakes||{}).filter(m=>!m.retired&&m.due<=nowMs()).length;
       try{ new Notification('🐶 PawLevel English',{body:due?due+' mistake(s) due for review — 5 minutes to beat them!':'Daily quest time — fresh questions are waiting!'}); }catch(e){} }
   }).catch(()=>toast('🔔 Could not request notification permission')); }
 function planCardHtml(){ const plan=L.personalisedPlan(S);
-  return '<div class="passage" style="text-align:left"><b>🗺️ Your personalised 7-day plan</b> · goal: <b>'+esc(plan.goal)+'</b> · weakest skill: <b>'+esc(plan.weakest.skill)+(plan.weakest.level?' (L'+plan.weakest.level+')':'')+'</b><br><span class="mini">'+esc(plan.weekly)+'</span>'+plan.days.map(d=>'<div class="mini">• '+esc(d)+'</div>').join('')+'</div>'; }
+  return '<details class="faq"><summary>🗺️ Your personalised 7-day plan</summary>'+plan.days.map(d=>'<p class="mini">• '+esc(d)+'</p>').join('')+'</details>'; }
 function renderPlan(){ const el=$('planCard'); if(el){ const plan=L.personalisedPlan(S); const wg=L.weeklyGoalProgress(S.weeklyScore,S.weeklyGoal);
-    el.innerHTML='<h3>🗺️ Your path: '+esc(plan.goal)+'</h3><p class="sub">Focus: <b>'+plan.focus.map(esc).join(' · ')+'</b> · weakest skill: <b>'+esc(plan.weakest.skill)+'</b></p><p class="mini">'+esc(plan.weekly)+'</p>'
+    el.innerHTML='<h3>🗺️ Your path: '+esc(plan.goal)+'</h3><p class="sub">Focus: <b>'+plan.focus.map(esc).join(' · ')+'</b>. Weakest: <b>'+esc(plan.weakest.skill)+'</b>.</p>'
       +'<div class="row"><span class="tag">📅 Daily Challenge: same 5 for everyone · +50 bonus '+(S.dailyChallengeDone===todayStr(S.offsetDays)?'✅ done today':'')+'</span><button class="btn small pink" onclick="startSession(\'dailychallenge\')">📅 Play today’s challenge</button>'
       +'<button class="btn small ghost" onclick="shareApp()">⚔️ Challenge a friend</button><button class="btn small ghost" onclick="installApp()">📲 Install app</button></div>'
       +'<p class="mini" style="margin-top:10px">🎯 Weekly goal: <b>'+wg.score+'/'+wg.goal+' pts ('+wg.pct+'%)</b>'+(wg.remaining?' · '+wg.remaining+' to go':' · smashed! 🏆')+'</p><div class="progress"><i style="width:'+wg.pct+'%"></i></div>'
@@ -1008,18 +1006,18 @@ function renderPlan(){ const el=$('planCard'); if(el){ const plan=L.personalised
     wb.innerHTML='<div class="kpi">'+wg2.pct+'%</div><p class="sub">'+wg2.score+' / '+wg2.goal+' weekly Paw Points'+(wg2.remaining?' · '+wg2.remaining+' to go':' · goal smashed 🏆')+'</p><div class="progress"><i style="width:'+wg2.pct+'%"></i></div>'; } }
 let landingChallenge=null, landingWinback=null, landingReferral=null;
 function renderGrowth(){ const el=$('growthBanner'); if(!el) return; const parts=[];
-  if(landingChallenge) parts.push('<div class="banner">⚔️ <b>Your friend reached Level '+landingChallenge.level+' ('+landingChallenge.score.toLocaleString()+' Paw Points) — beat it!</b><br><span class="mini">Find your true level, then climb past them. Free up to Level 3.</span><div class="row" style="margin-top:8px"><button class="btn small" onclick="startPlacement()">🎯 Find my level</button></div></div>');
-  if(landingReferral) parts.push('<div class="banner">🎁 <b>Friend bonus applied: +'+landingReferral.days+' Premium trial days!</b> Levels 4–10 are unlocked on this device. No card, no payment.</div>');
+  if(landingChallenge) parts.push('<div class="banner">⚔️ <b>Your friend reached Level '+landingChallenge.level+' ('+landingChallenge.score.toLocaleString()+' Paw Points) — beat it!</b><br><span class="mini">Find your level. Beat them. Free: Levels 1–3.</span><div class="row" style="margin-top:8px"><button class="btn small" onclick="startPlacement()">🎯 Find my level</button></div></div>');
+  if(landingReferral) parts.push('<div class="banner">🎁 <b>Friend bonus: +'+landingReferral.days+' trial days!</b> Levels 4–10 open. No card.</div>');
   const ts=L.trialStatus(S,Date.now());
-  if(ts.active&&ts.trial) parts.push('<div class="banner">💎 <b>Premium trial: '+ts.daysLeft+' day(s) left.</b> Play Levels 4–10 now — when it ends they lock again, but points and rating stay banked. Annual is HK$398/yr ≈ HK$33/mo (save 43%).</div>');
-  else if(S.trialUsed&&!S.premiumPaid&&!ts.active) parts.push('<div class="banner">🏔️ <b>Your trial ended — welcome back to the free summit.</b> Levels 1–3 stay free, your rating is banked, and Premium (HK$398/yr ≈ HK$33/mo) reopens Levels 4–10 at launch. <button class="btn small pink" onclick="showView(\'premium\')">💎 See Premium</button></div>');
-  if(landingWinback&&landingWinback.show&&S.totalAnswered>0) parts.push('<div class="banner">🐶 <b>Paw missed you — '+landingWinback.away+' days away!</b> Your streak freeze and Mistake Notebook kept your place. One 5-minute quest restarts the climb. <button class="btn small" onclick="primaryAction()">▶ Restart with a quest</button></div>');
+  if(ts.active&&ts.trial) parts.push('<div class="banner">💎 <b>Trial: '+ts.daysLeft+' day(s) left.</b> Play Levels 4–10 now.</div>');
+  else if(S.trialUsed&&!S.premiumPaid&&!ts.active) parts.push('<div class="banner">🏔️ <b>Trial ended.</b> Levels 1–3 stay free. Premium reopens 4–10. <button class="btn small pink" onclick="showView(\'premium\')">💎 See Premium</button></div>');
+  if(landingWinback&&landingWinback.show&&S.totalAnswered>0) parts.push('<div class="banner">🐶 <b>Paw missed you!</b> One quest to restart. <button class="btn small" onclick="primaryAction()">▶ Restart with a quest</button></div>');
   el.innerHTML=parts.join(''); }
 async function submitFeedback(){ const v=L.validateFeedback($('feedbackText').value,$('feedbackRating').value);
   if(!v.ok){ toast('Please write a little more feedback'); return; }
   S.feedback=(S.feedback||[]).concat({...v.payload,date:todayStr()}); track('feedback_submit'); save();
   const sent=await submitToWorker(v.payload);
-  $('feedbackState').textContent=sent.ok?'✅ Feedback sent — thank you!':'✅ Feedback saved on this device (no server connected yet) — thank you!';
+  $('feedbackState').textContent=sent.ok?'✅ Feedback sent — thank you!':'✅ Saved. Thank you!';
   $('feedbackText').value=''; toast('💬 Feedback saved. Thank you!'); }
 async function submitSurvey(option){ S.survey=(S.survey||[]).concat({option,date:todayStr()}); track('exit_survey_'+option.toLowerCase().replace(/[^a-z]+/g,'_')); save();
   const sent=await submitToWorker({type:'survey',text:option,rating:0});

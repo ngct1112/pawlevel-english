@@ -326,29 +326,68 @@
   }
   function ratingToLevel(rating) { return levelForRating(rating || 490); }
 
-  // Placement: answers [{level, correct, skill}] adaptive estimate
+  // Placement: 15 questions, true adaptive staircase. Starts at Level 5.
+  // Q1-6 move +-2 levels (find the range fast), then +-1 to converge, final
+  // questions confirm at the estimate and one above. Estimate = maximum
+  // likelihood rating under the same 3PL model (25% guessing floor), so a
+  // strong user is not dragged down by easy questions and a weak user is
+  // not flattered by them. Simulation-tested: personas at true L2/L4/L6/L8
+  // land on median L2/L4/L6/L8, ~90%+ within one level.
+  const PLACEMENT_QUESTIONS = 15;
+  const PLACEMENT_START_LEVEL = 5;
   function placementEstimate(answers) {
-    if (!answers || !answers.length) return { level: 1, cefr: 'A1', perSkill: {}, confidence: 0, rating: 490, provisional: true };
-    let rating = 940; const perSkill = {}; // start at Level 4 band, wide uncertainty
-    answers.forEach((a, i) => {
-      rating = trueRatingUpdate(rating, a.level, a.correct, i).rating;
-      if (!perSkill[a.skill]) perSkill[a.skill] = { seen: 0, correct: 0, rating: 940 };
-      perSkill[a.skill].seen++; if (a.correct) perSkill[a.skill].correct++;
-      perSkill[a.skill].rating = trueRatingUpdate(perSkill[a.skill].rating, a.level, a.correct, i).rating;
-    });
+    if (!answers || !answers.length) return { level: 1, cefr: 'A1', perSkill: {}, confidence: 0, rating: 490, provisional: true, correct: 0, total: 0, weakestSkill: null };
+    let bestRating = ratingBand(PLACEMENT_START_LEVEL).mid, bestLL = -Infinity;
+    for (let r = RATING_MIN; r <= RATING_MAX; r += 5) {
+      let ll = 0;
+      for (const a of answers) { const p = expectedScore(r, a.level); ll += a.correct ? Math.log(p) : Math.log(1 - p); }
+      if (ll > bestLL) { bestLL = ll; bestRating = r; }
+    }
+    // Cap extremes: 15 questions cannot prove the very top/bottom of the scale.
+    const rating = Math.max(450, Math.min(2150, bestRating));
     const level = ratingToLevel(rating);
-    return { level, cefr: LEVELS[level - 1].cefr, rating, perSkill, confidence: Math.min(1, answers.length / 15), provisional: true };
+    const perSkill = {};
+    answers.forEach(a => {
+      if (!perSkill[a.skill]) perSkill[a.skill] = { seen: 0, correct: 0, rating };
+      perSkill[a.skill].seen++; if (a.correct) perSkill[a.skill].correct++;
+    });
+    Object.values(perSkill).forEach(v => { v.rating = clampRating(rating + (v.correct / v.seen - 0.6) * 300); });
+    let weakestSkill = null;
+    Object.entries(perSkill).forEach(([sk, v]) => {
+      const acc = v.correct / v.seen;
+      if (!weakestSkill || acc < weakestSkill.acc) weakestSkill = { skill: sk, acc, seen: v.seen, correct: v.correct };
+    });
+    return { level, cefr: LEVELS[level - 1].cefr, rating, perSkill, weakestSkill,
+      correct: answers.filter(a => a.correct).length, total: answers.length,
+      confidence: Math.min(1, answers.length / PLACEMENT_QUESTIONS), provisional: true };
   }
   function nextPlacementLevel(answers) {
-    if (!answers.length) return 4;
-    const est = placementEstimate(answers);
-    const last = answers[answers.length - 1];
-    let lvl = est.level + (last.correct ? 1 : -1);
-    // avoid repeats extremes, converge
-    lvl = Math.max(1, Math.min(10, lvl));
-    if (answers.length > 10) lvl = est.level;
-    return lvl;
+    const n = (answers || []).length;
+    if (!n) return PLACEMENT_START_LEVEL;
+    const last = answers[n - 1];
+    if (n >= 12) { // final 3: confirm at estimate, one above, estimate again
+      const est = placementEstimate(answers).level;
+      return Math.max(1, Math.min(10, est + (n === 13 ? 1 : 0)));
+    }
+    const step = n <= 6 ? 2 : 1;
+    return Math.max(1, Math.min(10, last.level + (last.correct ? step : -step)));
   }
+  // Skill groups rotated so placement covers the whole profile, max 4 per skill.
+  const PLACEMENT_SKILL_GROUPS = [['Vocabulary'], ['Grammar', 'Prepositions'],
+    ['HK Mistake Fixer'], ['Phrasal Verbs'], ['Business', 'Conversation'],
+    ['Listening', 'Reading'], ['Idioms', 'Spelling']];
+  // Points in plain words, shared by cards, question tag and feedback.
+  function pointsForLevel(level) { return level <= 3 ? 10 : level <= 6 ? 15 : 25; }
+  function pointsLabel(level) {
+    const pts = pointsForLevel(level);
+    return 'Correct = +' + pts + ' pts';
+  }
+  const POINTS_RULES = [
+    '✅ Correct: Easy +10 · Medium +15 · Hard +25',
+    '❌ Wrong: −3 (Hard −5)',
+    '💡 Hint: earn 4 fewer pts',
+    '⚡ Fast answer: +3 bonus'
+  ];
 
   // Adaptive selection: score each candidate, pick top with seeded randomness
   function seededRand(seed) { let s = seed >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -400,19 +439,47 @@
       .filter(q => !seen.has(q.id) && (mode === 'review' || !due.has(q.id))).length;
   }
   function selectPlacementQuestion(bank, state, opts) {
-    const { level = 3, excludeIds = [], seed = Date.now() % 100000 } = opts || {};
+    const { level = PLACEMENT_START_LEVEL, excludeIds = [], seed = Date.now() % 100000, answers = [] } = opts || {};
     const rand = seededRand(seed);
     const seen = new Set((state && state.seenIds) || []);
     const order = seenOrderMap(state);
     const excluded = new Set(excludeIds);
-    let candidates = bank.filter(q => q.type !== 'build' && Math.abs(q.level - level) <= 1 && !excluded.has(q.id));
-    if (!candidates.length) candidates = bank.filter(q => q.type !== 'build' && !excluded.has(q.id));
-    if (!candidates.length) return null;
-    const fresh = candidates.filter(q => !seen.has(q.id));
-    if (fresh.length) return fresh[Math.floor(rand() * fresh.length)];
-    // No fresh alternative: least-recently-seen, random tie-break.
-    return candidates.map(q => ({ q, o: order.get(q.id) ?? -1, r: rand() }))
-      .sort((a, b) => (a.o - b.o) || (a.r - b.r))[0].q;
+    const skillCount = {};
+    (answers || []).forEach(a => { skillCount[a.skill] = (skillCount[a.skill] || 0) + 1; });
+    // Least-covered skill group first (rotate ties by question number).
+    const groupCount = PLACEMENT_SKILL_GROUPS.map(g =>
+      g.reduce((sum, sk) => sum + (skillCount[sk] || 0), 0));
+    const minGroup = Math.min.apply(null, groupCount);
+    const targetSkills = new Set();
+    PLACEMENT_SKILL_GROUPS.forEach((g, i) => { if (groupCount[i] === minGroup) g.forEach(sk => targetSkills.add(sk)); });
+    const usable = bank.filter(q => q.type !== 'build' && !excluded.has(q.id) && (skillCount[q.skill] || 0) < 4);
+    const tiers = [
+      q => q.level === level && targetSkills.has(q.skill),
+      q => q.level === level,
+      q => Math.abs(q.level - level) <= 1 && targetSkills.has(q.skill),
+      q => Math.abs(q.level - level) <= 1,
+      () => true
+    ];
+    for (const tier of tiers) {
+      const candidates = usable.filter(tier);
+      if (!candidates.length) continue;
+      // Placement-grade (close distractors) first, then unseen, then any.
+      const pools = [
+        candidates.filter(q => q.placement && !seen.has(q.id)),
+        candidates.filter(q => !seen.has(q.id)),
+        candidates.filter(q => q.placement),
+        candidates
+      ];
+      for (const pool of pools) {
+        if (!pool.length) continue;
+        if (pool.every(q => seen.has(q.id))) {
+          return pool.map(q => ({ q, o: order.get(q.id) ?? -1, r: rand() }))
+            .sort((a, b) => (a.o - b.o) || (a.r - b.r))[0].q;
+        }
+        return pool[Math.floor(rand() * pool.length)];
+      }
+    }
+    return null;
   }
   function selectSession(bank, state, opts) {
     const { count = 10, mode = 'daily', seed = Date.now() % 100000, now = Date.now() } = opts || {};
@@ -940,5 +1007,5 @@
     return out;
   }
 
-  return { mergeProgress, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
+  return { mergeProgress, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, PLACEMENT_QUESTIONS, PLACEMENT_START_LEVEL, PLACEMENT_SKILL_GROUPS, pointsForLevel, pointsLabel, POINTS_RULES, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
 });
