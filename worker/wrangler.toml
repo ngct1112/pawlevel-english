@@ -1,0 +1,24 @@
+# PawLevel English API Worker — template only, no secrets in this file.
+# Deploy guide: worker/DEPLOY.md
+name = "pawlevel-api"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+[vars]
+APP_ORIGIN = "https://ngct1112.github.io"
+APP_URL = "https://ngct1112.github.io/pawlevel-english/"
+# ALLOWED_ORIGIN = "https://ngct1112.github.io"  # legacy waitlist/AI routes
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pawlevel-db"
+# Replace with the database_id shown when you create the D1 database.
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+# Secrets — set with `npx wrangler secret put <NAME>` or in the Cloudflare
+# dashboard (Worker > Settings > Variables and Secrets). NEVER commit values.
+#   GOOGLE_CLIENT_ID      (from Google Cloud Console OAuth Web client)
+#   GOOGLE_CLIENT_SECRET  (from Google Cloud Console OAuth Web client)
+#   SESSION_SECRET        (any long random string you invent, e.g. 40+ chars)
+#   DEEPSEEK_API_KEY      (optional, only for the future AI feedback route)

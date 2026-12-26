@@ -1,24 +1,26 @@
-/* PawLevel English — optional Cloudflare Worker for future AI speaking/writing feedback.
-   WIRED, NOT ACTIVE: front end does not depend on this. Deploy + set secret to activate.
-   Secret: DEEPSEEK_API_KEY (Cloudflare secret, pasted by owner — never in repo/chat).
-   Optional var: ALLOWED_ORIGIN = https://your-pages-domain */
+/* PawLevel English — Cloudflare Worker API (free tier).
+   Routes: Google accounts + progress sync (worker/auth.js), waitlist/feedback
+   (/submit), optional future AI writing feedback (/feedback).
+   WIRED, NOT ACTIVE until Ct deploys it (worker/DEPLOY.md) and the front-end
+   WORKER_ENDPOINT is set. Guest play never depends on this Worker.
+   Secrets (Cloudflare secrets, pasted by owner — never in repo/chat):
+     GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, SESSION_SECRET,
+     DEEPSEEK_API_KEY (optional, AI route only).
+   Vars: APP_ORIGIN, APP_URL. Binding: DB (D1). No Premium/payment logic. */
+import { handleAuth, isAuthPath, corsHeaders } from './auth.js';
 const RATE = new Map(); // best-effort per-isolate limiter
-function cors(origin, env) {
-  const allowed = env.ALLOWED_ORIGIN || '*';
-  return {
-    'Access-Control-Allow-Origin': allowed === '*' ? '*' : (origin === allowed ? origin : allowed),
-    'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
-    'Content-Type': 'application/json'
-  };
+function cors(request, env) {
+  // CORS locked to the app origin (+ localhost for development).
+  return corsHeaders(request, env);
 }
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
-    const headers = cors(origin, env);
+    const headers = cors(request, env);
     if (request.method === 'OPTIONS') return new Response(null, { headers });
     const url = new URL(request.url);
-    if (url.pathname === '/health') return new Response(JSON.stringify({ ok: true, service: 'pawlevel-english', aiConfigured: !!env.DEEPSEEK_API_KEY }), { headers });
+    if (isAuthPath(url.pathname)) return handleAuth(request, env);
+    if (url.pathname === '/health') return new Response(JSON.stringify({ ok: true, service: 'pawlevel-english', aiConfigured: !!env.DEEPSEEK_API_KEY, accountsConfigured: !!(env.DB && env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.SESSION_SECRET), storage: env.DB ? 'd1' : env.WAITLIST_KV ? 'kv' : 'none' }), { headers });
     if (url.pathname === '/submit' && request.method === 'POST') {
       // Waitlist/feedback/survey submissions (see worker/waitlist.js for standalone version).
       const ip2 = request.headers.get('CF-Connecting-IP') || 'unknown';
