@@ -2,7 +2,7 @@
 
 **Level up your English, one paw at a time.**
 
-A cartoon English-learning quest that **remembers your mistakes** and finds your **true level** — built for Hong Kong / Cantonese-speaking learners, usable globally. Original mascot Ng (white dog, blue collar, blue cape); no copied characters or branding from any existing app.
+**Built for Hong Kong: fix the English mistakes HK people make every day — and master phrasal verbs natives actually use.** A cartoon English-learning quest that **remembers your mistakes** and finds your **true level**, made for Hong Kong / Cantonese-speaking learners and usable globally. Original mascot Ng (white dog, blue collar, blue cape); no copied characters or branding from any existing app.
 
 **Live demo:** https://ngct1112.github.io/pawlevel-english/ (GitHub Pages, served from `docs/`)
 
@@ -17,7 +17,7 @@ cd docs && python3 -m http.server 8000
 # visit http://localhost:8000
 ```
 
-Tap **🎯 Find my level** (15 adaptive questions) or **▶ Daily Quest**. Get one wrong on purpose, then open **📓 Mistakes** and tap **⏩ Simulate tomorrow** to see spaced review work.
+Tap **🇭🇰 HK Mistake Fixer**, **🚀 Phrasal Verb Power**, or **🎯 Find my level** (15 adaptive questions). Get one wrong on purpose, then open **📓 Mistakes** and tap **⏩ Simulate tomorrow** to see spaced review work.
 
 ## The core system
 
@@ -36,9 +36,27 @@ Tap **🎯 Find my level** (15 adaptive questions) or **▶ Daily Quest**. Get o
 | 9 | 🦉 Sage | C1 | 13,800 |
 | 10 | 👑 Grandmaster | C2 | 19,000 |
 
-Level-up needs **all three**: score threshold **+** mastery (≥70% accuracy over ≥20 questions near your level) **+** passing a Level Checkpoint quiz (≥70%). Farming easy questions cannot unlock islands — this is tested.
+### True Level Rating — you can't luck your way up
 
-### Scoring (transparent in-app)
+Two numbers, kept separate everywhere in the UI:
+
+- **⭐ Paw Points** show **effort**. They accumulate (+10/+15/+25 by difficulty, combo/fast bonuses, hint = earn 4 fewer, wrong = −3/−5) and **never decide your level**.
+- **🎯 True Level Rating** shows **ability**: an Elo/IRT-style estimate on a **400–2400 scale, 180 points per level band** (L1 400–579 · L2 580–759 · L3 760–939 · L4 940–1119 · L5 1120–1299 · L6 1300–1479 · L7 1480–1659 · L8 1660–1839 · L9 1840–2019 · L10 2020–2400), mapped to Levels 1–10 / CEFR A1–C2. It moves **up and down** with difficulty-weighted first-attempt performance, using a 3PL-style expected score with a 25% guessing floor.
+
+**Anti-luck / anti-guessing rules (implemented + simulation-tested):**
+
+- Only **first attempts** count toward rating. Repeats and Mistake Notebook reviews earn Paw Points and fix mistakes, but **zero rating credit**.
+- **Hint used = no rating gain** (wrong with hint = half loss). **Too-fast answers (<1.5s) earn no rating credit** — flagged gently as possible guessing.
+- Correct on a hard question gains a lot; wrong on an easy question loses a lot; questions more than 1 level below your rating give **no gain** (anti-farming), though getting them wrong still counts as evidence.
+- **Guessing simulation:** a 25%-correct guesser answering 200 adaptive questions falls from rating 940 to ~420 (**Level 1**) — random luck mathematically drives rating to the true level. A consistent 80%-at-level user rises multiple levels over 200 questions. **Farming simulation:** 300 correct Level-1 answers stall below the Level 4 gate (rating <940).
+- **Evidence gates:** level is **Provisional** until ≥40 rated first attempts across ≥4 skills (confidence Low → Medium); **Confirmed** only after ≥100 rated + a passed checkpoint (confidence High). Dashboard shows rating, confidence, rated count and the next-gate checklist.
+- **Skill-balance gate:** no core skill (HK Mistake Fixer, Phrasal Verbs, Vocabulary, Grammar, Listening, Reading, Business, Conversation) with ≥5 rated questions may sit more than ~1.5 levels below overall; the weakest blocking skill is named. One-skill farming cannot confirm a level.
+- **Checkpoint exam** for each next island: **20 fresh unseen mixed-skill questions** at target level, **no hints**, need **≥75% (15/20)** — statistically far above guessing. Per-skill breakdown shown; pass = +10 rating calibration, fail = −10 and level kept; retakes use fresh questions after mistake review.
+- Rating can fall. If sustained evidence drops below your unlocked island, the level shows **“recalibrating / at risk”** rather than instant demotion; confirmed level changes only via checkpoint/calibration. Placement seeds the rating provisionally with wide uncertainty. Old saves migrate to a conservative provisional rating seeded from placement/score.
+
+**Honest limits:** PawLevel estimates vocabulary, grammar, listening and reading. **Speaking and writing are not yet assessed**, so the level is receptive + grammar/vocab based until those launch. It is **not an official CEFR exam**; the estimate sharpens as rated evidence grows.
+
+### Paw Points scoring (effort only, transparent in-app)
 
 - Correct: **+10** (L1–3) / **+15** (L4–6) / **+25** (L7–10)
 - Combo bonus: +2 per 3-answer streak, capped +10 · Fast bonus: +3 (≤8s) / +1 (≤15s)
@@ -48,17 +66,19 @@ Level-up needs **all three**: score threshold **+** mastery (≥70% accuracy ove
 
 ### What makes it better than a generic quiz app
 
-1. **Mistake Notebook** — every error saved by concept, resurfaces same-session then day 1/3/7, retires after 2 consecutive correct reviews, relapse resets it.
-2. **Adaptive engine** — per-skill Elo ratings; sessions mix weak skills, due reviews and new material near your ability.
-3. **382 original questions** across Vocabulary (90), Grammar (60), Spelling/word forms (38), Listening (30, browser TTS), Idioms (30), Business (30), Conversation (30), Prepositions/articles (30), Sentence Building (24), Reading (20). Every question has EN explanation, Traditional Chinese note, example and concept tag.
-4. **HK pain points** taught explicitly: *discuss about* ❌, *marry with* ❌, articles, uncountables (*advice, furniture, progress*), since/for, preposition collocations.
-5. **Rich feedback** — why correct, why your choice was wrong, memory trick, hear-the-example TTS, hint button.
-6. **Progress you can understand** — level ring, CEFR can-do statements, skill profile, score-history chart, streak calendar/goal, achievements, shareable PNG report card, export/import JSON.
-7. **Cartoon UX** — animated sky/clouds, 10-island world map, original SVG Ng mascot with reactions, confetti, WebAudio bleeps with mute, dark mode, chunky rounded cards, mobile-first bottom nav. No external images, fonts or audio.
+1. **🇭🇰 HK Mistake Fixer (main selling point)** — 68 questions rectifying common Hong Kong / Cantonese-transfer mistakes (*discuss about* ❌ → *discuss* ✅, *marry with*, *return back*, *I very like*, *open the light*, *eat medicine*, *advices/furnitures*, although…but, because…so…), each showing ❌ wrong → ✅ right with a Traditional Chinese note on the Cantonese reason behind the trap. Dedicated quest mode; 55 questions at free Levels 1–3, full library through Level 7 in Premium.
+2. **🚀 Phrasal Verb Power (main selling point)** — 44 phrasal-verb questions (*put off, follow up, come up with, run out of, sort out, put up with…*) in workplace + daily contexts with Chinese notes. Dedicated quest mode; 23 at free Levels 1–3.
+3. **Mistake Notebook** — every error saved by concept, resurfaces same-session then day 1/3/7, retires after 2 consecutive correct reviews, relapse resets it.
+4. **Adaptive engine** — per-skill Elo ratings; sessions mix weak skills, due reviews and new material near your ability.
+5. **524 original questions** across HK Mistake Fixer (68), Phrasal Verbs (44), Vocabulary (90), Grammar (60), Business (60, including 30 at free Levels 1–3 so free Business mode uses real email/meeting/phone questions), Spelling/word forms (38), Listening (30, browser TTS), Idioms (30), Conversation (30), Prepositions/articles (30), Sentence Building (24), Reading (20). Every question has EN explanation, Traditional Chinese note, example and concept tag.
+6. **HK pain points** taught explicitly: *discuss about* ❌, *marry with* ❌, articles, uncountables (*advice, furniture, progress*), since/for, preposition collocations.
+7. **Rich feedback** — why correct, why your choice was wrong, memory trick, hear-the-example TTS, hint button.
+8. **Progress you can understand** — level ring, CEFR can-do statements, skill profile, score-history chart, streak calendar/goal, achievements, shareable PNG report card, export/import JSON.
+9. **Cartoon UX** — animated sky/clouds, 10-island world map, original SVG Ng mascot with reactions, confetti, WebAudio bleeps with mute, dark mode, chunky rounded cards, mobile-first bottom nav. No external images, fonts or audio.
 
 ### Modes
 
-Daily Quest (10) · Quick 5 · Weak-Spot Training · Mistake Review · Level Checkpoint · Listening Sprint · Business English · Placement Test (15 adaptive).
+Daily Quest (10) · 🇭🇰 HK Mistake Fixer (10) · 🚀 Phrasal Verb Power (10) · Quick 5 · Weak-Spot Training · Mistake Review · Level Checkpoint · Listening Sprint · Business English · Placement Test (15 adaptive). Mixed quests are weighted toward HK Mistake Fixer + Phrasal Verbs, and both appear in the skill profile / Mistake Notebook by concept.
 
 ### Ranking — honest preview
 
@@ -70,7 +90,7 @@ Ct's chosen model. **Free plan:** Levels 1–3 fully playable — placement test
 
 **Score keeps banking:** free users keep accumulating lifetime points past the Level 3 gate — displayed level caps at “Level 3 · Pathfinder — Free summit reached 🏔️” with banked points shown, and upgrading counts them instantly. Nothing is deleted. Logic: `FREE_LEVEL_CAP = 3`, `isLevelLocked(level, premium)`, `levelForPlan(score, premium)` in `docs/logic.js`; old saves without a `premium` field default to free.
 
-**Premium (planned HK$58/month or HK$398/year):** Levels 4–10, unlimited quests, AI speaking/writing feedback (roadmap), real leagues (with accounts). The in-app Premium page shows a Free vs Premium comparison table and is a **validation preview** — no checkout, no payment taken. A clearly labelled “👀 Preview Premium unlock (demo only — no payment)” button flips a local `S.premium` demo switch on-device (toggle off in the same view) so Ct/users can preview Levels 4–10. Waitlist is stored only on-device/exportable.
+**Premium (planned HK$58/month or HK$398/year):** Levels 4–10 including the full HK Mistake Fixer + Phrasal Verb libraries (free gets the Levels 1–3 slice), unlimited quests, AI speaking/writing feedback (roadmap), real leagues (with accounts). The in-app Premium page shows a Free vs Premium comparison table and is a **validation preview** — no checkout, no payment taken. A clearly labelled “👀 Preview Premium unlock (demo only — no payment)” button flips a local `S.premium` demo switch on-device (toggle off in the same view) so Ct/users can preview Levels 4–10. Waitlist is stored only on-device/exportable.
 
 ## Architecture (free to run)
 
@@ -78,7 +98,7 @@ Ct's chosen model. **Free plan:** Levels 1–3 fully playable — placement test
 Cloudflare Pages (free)  ── serves docs/ static files, runs no code
   docs/index.html          app UI + session engine
   docs/logic.js            shared pure logic (levels, scoring, Elo, SRS) — browser + Node
-  docs/questions.js        382-question original bank
+  docs/questions.js        524-question original bank
 Browser localStorage       progress, mistakes, streaks (v1; accounts/sync later via D1)
 Cloudflare Worker (opt.)   worker/worker.js — future AI writing feedback endpoint
   └─ DEEPSEEK_API_KEY      server-side secret only, pasted by owner, never in repo/chat
@@ -99,10 +119,10 @@ Cloudflare Worker (opt.)   worker/worker.js — future AI writing feedback endpo
 ## Tests
 
 ```bash
-node tests/run-tests.mjs   # 87 tests
+node tests/run-tests.mjs   # 131 tests
 ```
 
-Covers scoring (+/−/floor/combo/fast/hint), free-cap model (free score 5,000 → Level 3, Premium → higher, Levels 4–10 locked free / unlocked Premium, free questions capped ≤L3, placement estimate uncapped, old-save migration), level thresholds + mastery/checkpoint gates + anti-farming, Elo, placement estimation/adaptation, adaptive selection (daily mix, listening-only, due-review priority), SRS retire/relapse, streak logic, tiers/achievements, and full question-bank integrity (counts by skill/level, 4 unique options, valid answers, build-question consistency, explanation/zh/example present, no duplicate prompts). Syntax-checked: `logic.js`, `questions.js`, inline app script, `worker.js`. Served locally: index/logic/questions all HTTP 200. Secret scan clean. No headless-browser click-through was run — UI logic is covered via shared-logic tests + syntax checks.
+Covers True Level Rating (band mapping, guessing-floor expected score, hard-gain/easy-loss magnitudes, repeat/hint/too-fast/too-easy zero credit, guesser + 80%-user + L1-farmer simulations, evidence/confidence, skill-balance gate, checkpoint 15/20 pass vs 14/20 fail + fresh-question retakes, old-save migration, at-risk recalibration), Paw Points scoring (+/−/floor/combo/fast/hint), free-cap model (free score 5,000 → Level 3, Premium → higher, Levels 4–10 locked free / unlocked Premium, free questions capped ≤L3, placement estimate uncapped, old-save migration), rating/evidence/balance/checkpoint level gates + anti-farming, Elo, placement estimation/adaptation, adaptive selection (daily mix, listening-only, due-review priority), SRS retire/relapse, streak logic, tiers/achievements, and full question-bank integrity (counts by skill/level, 4 unique options, valid answers, build-question consistency, explanation/zh/example present, no duplicate prompts). Syntax-checked: `logic.js`, `questions.js`, inline app script, `worker.js`. Served locally: index/logic/questions all HTTP 200. Secret scan clean. No headless-browser click-through was run — UI logic is covered via shared-logic tests + syntax checks.
 
 ## Validation plan (before building payments)
 
@@ -111,7 +131,7 @@ Covers scoring (+/−/floor/combo/fast/hint), free-cap model (free score 5,000 �
 3. **Kill/pivot signal:** lots of one-time plays, nobody returns, “Duolingo is enough” with no waitlist.
 4. Only then: accounts + D1 sync, real leagues, payments, AI speaking assessment.
 
-Profitability is **not guaranteed** — English learning is competitive (free incumbents are strong). The wedge is mistake memory + true level + HK-learner explanations + Ng character; distribution and retention decide.
+Profitability is **not guaranteed** — English learning is competitive (free incumbents are strong). The wedge is HK mistake rectification + phrasal-verb mastery + mistake memory + true level + HK-learner explanations + Ng character; distribution and retention decide.
 
 ## Roadmap to enterprise
 
@@ -121,7 +141,7 @@ Accounts + cross-device sync (D1) · real weekly leagues with anti-cheat · spee
 
 - `docs/index.html` — app (UI, sessions, dashboard, notebook, league, premium preview)
 - `docs/logic.js` — shared pure logic
-- `docs/questions.js` — 382 original questions
+- `docs/questions.js` — 524 original questions
 - `worker/worker.js` — optional AI feedback endpoint (wired, not active)
-- `tests/run-tests.mjs` — 87 automated tests
+- `tests/run-tests.mjs` — 131 automated tests
 - `README.md` — this file
