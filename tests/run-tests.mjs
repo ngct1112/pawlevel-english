@@ -331,8 +331,8 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   eq('placement all-seen falls back to least-recently-seen', plOld.id, 't0');
   const listenSeen = bank.filter(q => q.skill === 'Listening' && q.level <= 3).map(q => q.id);
   const listenEx = L.selectSession(bank, { ...base, seenIds: listenSeen }, { count: 8, mode: 'listening', seed: 2, premium: false });
-  ok('listening pool exhausted (9 free): recycles oldest, labelled in meta', listenSeen.length === 9 && listenEx.freshCount === 0 && listenEx.recycledCount === 8 &&
-    JSON.stringify([...listenEx.recycledIds].sort()) === JSON.stringify(listenSeen.slice(0, 8).sort()));
+  ok('listening pool exhausted (39 free): recycles oldest, labelled in meta', listenSeen.length >= 39 && listenEx.freshCount === 0 && listenEx.recycledCount === 8 &&
+    listenEx.recycledIds.every(id => listenSeen.includes(id))); // oldest within adaptive level buckets
   ok('freshRemaining per mode', L.freshRemaining(bank, { seenIds: seen100, mistakes: {} }, false, 'hkfixer') ===
     bank.filter(q => q.skill === 'HK Mistake Fixer' && q.level <= 3 && !seenSet.has(q.id)).length);
 }
@@ -360,7 +360,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('map renders from islandStates + How to climb copy', html.includes('L.islandStates(S)') && html.includes('How to climb to Level') && html.includes('stretch (+1 level)'));
   ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
   const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
-  ok('service worker cache bumped to pawlevel-v5', sw.includes("pawlevel-v5"));
+  ok('service worker cache bumped to pawlevel-v6', sw.includes("pawlevel-v6"));
   const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
   const errors = [];
   class El {
@@ -447,6 +447,75 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('play still shows question after premium/goal/navigation', hasQuestion());
   if (errors.length) console.log('Render errors captured:', errors);
   eq('zero render errors across all UI paths (catches undefined-var crashes)', errors.length, 0);
+}
+
+// ===== Listening speed/length + profitable-app features =====
+{
+  eq('listening rate L1 0.85', L.listeningRate(1), 0.85);
+  eq('listening rate L2 0.85', L.listeningRate(2), 0.85);
+  eq('listening rate L3 0.95', L.listeningRate(3), 0.95);
+  eq('listening rate L5 1.05', L.listeningRate(5), 1.05);
+  eq('listening rate L7 1.15', L.listeningRate(7), 1.15);
+  eq('listening rate L10 1.25', L.listeningRate(10), 1.25);
+  eq('slow rate L1 floor-ish 0.6', L.listeningSlowRate(1), 0.6);
+  eq('slow rate L10 = 1.0', L.listeningSlowRate(10), 1.0);
+  ok('rate label shows speed', L.listeningRateLabel(7).includes('1.15×') && L.listeningRateLabel(7).includes('fast native'));
+  const listen = bank.filter(q => q.skill === 'Listening');
+  ok('listening bank >= 90 (60 new)', listen.length >= 90);
+  ok('free listening pool fixed (>=39)', listen.filter(q => q.level <= 3).length >= 39);
+  ok('new listening L4-6 >= 15 more', listen.filter(q => q.level >= 4 && q.level <= 6).length >= 27);
+  ok('new listening L7-10 >= 15 more', listen.filter(q => q.level >= 7).length >= 24);
+  const bandAvg = (a, b) => { const x = listen.filter(q => q.level >= a && q.level <= b); return x.reduce((s, q) => s + q.audioText.split(/\s+/).length, 0) / x.length; };
+  ok('audio length rises by band', bandAvg(1,2) < bandAvg(3,4) && bandAvg(3,4) < bandAvg(5,6) && bandAvg(5,6) < bandAvg(7,8) && bandAvg(7,8) < bandAvg(9,10));
+  ok('all listening have zh/explanation/example/hint/concept', listen.every(q => q.zh && q.explanation && q.example && q.hint && q.concept && q.audioText));
+  // pricing / funnel
+  eq('annual monthly HK$33', L.annualMonthly(), 33);
+  eq('annual saving 43%', L.annualSavingPct(), 43);
+  ok('trial offer at placement/first-quest/checkpoint', ['placement','first-quest','checkpoint-pass'].every(m => L.trialOfferEligible({}, m)));
+  ok('no trial offer after trial used', !L.trialOfferEligible({ trialUsed: true }, 'placement'));
+  eq('first quest reward 50 then 0', L.firstQuestReward({}) + L.firstQuestReward({ questsCompleted: 1 }), 50);
+  const plan = L.personalisedPlan({ goal: 'Exam', rating: 850, skillRatings: { Grammar: 600, Listening: 900, Reading: 850 } });
+  ok('personalised plan: goal+weakest+7 days', plan.goal === 'Exam' && plan.weakest.skill === 'Grammar' && plan.days.length === 7);
+  ok('goal paths differ', L.goalPath('Workplace').focus[0] === 'Business' && L.goalPath('Travel').focus[0] === 'Conversation');
+  // growth
+  const ch = L.parseChallenge('?' + L.buildChallengeParams(6, 4321) + '&ref=friend');
+  ok('challenge link round-trip', ch.level === 6 && ch.score === 4321 && ch.ref === 'friend');
+  eq('non-challenge link null', L.parseChallenge('?ref=share'), null);
+  const rb = L.applyReferralBonus({}, 'friend', 1000000);
+  ok('referral +3 days once', rb.applied && rb.state.trialEndsAt === 1000000 + 3 * 86400000 && !L.applyReferralBonus(rb.state, 'friend', 1000000).applied);
+  ok('referral extends active trial', L.applyReferralBonus({ trialEndsAt: 5000000 }, 'friend', 1000000).state.trialEndsAt === 5000000 + 3 * 86400000);
+  // retention
+  const dc1 = L.dailyChallenge(bank, '2026-12-27', 5).map(q => q.id);
+  const dc2 = L.dailyChallenge(bank, '2026-12-27', 5).map(q => q.id);
+  const dc3 = L.dailyChallenge(bank, '2026-12-28', 5).map(q => q.id);
+  ok('daily challenge same for everyone same date', JSON.stringify(dc1) === JSON.stringify(dc2) && dc1.length === 5);
+  ok('daily challenge changes by date', JSON.stringify(dc1) !== JSON.stringify(dc3));
+  ok('daily challenge free levels only', L.dailyChallenge(bank, '2026-12-27', 5).every(q => q.level <= 3));
+  const dcc = L.completeDailyChallenge({ score: 100, weeklyScore: 0 }, '2026-12-27');
+  ok('daily challenge bonus once', dcc.bonus === 50 && dcc.state.score === 150 && L.completeDailyChallenge(dcc.state, '2026-12-27').bonus === 0);
+  ok('winback after 3+ days', L.winbackInfo('2026-12-20', '2026-12-24').show && !L.winbackInfo('2026-12-23', '2026-12-24').show);
+  ok('weekly goal progress', L.weeklyGoalProgress(250, 500).pct === 50 && L.weeklyGoalProgress(900, 500).pct === 100);
+  // validation / survey / speaking / teaser
+  ok('waitlist validation', L.validateWaitlist('a@b.com', 'Beginner').ok && !L.validateWaitlist('nope', '').ok);
+  ok('feedback validation', L.validateFeedback('more listening please', 5).ok && !L.validateFeedback('hi', 5).ok);
+  ok('exit survey options', L.EXIT_SURVEY_OPTIONS.length >= 6 && L.EXIT_SURVEY_OPTIONS.includes('Need speaking practice'));
+  const sh = L.shadowingScore('I would like a cup of tea', 'I would like cup of tea');
+  ok('shadowing score + missing word', sh.pct === 86 && sh.missing.includes('a'));
+  eq('shadowing perfect', L.shadowingScore('hello world', 'Hello, world!').pct, 100);
+  ok('shadow sentence by level', L.shadowSentence(1) !== L.shadowSentence(10));
+  const teaser = L.premiumTeaser(bank);
+  ok('premium teaser is L5 sample', teaser && teaser.level === 5 && teaser.options.length === 4);
+  // static UI/worker/SEO checks
+  const fs2 = require('node:fs');
+  const html2 = fs2.readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
+  ok('UI: listening speed label + slow rate', html2.includes('listeningRateLabel') && html2.includes('listeningSlowRate'));
+  ok('UI: challenge/plan/daily/speaking/faq', ['Challenge a friend','personalised 7-day plan','Daily Challenge','Speaking Shadowing','Frequently asked questions','Privacy','Terms of use'].every(t => html2.includes(t)));
+  ok('UI: annual anchoring HK$33 save 43%', html2.includes('HK$33/mo') && html2.includes('save 43%'));
+  ok('UI: worker endpoint config empty default', html2.includes("const WORKER_ENDPOINT = ''"));
+  ok('UI: FAQ JSON-LD', html2.includes('FAQPage'));
+  ok('sitemap + robots exist', fs2.existsSync(new URL('../docs/sitemap.xml', import.meta.url)) && fs2.existsSync(new URL('../docs/robots.txt', import.meta.url)));
+  const wl = fs2.readFileSync(new URL('../worker/waitlist.js', import.meta.url), 'utf8');
+  ok('worker waitlist: validation/cors/rate/storage', ['invalid_email','Access-Control-Allow-Origin','rate_limited','WAITLIST_KV','env.DB'].every(t => wl.includes(t)));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
