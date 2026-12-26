@@ -19,7 +19,9 @@
     { level: 10, name: 'Grandmaster', title: 'Legendary English', icon: '👑', color: '#eab308', cefr: 'C2', threshold: 19000, canDo: 'Operate at near-native precision in academic, professional and creative English.' }
   ];
 
-  const FREE_LEVEL_CAP = 3; // Free plan: Levels 1-3. Premium unlocks 4-10.
+  const FREE_LEVEL_CAP = 3; // Free: Daily Quest + Levels 1-3. Premium: all modes + Levels 4-10.
+  const GAME_START_RATING = 490; // Everyone's game starts at Level 1. Placement never changes this.
+  const LEVEL_MODEL_VERSION = 2;
   const SKILLS = ['HK Mistake Fixer','Phrasal Verbs','Vocabulary','Grammar','Listening','Reading','Idioms','Business','Conversation','Spelling','Prepositions','Sentence Building'];
 
   function levelForScore(score) {
@@ -38,8 +40,8 @@
   // free users keep banking points, so upgrading later counts instantly.
   function levelForPlan(score, premium) { return LEVELS[capLevel(levelForScore(score).level, premium) - 1]; }
 
-  /* ===== True Level Rating: ability, not effort =====
-     Paw Points (score) show effort and only go up-ish. True Level Rating shows ability:
+  /* ===== Game score: ability, not effort =====
+     Paw Points (score) show effort and only go up-ish. Game score shows ability:
      an Elo/IRT-style estimate on a 400-2400 scale, 180 points per level band.
      Level is determined by rating + evidence gates, never by points alone.
      "Points show effort. Rating shows ability. Your level needs ability + proof." */
@@ -113,13 +115,64 @@
     return { overall, weakest, blocking, balanced: !blocking };
   }
   function seedRating(state) {
-    // Conservative migration for old saves: placement level if known, else the lower of
-    // unlocked level and score level, capped at free summit. Always provisional.
+    // Game rating only. Placement is an English estimate and never seeds the game.
     if (state && typeof state.rating === 'number') return state.rating;
-    let lv = 1;
-    if (state && state.placement && state.placement.level) lv = state.placement.level;
-    else if (state) lv = Math.min(state.unlockedLevel || 1, levelForScore(state.score || 0).level, FREE_LEVEL_CAP);
-    return ratingBand(Math.max(1, Math.min(10, lv))).lo + 40;
+    return GAME_START_RATING;
+  }
+  function placementRecord(estimate, date) {
+    const est = estimate || {};
+    const level = Math.max(1, Math.min(10, est.level || 1));
+    return { level, cefr: est.cefr || LEVELS[level - 1].cefr, date: date || null,
+      correct: est.correct || 0, total: est.total || 0,
+      weakestSkill: est.weakestSkill ? (est.weakestSkill.skill || est.weakestSkill) : null };
+  }
+  // Placement stores ONLY the English estimate. It must not touch rating,
+  // skill ratings, islands/unlockedLevel, points, or Premium.
+  function applyPlacement(state, estimate, date) {
+    const s = Object.assign({}, state || {});
+    const rec = placementRecord(estimate, date);
+    s.placement = rec;
+    s.placementLevel = rec.level;
+    s.placementCefr = rec.cefr;
+    s.placementDate = rec.date;
+    s.levelModelVersion = LEVEL_MODEL_VERSION;
+    return s;
+  }
+  function placementOf(state) {
+    if (!state) return null;
+    if (state.placement && state.placement.level) return placementRecord(state.placement, state.placement.date || state.placementDate || null);
+    if (state.placementLevel) return placementRecord({ level: state.placementLevel, cefr: state.placementCefr }, state.placementDate || null);
+    return null;
+  }
+  // One-time fix for saves where placement seeded the game rating (e.g. English
+  // estimate Level 4 looked like game Level 4 without Premium). Earned progress
+  // with >=40 rated answers is kept. Points/mistakes/streak/seen are kept.
+  function migrateLevelModel(state) {
+    const s = Object.assign({}, state || {});
+    const placement = placementOf(s);
+    if (placement) { s.placement = placement; s.placementLevel = placement.level;
+      s.placementCefr = placement.cefr; s.placementDate = placement.date; }
+    if (s.levelModelVersion >= LEVEL_MODEL_VERSION) return { state: s, migrated: false, reset: false };
+    const rated = s.ratedCount || 0;
+    let reset = false;
+    if (placement && rated < 40) {
+      s.rating = GAME_START_RATING;
+      s.skillRatings = {};
+      s.unlockedLevel = 1;
+      // Placement answers were an estimate, not game evidence.
+      s.ratedCount = Math.max(0, rated - Math.min(15, placement.total || 15));
+      if (s.ratedCount === 0) s.ratedBySkill = {};
+      s.levelFixNoticePending = true;
+      reset = true;
+    }
+    s.levelModelVersion = LEVEL_MODEL_VERSION;
+    return { state: s, migrated: true, reset };
+  }
+  function gameLevel(state) {
+    const tl = trueLevel(state || {});
+    return { level: tl.displayLevel, ratingLevel: tl.level, rating: tl.rating,
+      info: LEVELS[tl.displayLevel - 1], cefr: LEVELS[tl.displayLevel - 1].cefr,
+      placement: placementOf(state || {}) };
   }
   function trueLevel(state) {
     const rating = seedRating(state || {});
@@ -128,7 +181,7 @@
     const bal = skillBalance(Object.assign({}, state, { rating }));
     const unlocked = (state && state.unlockedLevel) || 1;
     const planCap = (state && state.premium) ? 10 : FREE_LEVEL_CAP;
-    // Island you stand on = furthest of (claimed island, provisional true level), capped by plan.
+    // Island you stand on = furthest of (claimed island, provisional game level), capped by plan.
     // Rating crossing a band opens the island provisionally; a later rating dip does not
     // instantly demote a claimed island (atRisk/recalibrating instead).
     const displayLevel = Math.max(Math.min(unlocked, planCap), Math.min(level, planCap), 1);
@@ -138,56 +191,64 @@
       atRisk: ev.rated >= 40 && level < unlocked, // sustained evidence below unlocked: recalibrating, no instant demotion
       nextBand: level < 10 ? ratingBand(level + 1).lo : null };
   }
-  // Checkpoint exam: 20 fresh unseen mixed-skill questions at target level, >=75% to pass
-  // (15/20 is statistically far above 25% guessing). Fresh first; repeats only if fewer
-  // than 20 fresh remain, recycled least-recently-seen first and reported in meta so the
-  // result screen can say so honestly.
+  // Checkpoint: Levels 2-3 are easy/free (10 questions, pass at 70%) and optional
+  // if rating + 10 rated answers already opened the island. Level 4+ is Premium
+  // proof: 20 fresh questions, pass at 75%. Fresh first; repeats only if too few
+  // fresh remain, recycled least-recently-seen first and reported honestly.
+  function checkpointSpec(targetLevel) {
+    const target = Math.max(2, Math.min(10, targetLevel || 2));
+    return target <= FREE_LEVEL_CAP
+      ? { target, count: 10, passPct: 0.7, passCount: 7, required: false, premium: false }
+      : { target, count: 20, passPct: 0.75, passCount: 15, required: true, premium: true };
+  }
   function seenOrderMap(state) { const m = new Map(); ((state && state.seenIds) || []).forEach((id, i) => m.set(id, i)); return m; }
   function selectCheckpointWithMeta(bank, state, targetLevel, seed) {
     const rand = seededRand(seed || 12345);
     const seen = new Set((state && state.seenIds) || []);
     const order = seenOrderMap(state);
     const target = Math.max(2, Math.min(10, targetLevel || 2));
+    const count = checkpointSpec(target).count;
     let pool = bank.filter(q => q.type !== 'build' && q.level <= target && q.level >= target - 1);
-    if (pool.filter(q => !seen.has(q.id)).length < 20) pool = bank.filter(q => q.type !== 'build' && q.level <= target);
+    if (pool.filter(q => !seen.has(q.id)).length < count) pool = bank.filter(q => q.type !== 'build' && q.level <= target);
     const shuffled = pool.map(q => ({ q, r: rand() })).sort((a, b) => a.r - b.r).map(x => x.q);
     const fresh = shuffled.filter(q => !seen.has(q.id));
     const old = shuffled.filter(q => seen.has(q.id))
       .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0)); // least-recently-seen first
     const picked = [], skillCount = {};
     for (const q of fresh) {
-      if (picked.length >= 20) break;
-      if ((skillCount[q.skill] || 0) >= 4 && fresh.length >= 20) continue; // mixed skills
+      if (picked.length >= count) break;
+      if ((skillCount[q.skill] || 0) >= 4 && fresh.length >= count) continue; // mixed skills
       picked.push(q); skillCount[q.skill] = (skillCount[q.skill] || 0) + 1;
     }
     // Skill cap must never pull a repeat ahead of a fresh question: fill fresh first.
-    if (picked.length < 20) for (const q of fresh) { if (picked.length >= 20) break; if (!picked.includes(q)) picked.push(q); }
-    if (picked.length < 20) for (const q of old) { if (picked.length >= 20) break; if (!picked.includes(q)) picked.push(q); }
+    if (picked.length < count) for (const q of fresh) { if (picked.length >= count) break; if (!picked.includes(q)) picked.push(q); }
+    if (picked.length < count) for (const q of old) { if (picked.length >= count) break; if (!picked.includes(q)) picked.push(q); }
     const recycled = picked.filter(q => seen.has(q.id));
     return { questions: picked, freshCount: picked.length - recycled.length,
       recycledCount: recycled.length, recycledIds: recycled.map(q => q.id),
-      unseenInPool: fresh.length, poolSize: pool.length, exhausted: fresh.length < 20 };
+      unseenInPool: fresh.length, poolSize: pool.length, exhausted: fresh.length < count, spec: checkpointSpec(target) };
   }
   function selectCheckpoint(bank, state, targetLevel, seed) {
     return selectCheckpointWithMeta(bank, state, targetLevel, seed).questions;
   }
-  function checkpointResult(answers) {
+  function checkpointResult(answers, targetLevel) {
     const total = (answers || []).length, correct = (answers || []).filter(a => a.correct).length;
     const bySkill = {};
     (answers || []).forEach(a => { bySkill[a.skill] = bySkill[a.skill] || { seen: 0, correct: 0 }; bySkill[a.skill].seen++; if (a.correct) bySkill[a.skill].correct++; });
     const pct = total ? correct / total : 0;
-    return { total, correct, pct, passed: total >= 20 && pct >= 0.75, bySkill, ratingAdjustment: total >= 20 ? (pct >= 0.75 ? 10 : -10) : 0 };
+    const spec = checkpointSpec(targetLevel || (total <= 10 ? 2 : 4));
+    const passed = total >= spec.count && correct >= spec.passCount && pct >= spec.passPct;
+    return { total, correct, pct, passed, bySkill, spec,
+      ratingAdjustment: total >= spec.count ? (passed ? 10 : -10) : 0 };
   }
 
-  // Checkpoint targets the NEXT true level (readiness proof), never stale unlockedLevel+1.
-  // Free users may take the Level 4 checkpoint as a sample proof; playing Level 4 quests
-  // stays Premium. Free checkpoint target is capped at 4 so it cannot farm Premium content.
+  // Checkpoint targets the next game level. L2/L3 checkpoints are free; the
+  // Level 4+ checkpoint is a Premium mode (no free sample — simple rule).
   function checkpointTargetLevel(state) {
     const tl = trueLevel(state || {});
-    if (tl.level >= 10) return 10;
-    let target = tl.level + 1;
-    if (!(state && state.premium)) target = Math.min(target, FREE_LEVEL_CAP + 1);
-    return Math.max(2, Math.min(10, target));
+    const current = Math.max(tl.displayLevel, Math.min(tl.level, (state && state.premium) ? 10 : FREE_LEVEL_CAP));
+    if (current >= 10) return 10;
+    return Math.max(2, Math.min(10, current + 1));
   }
   // Plain-language climb maths for the home gate area: exact remaining amounts.
   function climbInfo(state) {
@@ -200,26 +261,32 @@
     return { trueLevel: tl.level, displayLevel: tl.displayLevel, rating: tl.rating, status: tl.status,
       nextLevel: next ? next.level : null, ratingNeeded,
       pointsToNext: next ? Math.max(0, ratingNeeded - tl.rating) : 0,
-      rated: ev.rated, ratedNeeded: 40, ratedRemaining: Math.max(0, 40 - ev.rated),
-      skillsRated: ev.skillsRated, skillsNeeded: 4, skillsRemaining: Math.max(0, 4 - ev.skillsRated),
-      balanced: bal.balanced, blocking: bal.blocking,
-      checkpointTarget: target, checkpointPassed,
-      checkpointFreeSample: !(state && state.premium) && target === FREE_LEVEL_CAP + 1,
+      rated: ev.rated, ratedNeeded: next && next.level <= FREE_LEVEL_CAP ? 10 : 40,
+      ratedRemaining: Math.max(0, (next && next.level <= FREE_LEVEL_CAP ? 10 : 40) - ev.rated),
+      skillsRated: ev.skillsRated, skillsNeeded: next && next.level <= FREE_LEVEL_CAP ? 0 : 4,
+      skillsRemaining: next && next.level <= FREE_LEVEL_CAP ? 0 : Math.max(0, 4 - ev.skillsRated),
+      balanced: next && next.level <= FREE_LEVEL_CAP ? true : bal.balanced, blocking: bal.blocking,
+      checkpointTarget: target, checkpointPassed, checkpointSpec: checkpointSpec(target),
+      checkpointRequired: !!(next && next.level > FREE_LEVEL_CAP),
+      checkpointFreeSample: false,
       stretchLevel: Math.min((state && state.premium) ? 10 : FREE_LEVEL_CAP, tl.level + 1),
       stretchCappedByFreePlan: !(state && state.premium) && tl.level >= FREE_LEVEL_CAP,
       atRisk: tl.atRisk };
   }
   function gateReasonText(state) {
     const c = climbInfo(state || {});
+    if (c.nextLevel && c.nextLevel > FREE_LEVEL_CAP && !(state && state.premium))
+      return 'Premium opens Levels 4–10 + all modes';
     const parts = [];
-    if (c.pointsToNext > 0) parts.push('+' + c.pointsToNext + ' rating points');
-    if (c.ratedRemaining > 0) parts.push(c.ratedRemaining + ' more rated questions (' + c.rated + '/40)');
+    if (c.pointsToNext > 0) parts.push('+' + c.pointsToNext + ' level points');
+    if (c.ratedRemaining > 0) parts.push(c.ratedRemaining + ' more answers (' + c.rated + '/' + c.ratedNeeded + ')');
     if (c.skillsRemaining > 0) parts.push(c.skillsRemaining + ' more skill' + (c.skillsRemaining > 1 ? 's' : '') + ' (' + c.skillsRated + '/4)');
     if (!c.balanced && c.blocking) parts.push('balance ' + c.blocking.skill + ' (L' + c.blocking.level + ')');
-    if (!c.checkpointPassed) parts.push('pass the Level ' + c.checkpointTarget + ' checkpoint (75%)');
-    return parts.length ? parts.join(' · ') : 'ready — keep playing to confirm';
+    if (c.checkpointRequired && !c.checkpointPassed)
+      parts.push('pass Level ' + c.checkpointTarget + ' checkpoint (' + c.checkpointSpec.passCount + '/' + c.checkpointSpec.count + ')');
+    return parts.length ? parts.join(' · ') : 'ready — keep playing';
   }
-  // Island map states. A level at/below the user's true level (within plan) is NEVER locked:
+  // Island map states. A level at/below the user's game level (within plan) is NEVER locked:
   // below = reached, equal (or claimed above a dipped rating) = current "You are here".
   function islandStates(state) {
     const tl = trueLevel(state || {});
@@ -234,23 +301,26 @@
         label = '📍 You are here · ' + mark + (tl.atRisk && l.level > tl.level ? ' · ⚠️ recalibrating' : '') + (!(state && state.premium) && l.level === FREE_LEVEL_CAP ? ' · 🏔️ free summit' : '');
         reason = tl.atRisk && l.level > tl.level ? 'Rating dipped below this island — no instant demotion; review mistakes and re-prove it' : 'Your current island'; }
       else if (l.level > planCap) { st = 'premium'; label = '🔒 Premium';
-        reason = l.level <= tl.level ? 'Your estimate already reached here — Premium to play it' : 'Premium unlocks Levels 4–10'; }
+        reason = 'Premium opens Levels 4–10 + all modes'; }
       else if (l.level === current + 1) { st = 'next-locked'; label = '🔒 Next island'; reason = gateReasonText(state || {}); }
-      else { st = 'locked'; label = '🔒 Locked'; reason = 'Reach Level ' + (l.level - 1) + ' first · rating ' + ratingBand(l.level).lo + '+'; }
+      else { st = 'locked'; label = '🔒 Locked'; reason = 'Reach Level ' + (l.level - 1) + ' first'; }
       return { level: l.level, name: l.name, icon: l.icon, color: l.color, cefr: l.cefr, title: l.title,
         state: st, label, reason, locked: st === 'next-locked' || st === 'locked' || st === 'premium',
         current: st === 'current', reached: st === 'reached', provisional: !confirmed, confirmed };
     });
   }
-  // Auto-sync claimed island when rating crosses a band with minimal evidence (>=10 rated
-  // first attempts, or a placement). No manual claim button; never demotes.
+  // Game island auto-opens when rating crosses a band with >=10 rated answers,
+  // or a checkpoint for that level was passed. Placement never opens an island.
+  // Early levels are meant to be fast; never demotes a claimed island.
   function autoSyncUnlocked(state) {
     const claimed = (state && state.unlockedLevel) || 1;
     const tl = trueLevel(state || {});
     const planCap = (state && state.premium) ? 10 : FREE_LEVEL_CAP;
-    const hasEvidence = tl.evidence.rated >= 10 || !!(state && state.placement);
-    const target = hasEvidence ? Math.min(tl.level, planCap) : claimed;
-    const unlockedLevel = Math.max(claimed, target);
+    const ratingTarget = tl.evidence.rated >= 10 ? Math.min(tl.level, planCap) : claimed;
+    const passed = Object.keys((state && state.checkpoints) || {})
+      .filter(k => state.checkpoints[k]).map(Number).filter(n => n >= 2 && n <= planCap);
+    const checkpointTarget = passed.length ? Math.max.apply(null, passed) : claimed;
+    const unlockedLevel = Math.max(claimed, ratingTarget, checkpointTarget);
     return { unlockedLevel, changed: unlockedLevel !== claimed, provisional: tl.status !== 'Confirmed' };
   }
 
@@ -297,15 +367,16 @@
     const ev = tl.evidence;
     const bal = tl.balance;
     const ratingNeeded = ratingBand(nxt.level).lo;
-    const gates = { rating, ratingNeeded, ratingOk: rating >= ratingNeeded,
-      evidenceOk: ev.rated >= 40 && ev.skillsRated >= 4, rated: ev.rated, skillsRated: ev.skillsRated,
-      balanceOk: bal.balanced, weakest: bal.weakest, blocking: bal.blocking,
-      checkpointTarget: checkpointTargetLevel(state || {}),
-      checkpointOk: !!((state && state.checkpoints) && (state.checkpoints[cur.level] || state.checkpoints[nxt.level])) };
-    // Actionable proof gates first; rating points are the climb itself (island auto-opens
-    // provisionally on crossing, so there is no manual claim moment). Premium only blocks
-    // once proof is done or the true level is already above the free cap — a free L3 user
-    // can still take the Level 4 checkpoint sample.
+    const early = nxt.level <= FREE_LEVEL_CAP; // L2/L3: fast, no checkpoint burden
+    const gates = { rating, ratingNeeded, ratingOk: rating >= ratingNeeded, early,
+      evidenceOk: early ? ev.rated >= 10 : ev.rated >= 40 && ev.skillsRated >= 4,
+      rated: ev.rated, ratedNeeded: early ? 10 : 40, skillsRated: ev.skillsRated,
+      balanceOk: early ? true : bal.balanced, weakest: bal.weakest, blocking: bal.blocking,
+      checkpointTarget: checkpointTargetLevel(state || {}), checkpointSpec: checkpointSpec(nxt.level),
+      checkpointRequired: !early,
+      checkpointOk: early || !!((state && state.checkpoints) && (state.checkpoints[cur.level] || state.checkpoints[nxt.level])) };
+    // Early levels: rating + 10 answers opens the island (checkpoint optional).
+    // Level 4+: full anti-luck proof, and Premium for free users.
     if (!gates.evidenceOk) return { ok: false, reason: 'evidence', current: cur, next: nxt, gates };
     if (!gates.balanceOk) return { ok: false, reason: 'balance', current: cur, next: nxt, gates };
     if (!gates.checkpointOk) return { ok: false, reason: 'checkpoint', current: cur, next: nxt, gates };
@@ -549,6 +620,29 @@
       }
       for (const x of recycled) { if (picked.length >= count) break; if (tryPick(x, false)) recycledIds.push(x.q.id); }
     }
+    // Daily Quest is the free taste of the selling points: at least 2 fresh
+    // HK-mistake / phrasal-verb questions when available (one of each if possible).
+    if (mode === 'daily' && count >= 5) {
+      const isTaste = q => q.skill === 'HK Mistake Fixer' || q.skill === 'Phrasal Verbs';
+      const tasteFresh = scored.filter(x => isTaste(x.q) && !pickedIds.has(x.q.id));
+      const need = Math.min(2, tasteFresh.length + picked.filter(x => isTaste(x.q)).length)
+        - picked.filter(x => isTaste(x.q)).length;
+      for (let n = 0; n < need; n++) {
+        const haveHk = picked.some(x => x.q.skill === 'HK Mistake Fixer');
+        const havePv = picked.some(x => x.q.skill === 'Phrasal Verbs');
+        const cand = tasteFresh.find(x => !pickedIds.has(x.q.id) &&
+          ((!haveHk && x.q.skill === 'HK Mistake Fixer') || (!havePv && x.q.skill === 'Phrasal Verbs')))
+          || tasteFresh.find(x => !pickedIds.has(x.q.id));
+        if (!cand) break;
+        // Swap out the lowest-scored non-taste pick so count/no-repeat stay intact.
+        let swapIdx = -1;
+        for (let i = picked.length - 1; i >= 0; i--)
+          if (!isTaste(picked[i].q) && (swapIdx < 0 || picked[i].s < picked[swapIdx].s)) swapIdx = i;
+        if (swapIdx < 0) break;
+        pickedIds.delete(picked[swapIdx].q.id);
+        picked[swapIdx] = cand; pickedIds.add(cand.q.id);
+      }
+    }
     // Ramp: warm-up below/at first, stretch questions last — the quest gets harder.
     picked.sort((a, b) => (a.q.level - b.q.level) || (b.s - a.s));
     return { questions: picked.map(x => x.q), freshCount, recycledCount: recycledIds.length,
@@ -664,11 +758,10 @@
     if (s.weekStart !== wk) { s.lastWeekScore = s.weeklyScore || 0; s.weeklyScore = 0; s.weekStart = wk; return { state: s, reset: true }; }
     return { state: s, reset: false };
   }
-  // Placement seeds a new user; for an established user it only nudges (no rating gaming by retake).
+  // Deprecated: placement is only an English estimate now. It never changes
+  // game rating, for new or established users.
   function blendPlacement(currentRating, ratedCount, placementRating) {
-    if (!ratedCount || ratedCount < 15) return clampRating(placementRating);
-    const w = ratedCount >= 100 ? 0.15 : 0.35;
-    return clampRating(currentRating * (1 - w) + placementRating * w);
+    return clampRating(currentRating || GAME_START_RATING);
   }
   function unseenRemaining(bank, state, premium) {
     const seen = new Set((state && state.seenIds) || []);
@@ -739,6 +832,49 @@
         Math.round(listeningRatingFactor(plays) * 100) + '% points + rating' };
   }
 
+  /* ===== Free vs Premium modes (simple rule) =====
+     Free: Find My Level + Daily Quest + Mistake Review (+ L2/L3 checkpoint).
+     Premium: every other mode + Levels 4-10. Trial counts as Premium. */
+  const FREE_MODES = ['placement', 'daily', 'review'];
+  const PREMIUM_MODES = ['quick', 'weak', 'hkfixer', 'phrasal', 'business',
+    'listening', 'speaking', 'dailychallenge'];
+  function modeAccess(mode, state, now) {
+    const premium = isPremiumActive(state || {}, now) || !!((state && state.premium) && !(state && state.trialEndsAt));
+    if (FREE_MODES.includes(mode)) return { mode, free: true, locked: false, premium };
+    if (mode === 'checkpoint') {
+      const target = checkpointTargetLevel(state || {});
+      const free = target <= FREE_LEVEL_CAP;
+      return { mode, free, locked: !free && !premium, premium, checkpointTarget: target,
+        reason: free ? 'Free checkpoint' : 'Premium checkpoint' };
+    }
+    return { mode, free: false, locked: !premium, premium, reason: 'Premium mode' };
+  }
+  function isModeLocked(mode, state, now) { return modeAccess(mode, state, now).locked; }
+
+  /* ===== Daily Quest countdown + time bonus ===== */
+  const DAILY_QUEST_SECONDS = 300; // 5:00 for 10 questions
+  function dailyTimeBonus(secondsLeft) {
+    const left = Math.max(0, Math.floor(secondsLeft || 0));
+    return left >= 120 ? 30 : left >= 60 ? 20 : left > 0 ? 10 : 0;
+  }
+  function formatCountdown(secondsLeft) {
+    const left = Math.max(0, Math.ceil(secondsLeft || 0));
+    return Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+  }
+  // Bonus only on the first Daily Quest finished each day (slow finish still
+  // uses it up, so replaying cannot farm the bonus).
+  function completeDailyQuestTimer(state, dateStr, secondsLeft) {
+    const s = Object.assign({}, state || {});
+    if (s.dailyQuestBonusDate === dateStr)
+      return { state: s, bonus: 0, alreadyDone: true, secondsLeft: Math.max(0, secondsLeft || 0) };
+    const bonus = dailyTimeBonus(secondsLeft);
+    s.dailyQuestBonusDate = dateStr;
+    s.lastDailyTimeBonus = bonus;
+    s.score = (s.score || 0) + bonus;
+    s.weeklyScore = (s.weeklyScore || 0) + bonus;
+    return { state: s, bonus, alreadyDone: false, secondsLeft: Math.max(0, secondsLeft || 0) };
+  }
+
   /* ===== Pricing / conversion ===== */
   const PRICING = { monthly: 58, annual: 398, currency: 'HK$' };
   function annualMonthly() { return Math.round(PRICING.annual / 12); } // HK$33/mo
@@ -771,7 +907,8 @@
   function personalisedPlan(state) {
     const goal = (state && state.goal) || 'Workplace'; const path = goalPath(goal); const weak = weakestSkill(state || {});
     const tl = trueLevel(state || {});
-    const days = [
+    const premium = isPremiumActive(state || {}) || !!((state && state.premium) && !(state && state.trialEndsAt));
+    const days = premium ? [
       'Day 1: Daily Quest (10 fresh) + review any due mistakes',
       'Day 2: ' + path.focus[0] + ' quest — your ' + goal.toLowerCase() + ' focus',
       'Day 3: Weak-spot training on ' + weak.skill + (weak.level ? ' (your weakest, L' + weak.level + ')' : ''),
@@ -779,6 +916,14 @@
       'Day 5: ' + path.focus[1] + ' quest + Mistake Review',
       'Day 6: ' + path.focus[2] + ' quest, stretch questions +1 level',
       'Day 7: Checkpoint practice + share your result with a friend'
+    ] : [
+      'Day 1: Daily Quest + review any due mistakes',
+      'Day 2: Daily Quest — beat the 5:00 timer for a bonus',
+      'Day 3: Daily Quest + Mistake Review',
+      'Day 4: Daily Quest — HK mistakes + phrasal verbs inside',
+      'Day 5: Daily Quest + Mistake Review',
+      'Day 6: Daily Quest — climb to the next island',
+      'Day 7: Daily Quest + share your result with a friend'
     ];
     return { goal, focus: path.focus, weekly: path.weekly, weakest: weak, level: tl.level, days };
   }
@@ -989,7 +1134,24 @@
     ['sound', 'dark', 'zh', 'goal', 'dailyGoal', 'weeklyGoal'].forEach(k => {
       if (newer[k] !== undefined) out[k] = newer[k];
     });
-    if (newer.placement) out.placement = newer.placement;
+    const placement = placementOf(newer) || placementOf(older);
+    if (placement) { out.placement = placement; out.placementLevel = placement.level;
+      out.placementCefr = placement.cefr; out.placementDate = placement.date; }
+    out.levelModelVersion = Math.max(num(a.levelModelVersion), num(b.levelModelVersion)) || null;
+    out.levelFixNoticePending = !!(a.levelFixNoticePending || b.levelFixNoticePending);
+    // If one save is pre-fix (placement seeded rating) and the other is fixed,
+    // trust the fixed save's game level so merging cannot re-inflate it.
+    const aFixed = num(a.levelModelVersion) >= LEVEL_MODEL_VERSION;
+    const bFixed = num(b.levelModelVersion) >= LEVEL_MODEL_VERSION;
+    if (aFixed !== bFixed) {
+      const fixed = aFixed ? a : b;
+      out.rating = num(fixed.rating) || GAME_START_RATING;
+      out.unlockedLevel = Math.max(1, Math.min(10, fixed.unlockedLevel || 1));
+      out.skillRatings = Object.assign({}, fixed.skillRatings || {});
+      out.ratedCount = num(fixed.ratedCount);
+      out.ratedBySkill = Object.assign({}, fixed.ratedBySkill || {});
+    }
+    out.dailyQuestBonusDate = [a.dailyQuestBonusDate, b.dailyQuestBonusDate].filter(Boolean).sort().pop() || null;
     out.lastExportAt = Math.max(num(a.lastExportAt), num(b.lastExportAt)) || null;
     out.dailyChallengeDone = [a.dailyChallengeDone, b.dailyChallengeDone].filter(Boolean).sort().pop() || null;
     out.challengeSeen = !!(a.challengeSeen || b.challengeSeen);
@@ -1007,5 +1169,5 @@
     return out;
   }
 
-  return { mergeProgress, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, PLACEMENT_QUESTIONS, PLACEMENT_START_LEVEL, PLACEMENT_SKILL_GROUPS, pointsForLevel, pointsLabel, POINTS_RULES, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
+  return { mergeProgress, GAME_START_RATING, LEVEL_MODEL_VERSION, placementRecord, applyPlacement, placementOf, migrateLevelModel, gameLevel, checkpointSpec, FREE_MODES, PREMIUM_MODES, modeAccess, isModeLocked, DAILY_QUEST_SECONDS, dailyTimeBonus, formatCountdown, completeDailyQuestTimer, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, PLACEMENT_QUESTIONS, PLACEMENT_START_LEVEL, PLACEMENT_SKILL_GROUPS, pointsForLevel, pointsLabel, POINTS_RULES, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
 });
