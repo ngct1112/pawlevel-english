@@ -239,3 +239,14 @@ Verdict: the learning core (HK wedge + English estimate + game climb + mistake m
 3. Optional: set var `ALLOWED_ORIGIN=https://ngct1112.github.io`.
 4. Copy the Worker URL into `WORKER_ENDPOINT` in `docs/index.html` and redeploy the site. Until then the app honestly stores waitlist/feedback on-device only.
 
+
+## UI/UX audit & revision (27 Dec 2026)
+
+Full heuristic audit in [`UX-AUDIT.md`](UX-AUDIT.md) (scores, P0/P1/P2 issues, per-screen changes).
+Headlines: one design-token system (semantic colour only, no rainbow cards), home order
+hero → level summary → quests (Free, then Premium) → level map → points → account → questions,
+one primary Daily Quest action with an unmistakable outline Check-my-level action, locked cards
+state benefit + “See Premium”, play screen tags reduced with ✓/✕ answer states, hint wording
+“earn 4 fewer pts”, Premium admin buttons and blurred teaser removed, 48px targets, AA contrast,
+aria-current navigation, quit confirmation. Product rules unchanged. 481 tests pass.
+No screenshot pass (no headless browser in the build environment) — CSS/DOM audit + VM click-through.
