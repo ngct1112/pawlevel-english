@@ -268,6 +268,7 @@
       // Main selling point: HK mistake rectification + phrasal verbs feature in mixed quests.
       if ((mode === 'daily' || mode === 'quick' || mode === 'weak') && (q.skill === 'HK Mistake Fixer' || q.skill === 'Phrasal Verbs')) s += 12;
       if ((state.recentIds || []).includes(q.id)) s -= 60; // avoid immediate repeats
+      if ((state.seenIds || []).includes(q.id)) s -= 220; else s += 60; // unseen first: content lasts, rating credit stays available
       s += rand() * 22; // variety
       return { q, s };
     }).sort((a, b) => b.s - a.s);
@@ -353,5 +354,60 @@
   ];
   function unlockedAchievements(state) { return ACHIEVEMENTS.filter(a => { try { return a.test(state); } catch (e) { return false; } }).map(a => a.id); }
 
-  return { LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, selectCheckpoint, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
+
+  /* ===== PM audit fixes: trial, streak freeze, weekly reset, placement blend, lessons ===== */
+  const TRIAL_DAYS = 7;
+  function trialStatus(state, now) {
+    const t = now || Date.now();
+    if (state && state.premiumPaid) return { active: true, paid: true, daysLeft: null };
+    const end = state && state.trialEndsAt;
+    if (end && t < end) return { active: true, trial: true, daysLeft: Math.ceil((end - t) / 86400000) };
+    return { active: false, trial: false, used: !!(state && state.trialUsed), daysLeft: 0 };
+  }
+  function startTrial(state, now) {
+    const s = Object.assign({}, state || {});
+    if (s.trialUsed) return { state: s, started: false, reason: 'trial-already-used' };
+    s.trialUsed = true; s.trialEndsAt = (now || Date.now()) + TRIAL_DAYS * 86400000; s.premium = true;
+    return { state: s, started: true, endsAt: s.trialEndsAt };
+  }
+  function expireTrial(state, now) {
+    const s = Object.assign({}, state || {});
+    if (!s.premiumPaid && s.trialEndsAt && (now || Date.now()) >= s.trialEndsAt) { s.premium = false; return { state: s, expired: true }; }
+    return { state: s, expired: false };
+  }
+  function isPremiumActive(state, now) { return trialStatus(state, now).active; }
+  // One missed day does not kill a streak if a freeze is banked (earn 1 per 7-day streak, max 2).
+  function streakWithFreeze(lastDayStr, todayStr, currentStreak, freezes) {
+    if (!lastDayStr) return { streak: 1, freezes: freezes || 0, usedFreeze: false };
+    if (lastDayStr === todayStr) return { streak: Math.max(1, currentStreak || 1), freezes: freezes || 0, usedFreeze: false };
+    const diff = Math.round((new Date(todayStr + 'T00:00:00Z') - new Date(lastDayStr + 'T00:00:00Z')) / 86400000);
+    if (diff === 1) { const st = (currentStreak || 0) + 1; return { streak: st, freezes: Math.min(2, (freezes || 0) + (st % 7 === 0 ? 1 : 0)), usedFreeze: false }; }
+    if (diff === 2 && (freezes || 0) > 0) return { streak: (currentStreak || 0) + 1, freezes: freezes - 1, usedFreeze: true };
+    return { streak: 1, freezes: freezes || 0, usedFreeze: false };
+  }
+  function weekKey(dateStr) { const d = new Date(dateStr + 'T00:00:00Z'); const day = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - day); return d.toISOString().slice(0, 10); }
+  function weeklyReset(state, todayStr) {
+    const s = Object.assign({}, state || {}); const wk = weekKey(todayStr);
+    if (s.weekStart !== wk) { s.lastWeekScore = s.weeklyScore || 0; s.weeklyScore = 0; s.weekStart = wk; return { state: s, reset: true }; }
+    return { state: s, reset: false };
+  }
+  // Placement seeds a new user; for an established user it only nudges (no rating gaming by retake).
+  function blendPlacement(currentRating, ratedCount, placementRating) {
+    if (!ratedCount || ratedCount < 15) return clampRating(placementRating);
+    const w = ratedCount >= 100 ? 0.15 : 0.35;
+    return clampRating(currentRating * (1 - w) + placementRating * w);
+  }
+  function unseenRemaining(bank, state, premium) {
+    const seen = new Set((state && state.seenIds) || []);
+    const maxLevel = premium ? 10 : FREE_LEVEL_CAP;
+    return bank.filter(q => q.level <= maxLevel && !seen.has(q.id)).length;
+  }
+  const LESSONS = {
+    hkfixer: { title: '🇭🇰 30-second lesson: 3 HK traps', lines: ['discuss about ❌ → discuss ✅ (discuss already means talk about)', 'open the light ❌ → turn on the light ✅', 'I very like it ❌ → I like it very much ✅'], tip: 'Cantonese word order sneaks into English. Ng will catch it kindly.' },
+    phrasal: { title: '🚀 30-second lesson: phrasal verbs natives use', lines: ['put off = postpone · “Don’t put off the meeting.”', 'follow up = check again later · “I’ll follow up tomorrow.”', 'come up with = invent an idea · “She came up with a plan.”'], tip: 'Verb + small word = new meaning. Learn them inside a sentence, not alone.' },
+    business: { title: '💼 30-second lesson: polite workplace English', lines: ['“Could you send me the file?” beats “Send me the file.”', '“I’ll get back to you by Friday.” = I will reply by Friday.', '“Just following up on…” is the polite nudge.'], tip: 'Polite + clear + a deadline. That is professional English.' }
+  };
+  function lessonFor(mode) { return LESSONS[mode] || null; }
+
+  return { TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, selectCheckpoint, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
 });

@@ -4,9 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PawLevel English — Learn English, Level Up!</title>
-<meta name="description" content="PawLevel English — built for Hong Kong: fix the English mistakes HK people make every day, master phrasal verbs natives actually use, and level up from A1 to C2 with a Mistake Notebook that remembers.">
+<meta name="description" content="PawLevel English — built for Hong Kong adults: fix the English mistakes HK people make every day, master phrasal verbs natives actually use, and find your true level A1 to C2. Free up to Level 3.">
+<meta name="theme-color" content="#2563eb">
+<link rel="canonical" href="https://ngct1112.github.io/pawlevel-english/">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="paw.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="paw.svg">
+<meta property="og:type" content="website"><meta property="og:title" content="PawLevel English — Fix your HK English mistakes">
+<meta property="og:description" content="discuss about ❌ → discuss ✅. HK Mistake Fixer + Phrasal Verb Power + a true level you can't luck your way up. Free up to Level 3.">
+<meta property="og:url" content="https://ngct1112.github.io/pawlevel-english/">
+<meta name="twitter:card" content="summary"><meta name="twitter:title" content="PawLevel English"><meta name="twitter:description" content="Fix HK English mistakes. Master phrasal verbs. Find your true level.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"PawLevel English","applicationCategory":"EducationalApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"HKD"},"description":"English learning for Hong Kong adults: HK mistake rectification, phrasal verbs, true-level rating."}</script>
 <style>
-:root{--sky1:#7dd3fc;--sky2:#c4b5fd;--sky3:#fbcfe8;--ink:#1e1b4b;--muted:#5b5b7a;--card:#ffffff;--card2:#fff7ed;--blue:#2563eb;--cape:#1d4ed8;--green:#22c55e;--greenD:#15803d;--amber:#f59e0b;--pink:#ec4899;--red:#ef4444;--purple:#8b5cf6;--radius:24px;--shadow:0 10px 0 rgba(30,27,75,.12),0 18px 36px rgba(30,27,75,.16)}
+:root{--sky1:#7dd3fc;--sky2:#c4b5fd;--sky3:#fbcfe8;--ink:#1e1b4b;--muted:#45456b;--card:#ffffff;--card2:#fff7ed;--blue:#2563eb;--cape:#1d4ed8;--green:#22c55e;--greenD:#15803d;--amber:#f59e0b;--pink:#ec4899;--red:#ef4444;--purple:#8b5cf6;--radius:24px;--shadow:0 10px 0 rgba(30,27,75,.12),0 18px 36px rgba(30,27,75,.16)}
 body.dark{--sky1:#0f172a;--sky2:#312e81;--sky3:#581c87;--ink:#f8fafc;--muted:#cbd5e1;--card:#1e293b;--card2:#334155;--shadow:0 10px 0 rgba(0,0,0,.35),0 18px 36px rgba(0,0,0,.4)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth}
@@ -93,6 +103,7 @@ label{font-weight:800;font-size:.9rem;display:block;margin:12px 0 6px}
 body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transform:translateX(-50%)}
 .kpi{font-size:2rem;font-weight:950;letter-spacing:-.03em}
 @media(max-width:720px){.hero{grid-template-columns:1fr}.levelcard{grid-template-columns:1fr;text-align:center;justify-items:center}.bottomnav button{padding:8px 8px;font-size:.78rem}.bar-row{grid-template-columns:104px 1fr 46px}}
+:focus-visible{outline:4px solid #f59e0b;outline-offset:2px}.btn,.opt,.bottomnav button,.iconbtn{min-height:44px}details.morequests{margin-top:14px}details.morequests summary{cursor:pointer;font-weight:900;padding:14px;background:var(--card);border-radius:18px;box-shadow:var(--shadow)}.goalchip{border:3px solid rgba(100,116,139,.35);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 14px;font:inherit;font-weight:850;cursor:pointer;min-height:44px}.goalchip.on{background:var(--blue);color:#fff;border-color:var(--blue)}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
@@ -114,15 +125,15 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
   <main id="view-home" class="view active">
     <section class="hero">
       <div>
-        <span class="tag">🇭🇰 Built for Hong Kong · EN + 中文解說</span>
+        <span class="tag">🇭🇰 For Hong Kong adults &amp; workplace English · EN + 中文解說</span>
         <h1>Fix your HK English mistakes. <span class="hl">Master phrasal verbs.</span></h1>
         <p class="sub"><b>Built for Hong Kong: fix the English mistakes HK people make every day — and master phrasal verbs natives actually use.</b> Ng finds your <b>true level</b>, saves every wrong answer in your Mistake Notebook, and brings it back until you truly master it. 10 levels, from 🌱 Sprout A1 to 👑 Grandmaster C2. <b>Free up to Level 3</b> — Premium unlocks Levels 4–10.</p>
         <p class="mini">🇭🇰 <i>discuss about</i> ❌ → <i>discuss</i> ✅ · <i>open the light</i> ❌ → <i>turn on the light</i> ✅ · 🚀 <i>put off, follow up, come up with…</i></p>
-        <div class="row">
-          <button class="btn" onclick="startSession('hkfixer')">🇭🇰 HK Mistake Fixer</button>
-          <button class="btn blue" onclick="startSession('phrasal')">🚀 Phrasal Verb Power</button>
-          <button class="btn ghost" onclick="startPlacement()">🎯 Find my level</button>
+        <div id="goalBox"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="primaryCta" style="font-size:1.08rem;padding:16px 24px" onclick="primaryAction()">▶ Start free — 2-minute HK Mistake check</button>
         </div>
+        <p class="mini" style="margin-top:8px">No sign-up. Free up to Level 3. Or <a href="#" onclick="startPlacement();return false">🎯 find your true level first (15 questions)</a> · <a href="#" onclick="shareApp();return false">📤 share with a friend</a></p>
         <p class="mini" style="margin-top:12px"><b>You can’t luck your way up.</b> Paw Points show effort. True Level Rating shows ability. Your level needs ability + proof — first attempts only, no hint credit, and a 20-question checkpoint at 75%.</p>
         <p class="mini" style="margin-top:8px">Paw Points: correct <b>+10 / +15 / +25</b> by difficulty, combo &amp; fast bonuses, wrong <b>−3 / −5</b>. Points never decide your level — rating, evidence, skill balance and a checkpoint do.</p>
       </div>
@@ -145,6 +156,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
       </div>
     </section>
 
+    <div id="dataBanner"></div>
     <section class="card" style="margin-top:16px">
       <div class="levelcard">
         <svg class="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(100,116,139,.25)" stroke-width="13"/><circle id="ringFg" cx="60" cy="60" r="50" fill="none" stroke="#22c55e" stroke-width="13" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" transform="rotate(-90 60 60)"/><text id="ringText" x="60" y="58" text-anchor="middle" font-size="24" font-weight="900" fill="currentColor">L1</text><text id="ringSub" x="60" y="78" text-anchor="middle" font-size="12" fill="currentColor">A1</text></svg>
@@ -161,7 +173,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
     </section>
 
     <h2 style="margin-top:22px">🎮 Choose your quest</h2>
-    <div class="grid" id="modeGrid"></div>
+    <div class="grid" id="modeGrid"></div><details class="morequests"><summary>More quests ▾ (Quick 5 · Weak-Spot · Listening · Business · Checkpoint…)</summary><div class="grid" id="modeGridMore"></div></details>
 
     <section class="map">
       <h2 style="text-align:center">🗺️ The 10 Islands of English</h2>
@@ -196,7 +208,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
       <p class="sub">Every wrong answer lives here until you beat it twice in review. This is the heart of PawLevel English.</p>
       <div class="row">
         <button class="btn pink" onclick="startSession('review')">🔁 Review due mistakes</button>
-        <button class="btn ghost" onclick="simulateTomorrow()">⏩ Simulate tomorrow (demo)</button>
+        <button class="btn ghost" id="simBtn" style="display:none" onclick="simulateTomorrow()">⏩ Simulate tomorrow (demo)</button>
       </div>
       <div id="notebookList" style="margin-top:16px"></div>
     </section>
@@ -242,7 +254,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
       <div>
         <span class="tag">💎 Validation preview — no payment taken</span>
         <h1>PawLevel Premium</h1>
-        <p class="sub"><b>Free up to Level 3.</b> Premium (planned <b>HK$58/month</b> or <b>HK$398/year</b>) unlocks <b>Levels 4–10</b> — and every point you banked for free counts instantly. No progress is ever deleted.</p>
+        <p class="sub"><b>Free up to Level 3.</b> Premium (planned <b>HK$58/month</b> — less than one coffee a week — or <b>HK$398/year</b>) unlocks <b>Levels 4–10</b> — and every point you banked for free counts instantly. No progress is ever deleted.</p>
         <table class="compare"><thead><tr><th></th><th>🌱 Free</th><th>💎 Premium</th></tr></thead><tbody>
           <tr><td><b>Levels</b></td><td>Levels 1–3 (A1–A2)</td><td>Levels 4–10 unlocked (A2+ → C2)</td></tr>
           <tr><td><b>Daily Quest</b></td><td>✅ Included</td><td>✅ Unlimited quests</td></tr>
@@ -253,8 +265,8 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
           <tr><td><b>AI speaking &amp; writing</b></td><td>—</td><td>🗺️ Roadmap</td></tr>
           <tr><td><b>Real leagues</b></td><td>Preview tiers</td><td>🗺️ With accounts</td></tr>
         </tbody></table>
-        <p class="mini">This is a validation preview: there is no checkout and no payment is taken. The button below only flips a local demo switch on this device so you can preview the unlock.</p>
-        <div class="row"><button class="btn pink" id="premiumPreviewBtn" onclick="togglePremiumPreview()">👀 Preview Premium unlock (demo only — no payment)</button></div>
+        <p class="mini">This is a validation preview: there is no checkout and no payment is taken. Start a <b>free 7-day Premium trial preview</b> on this device (once only, no card, no payment). When it ends, Levels 4–10 lock again — your points and rating stay banked.</p>
+        <div class="row"><button class="btn pink" id="premiumPreviewBtn" onclick="togglePremiumPreview()">🎁 Start free 7-day Premium trial (no card)</button></div>
         <p class="mini" id="premiumPreviewState"></p>
       </div>
       <div class="card">
@@ -263,8 +275,8 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
         <label>Your current level</label>
         <select id="waitLevel"><option>Beginner A1–A2</option><option>Intermediate B1–B2</option><option>Advanced C1–C2</option><option>Not sure</option></select>
         <button class="btn pink" style="width:100%;margin-top:14px" onclick="joinWaitlist()">Join waitlist</button>
-        <p class="mini">Stored only on this device in this preview (exportable). No email is sent and no payment is taken.</p>
-        <button class="btn ghost small" onclick="exportWaitlist()">⬇ Export waitlist</button>
+        <p class="mini">⚠️ Honest note: there is no server yet, so this list is stored only on this device and Ng cannot email you from it. Use 📤 Share / copy below to send your interest to the maker, or export it. No payment is taken.</p>
+        <div class="row"><button class="btn ghost small" onclick="exportWaitlist()">⬇ Export waitlist</button><button class="btn ghost small" onclick="shareApp()">📤 Share PawLevel</button><button class="btn ghost small" onclick="deleteWaitlist()">🗑 Delete my waitlist data</button></div>
       </div>
     </section>
   </main>
@@ -277,7 +289,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
   <button data-view="league" onclick="showView('league')">🏟️ League</button>
   <button data-view="premium" onclick="showView('premium')">💎 Premium</button>
 </nav>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="logic.js"></script>
 <script src="questions.js"></script>
@@ -286,17 +298,22 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
 const L = window.NgQuestLogic, BANK = window.NgQuestBank.bank;
 const KEY = 'pawLevelEnglishV1';
 const $ = id => document.getElementById(id);
-const todayStr = (offset=0) => { const d = new Date(Date.now() + offset*86400000); return d.toISOString().slice(0,10); };
+const todayStr = (offset=0) => { const d = new Date(Date.now() + offset*86400000); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }; // local date, not UTC (HK users roll over at HK midnight)
 function defaultState(){ return { score:0, weeklyScore:0, weekStart:todayStr(), unlockedLevel:1, checkpoints:{}, streak:0, lastDay:null, dailyGoal:10, todayCount:0, todayDate:todayStr(),
   skillRatings:{}, stats:{bySkill:{},byLevel:{}}, mistakes:{}, retiredMistakes:0, masteredConcepts:0, bestCombo:0, history:[], recentIds:[], achievements:[], waitlist:[],
   sound:true, dark:false, zh:true, premium:false, placement:null, offsetDays:0, totalAnswered:0, totalCorrect:0,
-  rating:490, ratedCount:0, ratedBySkill:{}, seenIds:[], checkpointResults:{} }; }
+  rating:490, ratedCount:0, ratedBySkill:{}, seenIds:[], checkpointResults:{}, goal:null, freezes:1, trialUsed:false, trialEndsAt:null, premiumPaid:false, lastExportAt:null, events:[], lessonSeen:{} }; }
 let S;
 try { const raw = JSON.parse(localStorage.getItem(KEY) || '{}'); S = Object.assign(defaultState(), raw);
   if (typeof raw.rating !== 'number') S.rating = L.seedRating(raw); // old save: conservative provisional seed
   S.ratedBySkill = S.ratedBySkill || {}; S.seenIds = S.seenIds || []; S.checkpointResults = S.checkpointResults || {};
 } catch(e){ S = defaultState(); }
 if (S.todayDate !== todayStr(S.offsetDays)) { S.todayDate = todayStr(S.offsetDays); S.todayCount = 0; }
+{ const wr=L.weeklyReset(S,todayStr(S.offsetDays)); if(wr.reset) S=Object.assign(S,wr.state);
+  const ex=L.expireTrial(S,Date.now()); if(ex.expired){ S=Object.assign(S,ex.state); setTimeout(()=>toast('🎁 Trial ended — Levels 4–10 locked again. Points & rating banked!'),800); } }
+function track(ev){ S.events=(S.events||[]).concat({ev,at:new Date().toISOString()}).slice(-200); }
+if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
 function nowMs(){ return Date.now() + (S.offsetDays||0)*86400000; }
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2600); }
@@ -326,11 +343,19 @@ const MODES=[
  ['business','💼','Business English','Emails, meetings, interviews','#0f766e'],
  ['placement','🧭','Placement Test','15 adaptive questions · find your level','#b45309']
 ];
-function renderModes(){ $('modeGrid').innerHTML = MODES.map(m=>{ const locked=m[0]==='checkpoint'&&!S.premium&&(S.unlockedLevel||1)>=L.FREE_LEVEL_CAP;
-  return `<section class="card mode" onclick="${m[0]==='placement'?'startPlacement()':`startSession('${m[0]}')`}"><div class="big">${locked?'🔒':m[1]}</div><h3>${m[2]}${locked?' <span class="premium-badge">🔒 Premium</span>':''}</h3><p class="sub">${locked?'Free summit reached — Premium unlocks Levels 4–10':m[3]}</p><span class="tag" style="background:${m[4]};color:#fff">${locked?'See Premium →':'Play →'}</span></section>`; }).join(''); }
+function renderModes(){ const card=m=>{ const locked=m[0]==='checkpoint'&&!S.premium&&(S.unlockedLevel||1)>=L.FREE_LEVEL_CAP;
+  return `<section class="card mode" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" onclick="${m[0]==='placement'?'startPlacement()':`startSession('${m[0]}')`}"><div class="big">${locked?'🔒':m[1]}</div><h3>${m[2]}${locked?' <span class="premium-badge">🔒 Premium</span>':''}</h3><p class="sub">${locked?'Free summit reached — Premium unlocks Levels 4–10':m[3]}</p><span class="tag" style="background:${m[4]};color:#fff">${locked?'See Premium →':'Play →'}</span></section>`; }; const featured=['daily','hkfixer','phrasal','review']; $('modeGrid').innerHTML=MODES.filter(m=>featured.includes(m[0])).map(card).join(''); $('modeGridMore').innerHTML=MODES.filter(m=>!featured.includes(m[0])).map(card).join(''); }
 
 function renderAll(){
   document.body.classList.toggle('dark', !!S.dark);
+  const sim=$('simBtn'); if(sim) sim.style.display=new URLSearchParams(location.search).has('demo')?'':'none';
+  const gb=$('goalBox'); if(gb) gb.innerHTML = S.goal
+    ? '<p class="mini">🎯 Your goal: <b>'+esc(S.goal)+'</b> · 🧊 '+((S.freezes||0))+' streak freeze(s) · '+L.unseenRemaining(BANK,S,S.premium)+' fresh questions left on your plan</p>'
+    : '<p class="mini"><b>What is your goal?</b></p><div class="row">'+['Workplace','Daily life','Exam','Travel'].map(g=>'<button class="goalchip" onclick="setGoal(\''+g+'\')">'+g+'</button>').join('')+'</div>';
+  const db=$('dataBanner'); if(db){ const stale=S.totalAnswered>=20&&(!S.lastExportAt||Date.now()-S.lastExportAt>7*86400000);
+    db.innerHTML=stale?'<div class="summit-msg">💾 <b>Your progress lives only in this browser.</b> Clearing browser data would erase your level, streak and Mistake Notebook. <button class="btn small blue" onclick="exportProgress()">⬇ Back up my progress</button> <button class="btn small ghost" onclick="downloadReminder()">📅 Daily reminder</button></div>':''; }
+  const pc=$('primaryCta'); if(pc){ const due=Object.values(S.mistakes||{}).filter(m=>!m.retired&&m.due<=nowMs()).length;
+    pc.textContent=due>0?'📓 Review '+due+' due mistake'+(due>1?'s':'')+' — 5 minutes':!S.totalAnswered?'▶ Start free — 2-minute HK Mistake check':'▶ Continue — today\'s quest ('+S.todayCount+'/'+S.dailyGoal+')'; }
   $('soundBtn').textContent = S.sound ? '🔊' : '🔇';
   const tl = L.trueLevel(S);
   const eff = L.LEVELS[tl.playableLevel - 1];
@@ -341,7 +366,7 @@ function renderAll(){
   $('pillLevel').textContent=tl.info.icon+' True L'+tl.level+' · '+tl.cefr+(tl.status==='Confirmed'?' ✅':' ◐')+(estimateAboveFree?' 🏔️':'')+(S.premium?' 💎':'');
   $('levelTitle').textContent='True Level '+tl.level+' · '+tl.info.icon+' '+tl.info.name+' — '+tl.status+(tl.atRisk?' · ⚠️ recalibrating':'');
   $('trueLevelLine').innerHTML='🎯 Rating <b>'+tl.rating+'</b> · CEFR approx <b>'+tl.cefr+'</b> · Confidence <b>'+tl.confidence+'</b> · '+tl.evidence.rated+' rated first attempts across '+tl.evidence.skillsRated+' skills'+(tl.atRisk?'<br>⚠️ Your recent evidence is below your unlocked island — level is <b>recalibrating</b>, not instantly demoted. Review mistakes, then take a checkpoint to confirm.':'')+(estimateAboveFree?'<br>🏔️ Honest estimate above the free summit: playable islands are Levels 1–3 free; <b>Premium unlocks Levels 4–10</b> at your true level.':'');
-  $('levelCanDo').innerHTML='You can: '+esc(tl.info.canDo)+'<br><span class="mini">Points show effort. Rating shows ability. Your level needs ability + proof. Estimate based on vocabulary, grammar, listening &amp; reading — speaking/writing not yet assessed, and this is not an official CEFR exam.</span>';
+  $('levelCanDo').innerHTML='You can: '+esc(tl.info.canDo)+'<br><span class="mini">In plain words: Ng has seen <b>'+tl.evidence.rated+' first-try answers</b>, so this level is <b>'+tl.status.toLowerCase()+'</b> with '+tl.confidence.toLowerCase()+' confidence — it gets more accurate the more you play. Points show effort. Rating shows ability. Estimate based on vocabulary, grammar, listening &amp; reading — speaking/writing not yet assessed, and this is not an official CEFR exam.</span>';
   $('kpiScore').textContent=S.score.toLocaleString();
   const tier=L.weeklyTier(S.weeklyScore);
   $('kpiWeekly').textContent='this week '+S.weeklyScore+' · '+tier.icon+' '+tier.tier;
@@ -372,7 +397,7 @@ function renderAll(){
     const premiumLocked=L.isLevelLocked(l.level,S.premium);
     const unlocked=!premiumLocked&&l.level<=S.unlockedLevel, current=l.level===tl.level;
     const band=L.ratingBand(l.level);
-    return `<div class="island" onclick="islandTap(${l.level})" role="button" aria-label="Level ${l.level} ${l.name}${premiumLocked?' Premium locked':''}"><div class="node ${unlocked?'':'locked'} ${current?'current':''}" style="background:${l.color}">${premiumLocked?'🔒':unlocked?l.icon:'🔒'}</div>
+    return `<div class="island" onclick="islandTap(${l.level})" role="button" tabindex="0" onkeydown="if(event.key==='Enter')islandTap(${l.level})" aria-label="Level ${l.level} ${l.name}${premiumLocked?' Premium locked':''}"><div class="node ${unlocked?'':'locked'} ${current?'current':''}" style="background:${l.color}">${premiumLocked?'🔒':unlocked?l.icon:'🔒'}</div>
     <div class="island-label">Level ${l.level} · ${l.name} ${premiumLocked?'<span class="premium-badge">🔒 Premium</span>':''}<small>${l.title} · CEFR ${l.cefr} · rating ${band.lo}+${premiumLocked?' · Premium unlocks Levels 4–10':''}</small></div></div>`;
   }).join('');
   renderModes(); renderNotebook(); renderProgress(); renderLeague(); renderPremium();
@@ -391,14 +416,36 @@ function renderPremium(){
   const msg=$('premiumSummitMsg'); if(!msg) return;
   msg.innerHTML=premiumSummit?'<div class="summit-msg">🏔️ <b>You\'ve reached the free summit! Premium unlocks Levels 4–10</b><br><span class="sub">Woof, amazing climbing! 🐶 Your rating estimate (Level '+L.trueLevel(S).level+', rating '+L.trueLevel(S).rating+') and '+S.score.toLocaleString()+' banked Paw Points count instantly when Premium opens. Keep playing Levels 1–3 free meanwhile — Ng keeps remembering your mistakes.</span></div>':'';
   const btn=$('premiumPreviewBtn'), st=$('premiumPreviewState');
-  if(btn) btn.textContent=S.premium?'👀 Premium preview ON — tap to turn preview off':'👀 Preview Premium unlock (demo only — no payment)';
-  if(st) st.textContent=S.premium?'💎 Premium preview is ON on this device only (demo, no payment taken). Levels 4–10 are unlocked for preview.':'🌱 Free plan active: Levels 1–3. Preview unlock is a local demo switch only — no payment, no account.';
+  if(btn) btn.textContent=S.premium?'👀 Premium preview ON — tap to turn preview off':'🎁 Start free 7-day Premium trial (no card)';
+  if(st) st.textContent=ts.active?'💎 Premium trial active on this device ('+ts.daysLeft+' day(s) left, no payment taken). Levels 4–10 unlocked.':'🌱 Free plan active: Levels 1–3. One free 7-day trial per device; no card, no account.';
 }
 function togglePremiumPreview(){
-  S.premium=!S.premium; save();
-  if(S.premium){ confetti(); soundGood(); toast('💎 Premium preview ON — Levels 4–10 unlocked (demo only)'); }
-  else toast('🌱 Premium preview off — back to free Levels 1–3. Points stay banked!');
-  renderAll();
+  const st=L.trialStatus(S,Date.now());
+  if(st.active&&st.trial){ toast('🎁 Trial active — '+st.daysLeft+' day(s) left. Enjoy Levels 4–10!'); return; }
+  const r=L.startTrial(S,Date.now());
+  if(!r.started){ toast('Trial already used on this device — join the waitlist for launch pricing 💎'); showView('premium'); return; }
+  S=Object.assign(S,r.state); track('trial_start'); save(); confetti(); soundGood();
+  toast('🎁 7-day Premium trial started — Levels 4–10 unlocked, no card taken!'); renderAll();
+}
+function shareApp(){
+  const url='https://ngct1112.github.io/pawlevel-english/?ref=share';
+  const text='🐾 PawLevel English — fix HK English mistakes (discuss about ❌ → discuss ✅), master phrasal verbs, find your true level. Free up to Level 3: '+url;
+  track('share_click'); save();
+  if(navigator.share){ navigator.share({title:'PawLevel English',text,url}).catch(()=>{}); }
+  else if(navigator.clipboard){ navigator.clipboard.writeText(text).then(()=>toast('📤 Share text copied — paste it to a friend!')); }
+  else toast(url);
+}
+function deleteWaitlist(){ S.waitlist=[]; save(); toast('🗑 Waitlist data deleted from this device'); }
+function setGoal(g){ S.goal=g; track('goal_'+g); save(); renderAll(); toast('🎯 Goal set: '+g+' — Ng will steer your quests that way'); }
+function primaryAction(){
+  const due=Object.values(S.mistakes||{}).filter(m=>!m.retired&&m.due<=nowMs()).length;
+  if(due>0) return startSession('review');
+  if(!S.totalAnswered) return startSession('hkfixer');
+  return startSession(S.goal==='Workplace'?'business':S.goal==='Daily life'?'phrasal':'daily');
+}
+function downloadReminder(){
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//PawLevel//EN','BEGIN:VEVENT','UID:pawlevel-daily@ngct1112.github.io','DTSTART:20260101T120000Z','RRULE:FREQ=DAILY','SUMMARY:🐾 PawLevel Daily Quest (5 min)','DESCRIPTION:Fix one HK mistake today: https://ngct1112.github.io/pawlevel-english/','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  download('pawlevel-daily-reminder.ics',ics,'text/calendar'); toast('📅 Reminder file downloaded — add it to your calendar');
 }
 function renderNotebook(){
   const entries=Object.entries(S.mistakes).sort((a,b)=>(a[1].due||0)-(b[1].due||0));
@@ -458,7 +505,12 @@ function startSession(mode){
   let queue=L.selectQuestions(BANK,{skillRatings:S.skillRatings,stats:S.stats,mistakes:S.mistakes,recentIds:S.recentIds,seenIds:S.seenIds,rating:S.rating,unlockedLevel:S.unlockedLevel,premium:!!S.premium},{count:counts[mode]||10,mode,seed:Math.floor(Math.random()*1e9),now:nowMs()});
   if(mode==='review'&&!queue.length){ toast('🎉 No due mistakes — try Daily Quest!'); return; }
   session={mode,title:titles[mode]||'Quest',queue,idx:0,answers:[],scoreDelta:0,combo:0,correctCount:0,started:Date.now(),current:queue[0]};
-  showView('play'); renderQuestion();
+  track('session_start_'+mode); save(); showView('play');
+  const lesson=L.lessonFor(mode);
+  if(lesson && !(S.lessonSeen||{})[mode]){ S.lessonSeen=S.lessonSeen||{}; S.lessonSeen[mode]=true; save();
+    $('sessionTitle').textContent=session.title; $('sessionProgress').style.width='0%';
+    $('questionArea').innerHTML='<h2>'+esc(lesson.title)+'</h2>'+lesson.lines.map(x=>'<div class="passage">'+esc(x)+'</div>').join('')+'<p class="sub">🐶 '+esc(lesson.tip)+'</p><div class="row"><button class="btn" onclick="renderQuestion()">Got it — start quest →</button></div>';
+  } else renderQuestion();
 }
 function quitSession(){ session=null; showView('home'); }
 function renderQuestion(){
@@ -482,7 +534,7 @@ function renderQuestion(){
   }
   html+=`<div class="row" style="margin-top:14px">${session.mode==='checkpoint'?'<span class="tag">🚫 No hints in checkpoint — this proves your level</span>':'<button class="btn ghost small" onclick="useHint()">💡 Hint (earn 4 fewer pts · no rating gain)</button>'}
     <button class="btn ghost small" onclick="toggleZh()">${S.zh?'中文解說：開':'中文解說：關'}</button></div>
-    <div id="hintBox"></div><div class="feedback" id="feedback"></div>`;
+    <div id="hintBox"></div><div class="feedback" id="feedback" aria-live="polite"></div>`;
   $('questionArea').innerHTML=html;
   if(q.type==='listening') setTimeout(speakCurrent,350);
 }
@@ -520,7 +572,7 @@ function handleAnswer(correct, chosenText, chosenIdx){
   // persist stats (placement also counts as learning, but gentler: still counts)
   S.score=Math.max(0,S.score+scored.delta); S.weeklyScore=Math.max(0,S.weeklyScore+scored.delta);
   S.totalAnswered++; if(correct) S.totalCorrect++;
-  S.todayCount++; S.streak=L.streakUpdate(S.lastDay,todayStr(S.offsetDays),S.streak); S.lastDay=todayStr(S.offsetDays);
+  S.todayCount++; { const sf=L.streakWithFreeze(S.lastDay,todayStr(S.offsetDays),S.streak,S.freezes||0); S.streak=sf.streak; S.freezes=sf.freezes; if(sf.usedFreeze) setTimeout(()=>toast('🧊 Streak freeze used — streak saved!'),700); } S.lastDay=todayStr(S.offsetDays);
   S.stats.bySkill[q.skill]=S.stats.bySkill[q.skill]||{seen:0,correct:0}; S.stats.bySkill[q.skill].seen++; if(correct)S.stats.bySkill[q.skill].correct++;
   S.stats.byLevel[q.level]=S.stats.byLevel[q.level]||{seen:0,correct:0}; S.stats.byLevel[q.level].seen++; if(correct)S.stats.byLevel[q.level].correct++;
   S.recentIds=[q.id].concat(S.recentIds||[]).slice(0,30);
@@ -572,7 +624,7 @@ function nextQuestion(){
 function finishPlacement(){
   const est=L.placementEstimate(session.answers);
   S.placement=est;
-  S.rating=est.rating; S.ratedCount=Math.max(S.ratedCount||0, session.answers.length);
+  S.rating=L.blendPlacement(S.rating,S.ratedCount,est.rating); if((S.ratedCount||0)<15) S.ratedCount=session.answers.length;
   session.answers.forEach(a=>{ S.ratedBySkill[a.skill]=Math.max(S.ratedBySkill[a.skill]||0,1); });
   S.unlockedLevel=Math.max(S.unlockedLevel||1, Math.min(est.level, S.premium?est.level:L.FREE_LEVEL_CAP));
   Object.entries(est.perSkill).forEach(([sk,v])=>{ S.skillRatings[sk]=v.rating; });
@@ -583,7 +635,7 @@ function finishPlacement(){
     <h2>${aboveFreeCap?'Your English looks like Level '+lv.level+'!':'You are Level '+lv.level+' · '+lv.name}</h2><p class="sub">${aboveFreeCap?lv.icon+' '+lv.name+' · ':''}CEFR approx <b>${lv.cefr}</b> · rating ${est.rating} · Provisional — confidence grows with rated evidence</p>
     <p class="sub">${esc(lv.canDo)}</p>
     ${aboveFreeCap?'<p class="sub">🏔️ Honest result, no fake downgrade: your true level is above the free summit. Your free journey plays <b>Levels 1–3</b>, your points are banked, and <b>Premium unlocks your true-level islands (Levels 4–10)</b>.</p>':'<p class="mini">Provisional estimate. Confirm it with 40+ rated first attempts across 4 skills, balanced skills, and a 20-question checkpoint at 75%. You can’t luck your way up — guessing pulls rating down.</p>'}
-    <div class="row" style="justify-content:center"><button class="btn" onclick="startSession('daily')">▶ Start Daily Quest</button>${aboveFreeCap?'<button class="btn pink" onclick="openPremiumSummit()">💎 See Premium unlocks 4–10</button>':''}<button class="btn ghost" onclick="showView('home')">🏠 Home</button></div></div>`;
+    <div class="row" style="justify-content:center"><button class="btn" onclick="startSession('daily')">▶ Start Daily Quest</button>${aboveFreeCap?'<button class="btn pink" onclick="togglePremiumPreview()">🎁 Start free 7-day trial at my true level</button>':''}<button class="btn ghost" onclick="showView('home')">🏠 Home</button></div></div>`;
   $('sessionProgress').style.width='100%'; session=null; renderAll();
 }
 function finishSession(){
@@ -609,11 +661,11 @@ function finishSession(){
 
 /* ---------- Export / report / waitlist ---------- */
 function download(name,content,type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type:type||'application/json'})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
-function exportProgress(){ download('pawlevel-english-progress.json',JSON.stringify(S,null,2)); toast('Progress exported ⬇'); }
+function exportProgress(){ S.lastExportAt=Date.now(); track('export_progress'); save(); download('pawlevel-english-progress.json',JSON.stringify(S,null,2)); toast('Progress exported ⬇'); }
 function importProgress(ev){ const f=ev.target.files[0]; if(!f)return; f.text().then(t=>{ try{ const raw=JSON.parse(t); S=Object.assign(defaultState(),raw); if(typeof raw.rating!=='number') S.rating=L.seedRating(raw); save(); renderAll(); toast('Progress imported ✅'); }catch(e){ toast('Import failed — invalid file'); } }); }
 function resetProgress(){ if(confirm('Reset all progress on this device?')){ S=defaultState(); save(); renderAll(); toast('Fresh start 🌱'); } }
 function joinWaitlist(){ const email=$('waitEmail').value.trim(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ toast('Please enter a valid email'); return; }
-  S.waitlist.push({email,level:$('waitLevel').value,date:todayStr()}); save(); confetti(); toast('🎉 Waitlist saved on this device. Thank you!'); $('waitEmail').value=''; }
+  S.waitlist.push({email,level:$('waitLevel').value,date:todayStr()}); track('waitlist_join'); save(); confetti(); toast('🎉 Waitlist saved on this device. Thank you!'); $('waitEmail').value=''; }
 function exportWaitlist(){ download('pawlevel-english-waitlist.json',JSON.stringify(S.waitlist,null,2)); }
 function downloadReportCard(){
   const c=document.createElement('canvas'); c.width=1080; c.height=1350; const x=c.getContext('2d');
