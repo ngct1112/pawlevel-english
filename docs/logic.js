@@ -120,8 +120,13 @@
     const ev = evidenceFor(state || {});
     const bal = skillBalance(Object.assign({}, state, { rating }));
     const unlocked = (state && state.unlockedLevel) || 1;
+    const planCap = (state && state.premium) ? 10 : FREE_LEVEL_CAP;
+    // Island you stand on = furthest of (claimed island, provisional true level), capped by plan.
+    // Rating crossing a band opens the island provisionally; a later rating dip does not
+    // instantly demote a claimed island (atRisk/recalibrating instead).
+    const displayLevel = Math.max(Math.min(unlocked, planCap), Math.min(level, planCap), 1);
     return { rating, level, info: LEVELS[level - 1], cefr: LEVELS[level - 1].cefr,
-      playableLevel: capLevel(Math.min(level, Math.max(unlocked, 1)), state && state.premium),
+      claimedLevel: unlocked, displayLevel, playableLevel: displayLevel,
       confidence: ev.confidence, status: ev.status, evidence: ev, balance: bal,
       atRisk: ev.rated >= 40 && level < unlocked, // sustained evidence below unlocked: recalibrating, no instant demotion
       nextBand: level < 10 ? ratingBand(level + 1).lo : null };
@@ -153,6 +158,81 @@
     return { total, correct, pct, passed: total >= 20 && pct >= 0.75, bySkill, ratingAdjustment: total >= 20 ? (pct >= 0.75 ? 10 : -10) : 0 };
   }
 
+  // Checkpoint targets the NEXT true level (readiness proof), never stale unlockedLevel+1.
+  // Free users may take the Level 4 checkpoint as a sample proof; playing Level 4 quests
+  // stays Premium. Free checkpoint target is capped at 4 so it cannot farm Premium content.
+  function checkpointTargetLevel(state) {
+    const tl = trueLevel(state || {});
+    if (tl.level >= 10) return 10;
+    let target = tl.level + 1;
+    if (!(state && state.premium)) target = Math.min(target, FREE_LEVEL_CAP + 1);
+    return Math.max(2, Math.min(10, target));
+  }
+  // Plain-language climb maths for the home gate area: exact remaining amounts.
+  function climbInfo(state) {
+    const tl = trueLevel(state || {});
+    const ev = tl.evidence, bal = tl.balance;
+    const next = tl.level < 10 ? LEVELS[tl.level] : null;
+    const ratingNeeded = next ? ratingBand(next.level).lo : null;
+    const target = checkpointTargetLevel(state || {});
+    const checkpointPassed = !!((state && state.checkpoints) && (state.checkpoints[tl.level] || state.checkpoints[target]));
+    return { trueLevel: tl.level, displayLevel: tl.displayLevel, rating: tl.rating, status: tl.status,
+      nextLevel: next ? next.level : null, ratingNeeded,
+      pointsToNext: next ? Math.max(0, ratingNeeded - tl.rating) : 0,
+      rated: ev.rated, ratedNeeded: 40, ratedRemaining: Math.max(0, 40 - ev.rated),
+      skillsRated: ev.skillsRated, skillsNeeded: 4, skillsRemaining: Math.max(0, 4 - ev.skillsRated),
+      balanced: bal.balanced, blocking: bal.blocking,
+      checkpointTarget: target, checkpointPassed,
+      checkpointFreeSample: !(state && state.premium) && target === FREE_LEVEL_CAP + 1,
+      stretchLevel: Math.min((state && state.premium) ? 10 : FREE_LEVEL_CAP, tl.level + 1),
+      stretchCappedByFreePlan: !(state && state.premium) && tl.level >= FREE_LEVEL_CAP,
+      atRisk: tl.atRisk };
+  }
+  function gateReasonText(state) {
+    const c = climbInfo(state || {});
+    const parts = [];
+    if (c.pointsToNext > 0) parts.push('+' + c.pointsToNext + ' rating points');
+    if (c.ratedRemaining > 0) parts.push(c.ratedRemaining + ' more rated questions (' + c.rated + '/40)');
+    if (c.skillsRemaining > 0) parts.push(c.skillsRemaining + ' more skill' + (c.skillsRemaining > 1 ? 's' : '') + ' (' + c.skillsRated + '/4)');
+    if (!c.balanced && c.blocking) parts.push('balance ' + c.blocking.skill + ' (L' + c.blocking.level + ')');
+    if (!c.checkpointPassed) parts.push('pass the Level ' + c.checkpointTarget + ' checkpoint (75%)');
+    return parts.length ? parts.join(' · ') : 'ready — keep playing to confirm';
+  }
+  // Island map states. A level at/below the user's true level (within plan) is NEVER locked:
+  // below = reached, equal (or claimed above a dipped rating) = current "You are here".
+  function islandStates(state) {
+    const tl = trueLevel(state || {});
+    const planCap = (state && state.premium) ? 10 : FREE_LEVEL_CAP;
+    const current = tl.displayLevel;
+    const confirmed = tl.status === 'Confirmed';
+    const mark = confirmed ? '✅ Confirmed' : '◐ ' + tl.status;
+    return LEVELS.map(l => {
+      let st, label, reason;
+      if (l.level < current) { st = 'reached'; label = '✅ Reached · ' + mark; reason = 'You have reached this island'; }
+      else if (l.level === current) { st = 'current';
+        label = '📍 You are here · ' + mark + (tl.atRisk && l.level > tl.level ? ' · ⚠️ recalibrating' : '') + (!(state && state.premium) && l.level === FREE_LEVEL_CAP ? ' · 🏔️ free summit' : '');
+        reason = tl.atRisk && l.level > tl.level ? 'Rating dipped below this island — no instant demotion; review mistakes and re-prove it' : 'Your current island'; }
+      else if (l.level > planCap) { st = 'premium'; label = '🔒 Premium';
+        reason = l.level <= tl.level ? 'Your estimate already reached here — Premium to play it' : 'Premium unlocks Levels 4–10'; }
+      else if (l.level === current + 1) { st = 'next-locked'; label = '🔒 Next island'; reason = gateReasonText(state || {}); }
+      else { st = 'locked'; label = '🔒 Locked'; reason = 'Reach Level ' + (l.level - 1) + ' first · rating ' + ratingBand(l.level).lo + '+'; }
+      return { level: l.level, name: l.name, icon: l.icon, color: l.color, cefr: l.cefr, title: l.title,
+        state: st, label, reason, locked: st === 'next-locked' || st === 'locked' || st === 'premium',
+        current: st === 'current', reached: st === 'reached', provisional: !confirmed, confirmed };
+    });
+  }
+  // Auto-sync claimed island when rating crosses a band with minimal evidence (>=10 rated
+  // first attempts, or a placement). No manual claim button; never demotes.
+  function autoSyncUnlocked(state) {
+    const claimed = (state && state.unlockedLevel) || 1;
+    const tl = trueLevel(state || {});
+    const planCap = (state && state.premium) ? 10 : FREE_LEVEL_CAP;
+    const hasEvidence = tl.evidence.rated >= 10 || !!(state && state.placement);
+    const target = hasEvidence ? Math.min(tl.level, planCap) : claimed;
+    const unlockedLevel = Math.max(claimed, target);
+    return { unlockedLevel, changed: unlockedLevel !== claimed, provisional: tl.status !== 'Confirmed' };
+  }
+
   // Scoring: difficulty 1..10 (question level). Base by band, combo + fast bonus capped, wrong deducts.
   function scoreAnswer(opts) {
     const { correct, difficulty = 1, streak = 0, seconds = null, hintUsed = false, currentScore = 0, currentLevel = 1 } = opts || {};
@@ -182,23 +262,31 @@
     return { seen, correct, accuracy, ready: seen >= 20 && accuracy >= 0.7 };
   }
   function canLevelUp(state) {
-    const unlocked = Math.max(1, Math.min(10, state.unlockedLevel || 1));
-    const cur = LEVELS[unlocked - 1];
-    const nxt = LEVELS[unlocked] || null;
+    // Gates are measured from the TRUE level (rating), not stale claimed unlockedLevel.
+    // The island itself auto-opens provisionally when rating crosses; these gates are
+    // what confirm the climb (evidence + balance + checkpoint). Points never count.
+    const tl = trueLevel(state || {});
+    const cur = LEVELS[tl.level - 1];
+    const nxt = LEVELS[tl.level] || null;
     if (!nxt) return { ok: false, reason: 'max', current: cur, next: null };
-    const rating = seedRating(state);
-    const ev = evidenceFor(state);
-    const bal = skillBalance(Object.assign({}, state, { rating }));
+    const rating = tl.rating;
+    const ev = tl.evidence;
+    const bal = tl.balance;
     const ratingNeeded = ratingBand(nxt.level).lo;
     const gates = { rating, ratingNeeded, ratingOk: rating >= ratingNeeded,
       evidenceOk: ev.rated >= 40 && ev.skillsRated >= 4, rated: ev.rated, skillsRated: ev.skillsRated,
       balanceOk: bal.balanced, weakest: bal.weakest, blocking: bal.blocking,
-      checkpointOk: !!(state.checkpoints && state.checkpoints[cur.level]) };
-    if (isLevelLocked(nxt.level, state.premium)) return { ok: false, reason: 'premium', current: cur, next: nxt, gates };
-    if (!gates.ratingOk) return { ok: false, reason: 'rating', current: cur, next: nxt, gates, pointsNeeded: 0 };
+      checkpointTarget: checkpointTargetLevel(state || {}),
+      checkpointOk: !!((state && state.checkpoints) && (state.checkpoints[cur.level] || state.checkpoints[nxt.level])) };
+    // Actionable proof gates first; rating points are the climb itself (island auto-opens
+    // provisionally on crossing, so there is no manual claim moment). Premium only blocks
+    // once proof is done or the true level is already above the free cap — a free L3 user
+    // can still take the Level 4 checkpoint sample.
     if (!gates.evidenceOk) return { ok: false, reason: 'evidence', current: cur, next: nxt, gates };
     if (!gates.balanceOk) return { ok: false, reason: 'balance', current: cur, next: nxt, gates };
     if (!gates.checkpointOk) return { ok: false, reason: 'checkpoint', current: cur, next: nxt, gates };
+    if (isLevelLocked(nxt.level, state && state.premium)) return { ok: false, reason: 'premium', current: cur, next: nxt, gates };
+    if (!gates.ratingOk) return { ok: false, reason: 'rating', current: cur, next: nxt, gates, pointsNeeded: ratingNeeded - rating };
     return { ok: true, reason: 'ready', current: cur, next: nxt, gates };
   }
   // Effective displayed level = highest level whose threshold+previous gates passed; simplified: stored unlockedLevel caps score level.
@@ -240,13 +328,24 @@
 
   // Adaptive selection: score each candidate, pick top with seeded randomness
   function seededRand(seed) { let s = seed >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  // Explicit adaptive difficulty mix for a normal quest:
+  // ~60% at the user's (per-skill) level, ~25% stretch (+1 level, within plan cap),
+  // ~15% one level below / review / weak-skill consolidation.
+  // Free Level 3 users: stretch would be Level 4 (Premium), so stretch slots fill with
+  // the hardest Level 3 questions instead — the UI says so plainly.
+  function adaptiveMix(count) {
+    const at = Math.round(count * 0.6);
+    const stretch = Math.round(count * 0.25);
+    return { at, stretch, below: Math.max(0, count - at - stretch) };
+  }
   function selectQuestions(bank, state, opts) {
     const { count = 10, mode = 'daily', seed = Date.now() % 100000, now = Date.now() } = opts || {};
     const premium = opts && opts.premium !== undefined ? opts.premium : state.premium;
-    const maxLevel = premium ? 10 : FREE_LEVEL_CAP; // normal sessions: free questions capped at L3 (placement bypasses this)
+    const maxLevel = premium ? 10 : FREE_LEVEL_CAP; // normal sessions: free questions capped at L3
+    if (mode === 'checkpoint') return selectCheckpoint(bank, state, checkpointTargetLevel(Object.assign({}, state, { premium })), seed);
     const rand = seededRand(seed);
     const ratings = state.skillRatings || {};
-    const mistakes = state.mistakes || {}; // concept -> {due, questionIds}
+    const mistakes = state.mistakes || {};
     const dueIds = new Set();
     Object.values(mistakes).forEach(m => { if (m.due <= now && !m.retired) (m.questionIds || []).forEach(id => dueIds.add(id)); });
     let pool = bank.filter(q => q.level <= maxLevel);
@@ -254,34 +353,52 @@
     if (mode === 'business') pool = pool.filter(q => q.skill === 'Business');
     if (mode === 'hkfixer') pool = pool.filter(q => q.skill === 'HK Mistake Fixer');
     if (mode === 'phrasal') pool = pool.filter(q => q.skill === 'Phrasal Verbs');
-    if (mode === 'checkpoint') return selectCheckpoint(bank, state, Math.min((state.unlockedLevel || 1) + 1, premium ? 10 : FREE_LEVEL_CAP), seed);
     if (mode === 'review') pool = pool.filter(q => dueIds.has(q.id));
     if (!pool.length && mode !== 'review') pool = bank.filter(q => q.level <= maxLevel);
 
     const scored = pool.map(q => {
-      const target = ratingToLevel(ratings[q.skill] || state.rating || 490);
-      let s = 100 - Math.abs(q.level - target) * 18; // near ability
+      const skillTarget = Math.min(maxLevel, ratingToLevel(ratings[q.skill] || state.rating || 490));
+      let s = 100 - Math.abs(q.level - skillTarget) * 18; // near ability
       if (dueIds.has(q.id)) s += mode === 'review' ? 80 : 45; // due reviews first
       const skillAcc = state.stats && state.stats.bySkill && state.stats.bySkill[q.skill];
       if (skillAcc && skillAcc.seen >= 5) s += (1 - skillAcc.correct / skillAcc.seen) * 30; // weak skills
       if (mode === 'weak' && skillAcc) s += (1 - (skillAcc.correct / Math.max(1, skillAcc.seen))) * 60;
-      // Main selling point: HK mistake rectification + phrasal verbs feature in mixed quests.
       if ((mode === 'daily' || mode === 'quick' || mode === 'weak') && (q.skill === 'HK Mistake Fixer' || q.skill === 'Phrasal Verbs')) s += 12;
-      if ((state.recentIds || []).includes(q.id)) s -= 60; // avoid immediate repeats
-      if ((state.seenIds || []).includes(q.id)) s -= 220; else s += 60; // unseen first: content lasts, rating credit stays available
-      s += rand() * 22; // variety
-      return { q, s };
+      if ((state.recentIds || []).includes(q.id)) s -= 60;
+      if ((state.seenIds || []).includes(q.id)) s -= 220; else s += 60; // unseen first
+      s += rand() * 22;
+      return { q, s, diff: q.level - skillTarget, due: dueIds.has(q.id) };
     }).sort((a, b) => b.s - a.s);
 
-    const picked = []; const skillCount = {};
-    for (const { q } of scored) {
-      if (picked.length >= count) break;
-      if (mode === 'daily' && (skillCount[q.skill] || 0) >= 3) continue; // mix skills
-      picked.push(q); skillCount[q.skill] = (skillCount[q.skill] || 0) + 1;
+    if (mode === 'review') return scored.slice(0, count).map(x => x.q);
+
+    const quota = adaptiveMix(count);
+    const picked = [], pickedIds = new Set(), skillCount = {};
+    const remaining = { at: quota.at, stretch: quota.stretch, below: quota.below };
+    const bucketOf = x => x.diff >= 1 ? 'stretch' : x.diff <= -1 ? 'below' : 'at';
+    function tryPick(x, respectSkillCap) {
+      if (picked.length >= count || pickedIds.has(x.q.id)) return false;
+      if (respectSkillCap && mode === 'daily' && (skillCount[x.q.skill] || 0) >= 3) return false;
+      picked.push(x); pickedIds.add(x.q.id);
+      skillCount[x.q.skill] = (skillCount[x.q.skill] || 0) + 1;
+      const b = bucketOf(x); if (remaining[b] > 0) remaining[b]--;
+      return true;
     }
-    // fill if skill cap starved us
-    if (picked.length < count) for (const { q } of scored) { if (picked.length >= count) break; if (!picked.includes(q)) picked.push(q); }
-    return picked;
+    // 1) Due mistakes first (capped so the mix survives), counting toward their bucket.
+    let duePicked = 0; const dueCap = Math.max(quota.below, Math.ceil(count * 0.3));
+    for (const x of scored) { if (duePicked >= dueCap || picked.length >= count) break; if (x.due && tryPick(x, true)) duePicked++; }
+    // 2) Fill each difficulty bucket to quota: stretch, at-level, below.
+    for (const bucket of ['stretch', 'at', 'below']) {
+      for (const x of scored) { if (remaining[bucket] <= 0 || picked.length >= count) break; if (bucketOf(x) === bucket) tryPick(x, true); }
+    }
+    // 3) Fill any shortfall (e.g. free L3 stretch capped, L1 has no below) with best remaining,
+    //    preferring nearest-to-level, hardest first (free L3 capped stretch fills with L3).
+    const fillOrder = scored.slice().sort((a, b) => (Math.abs(a.diff) - Math.abs(b.diff)) || (b.q.level - a.q.level) || (b.s - a.s));
+    for (const x of fillOrder) { if (picked.length >= count) break; tryPick(x, true); }
+    for (const x of fillOrder) { if (picked.length >= count) break; tryPick(x, false); }
+    // Ramp: warm-up below/at first, stretch questions last — the quest gets harder.
+    picked.sort((a, b) => (a.q.level - b.q.level) || (b.s - a.s));
+    return picked.map(x => x.q);
   }
 
   // SRS for mistakes
@@ -349,7 +466,7 @@
     { id: 'grammar', icon: '🧠', name: 'Grammar Master', desc: '80%+ grammar accuracy over 30 questions', test: s => { const g = s.stats && s.stats.bySkill && s.stats.bySkill.Grammar; return g && g.seen >= 30 && g.correct / g.seen >= 0.8; } },
     { id: 'listener', icon: '👂', name: 'Sharp Ears', desc: 'Answer 30 listening questions', test: s => { const g = s.stats && s.stats.bySkill && s.stats.bySkill.Listening; return g && g.seen >= 30; } },
     { id: 'combo10', icon: '⚡', name: 'Combo x10', desc: '10 correct in a row', test: s => (s.bestCombo || 0) >= 10 },
-    { id: 'level5', icon: '🛡️', name: 'Knighted', desc: 'Reach Level 5', test: s => !!s.premium && (s.unlockedLevel || 1) >= 5 },
+    { id: 'level5', icon: '🛡️', name: 'Knighted', desc: 'Reach Level 5', test: s => !!s.premium && trueLevel(s).displayLevel >= 5 },
     { id: 'words100', icon: '📚', name: 'Word Collector', desc: 'Master 100 words/concepts', test: s => (s.masteredConcepts || 0) >= 100 }
   ];
   function unlockedAchievements(state) { return ACHIEVEMENTS.filter(a => { try { return a.test(state); } catch (e) { return false; } }).map(a => a.id); }
@@ -409,5 +526,5 @@
   };
   function lessonFor(mode) { return LESSONS[mode] || null; }
 
-  return { TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, selectCheckpoint, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
+  return { TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
 });
