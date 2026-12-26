@@ -130,7 +130,7 @@ Cloudflare Worker (opt.)   worker/worker.js — future AI writing feedback endpo
 ## Tests
 
 ```bash
-node tests/run-tests.mjs   # 269 tests
+node tests/run-tests.mjs   # 293 tests
 ```
 
 Covers True Level Rating (band mapping, guessing-floor expected score, hard-gain/easy-loss magnitudes, repeat/hint/too-fast/too-easy zero credit, guesser + 80%-user + L1-farmer simulations, evidence/confidence, skill-balance gate, checkpoint 15/20 pass vs 14/20 fail + fresh-question retakes, old-save migration, at-risk recalibration), Paw Points scoring (+/−/floor/combo/fast/hint), free-cap model (free score 5,000 → Level 3, Premium → higher, Levels 4–10 locked free / unlocked Premium, free questions capped ≤L3, placement estimate uncapped, old-save migration), rating/evidence/balance/checkpoint level gates + anti-farming, Elo, placement estimation/adaptation, adaptive selection (60/25/15 difficulty-mix distribution simulated at L1/L3-free/L6, listening-only), strict no-repeat policy (zero seen in every normal mode after 100 seen, 15 sequential quests = 150 questions zero repeats, due mistakes excluded from Daily / repeated only in Mistake Review, exhausted-pool oldest-first recycling, checkpoint fresh-first + recycled meta, placement unseen-first), no flag emoji / no duplicated-HK wording anywhere, island-state regression (True L3 + claimed L1 free → L1/L2 reached, L3 current, none locked; premium L6; at-risk recalibrating), checkpoint targeting (free L4 sample, stale-unlock ignored), climb-info exact remaining, SRS retire/relapse, streak logic, tiers/achievements, and full question-bank integrity (counts by skill/level, 4 unique options, valid answers, build-question consistency, explanation/zh/example present, no duplicate prompts). Syntax-checked: `logic.js`, `questions.js`, inline app script, `worker.js`. Served locally: index/logic/questions all HTTP 200. Secret scan clean. Plus a VM/DOM-stub UI smoke test that executes the real inline script and plays through load, primary CTA, every quest mode, answer/next, full-quest finish, placement, premium/trial, goal and navigation, asserting questions render with zero render errors (regression guard for a renderPremium undefined-variable crash that once blanked the play screen). No headless-browser click-through was run.
@@ -154,7 +154,7 @@ Accounts + cross-device sync (D1) · real weekly leagues with anti-cheat · spee
 - `docs/logic.js` — shared pure logic
 - `docs/questions.js` — 584 original questions
 - `worker/worker.js` — optional AI feedback endpoint (wired, not active)
-- `tests/run-tests.mjs` — 269 automated tests
+- `tests/run-tests.mjs` — 293 automated tests
 - `README.md` — this file
 
 ## PM audit (10-year PM lens) — judgement, fixes, remaining roadmap
@@ -180,6 +180,7 @@ Still NOT done (needs accounts/backend/money/real users — honestly labelled in
 
 - **Speed:** `listeningRate(level)` — L1–2 **0.85×** slow & clear, L3–4 **0.95×**, L5–6 **1.05×** natural, L7–8 **1.15×** fast native, L9–10 **1.25×** very fast. Speed label shown on every listening question. 🐢 Slow button = level rate −0.25 (floor 0.60×).
 - **Length:** +60 original listening questions (90 total; free L1–3 pool 9 → **39**). Average audio words rise by band: L1–2 ≈11, L3–4 ≈17, L5–6 ≈19, L7–8 ≈24, L9–10 ≈34 (test-asserted monotonic).
+- **Replay rule:** first listen free (autoplay counts; if autoplay is blocked, the first manual play is free) + exactly **one free replay** — normal or 🐢 slow counts as that replay. Every extra replay before answering deducts **5 Paw Points** immediately (score floor 0, session delta reflects it), buttons relabel before you click (`🔁 Replay — 1 free left` → `🔁 Replay (−5 pts)`), and extra replays block rating gain if correct (rating loss if wrong still applies, checkpoint included). After answering, `🔁 Listen again (free review)` is unlimited and free. Helpers: `replayCost(playsBefore)`, `extraReplaysUsed()`, `listeningRatingEligible()`, `listeningReplayLabels()` in `docs/logic.js`.
 - **Difficulty:** L1–3 detail-catch (times/prices/places), L4–6 dialogue/announcement with plan changes, L7–10 numbers/names/self-correction traps (*"dark blue — actually black, plate ending seven"*), inference and attitude. Close distractors throughout.
 
 ## Marketing + product audit (20-year lens): what was missing to be a real profitable app
