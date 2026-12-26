@@ -135,9 +135,9 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
         <p class="mini"><span class="hk-badge">HK</span> <i>discuss about</i> ❌ → <i>discuss</i> ✅ · <i>open the light</i> ❌ → <i>turn on the light</i> ✅ · 🚀 <i>put off, follow up, come up with…</i></p>
         <div id="goalBox"></div>
         <div class="row" style="margin-top:10px">
-          <button class="btn" id="primaryCta" style="font-size:1.08rem;padding:16px 24px" onclick="primaryAction()">🎯 Find my level — 15 questions · 3 min</button>
+          <button class="btn" id="primaryCta" style="font-size:1.08rem;padding:16px 24px" onclick="primaryAction()">▶ Daily Quest · mixed questions · 5:00</button>
         </div>
-        <p class="mini" style="margin-top:8px">No sign-up. Or <a href="#" onclick="startSession('daily');return false">▶ start Daily Quest</a> · <a href="#" onclick="shareApp();return false">📤 share</a></p>
+        <p class="mini" style="margin-top:8px">No sign-up. Or <a href="#" onclick="startPlacement();return false">🎯 check my level</a> · <a href="#" onclick="shareApp();return false">📤 share</a></p>
         <div class="passage" style="margin-top:12px"><b>⭐ Points — simple:</b><br>✅ Correct: Easy <b>+10</b> · Medium <b>+15</b> · Hard <b>+25</b><br>❌ Wrong: <b>−3</b> (Hard −5) · 💡 Hint: <b>−4</b> · ⚡ Fast: <b>+3</b></div>
         <details class="faq"><summary>How it works</summary><p class="mini"><b>🎯 Your English</b> = placement estimate only.<br><b>🐾 Your game level</b> starts at Level 1 for everyone.<br>Only first tries raise your game level. Levels 2–3 open automatically.<br>⏱️ Daily Quest timer: 5:00. Finish fast = bonus +30 / +20 / +10. First Daily Quest each day only. Timer keeps running while you read feedback.</p></details>
       </div>
@@ -409,8 +409,7 @@ function renderAllInner(){
   const db=$('dataBanner'); if(db){ const fix=S.levelFixNoticePending?'<div class="banner">🐾 <b>We fixed levels:</b> placement = your English estimate. Game starts at Level 1. Points and mistakes kept. <button class="btn small" onclick="dismissLevelFix()">Got it</button></div>':'';
     const stale=S.totalAnswered>=20&&(!S.lastExportAt||Date.now()-S.lastExportAt>7*86400000);
     db.innerHTML=fix+((stale&&!authUser)?'<div class="summit-msg">💾 <b>Your progress lives only in this browser.</b> Clearing browser data would erase your level, streak and mistakes. <button class="btn small blue" onclick="exportProgress()">⬇ Back up my progress</button> <button class="btn small ghost" onclick="downloadReminder()">📅 Daily reminder</button></div>':''); }
-  const pc=$('primaryCta'); if(pc){ const due=Object.values(S.mistakes||{}).filter(m=>!m.retired&&m.due<=nowMs()).length;
-    pc.textContent=(due>0&&!L.isModeLocked('review',S))?'📓 Review '+due+' mistake'+(due>1?'s':'')+' · 5 min':!S.totalAnswered?'🎯 Find my level — 15 questions · 3 min':'▶ Daily Quest · mixed questions · 5:00'; }
+  const pc=$('primaryCta'); if(pc){ pc.textContent='▶ Daily Quest · mixed questions · 5:00'; }
   $('soundBtn').textContent = S.sound ? '🔊' : '🔇';
   const sync=L.autoSyncUnlocked(S); if(sync.changed){ S.unlockedLevel=sync.unlockedLevel; save(); }
   const tl = L.trueLevel(S);
@@ -513,10 +512,7 @@ function shareApp(){
 function deleteWaitlist(){ S.waitlist=[]; save(); toast('🗑 Waitlist data deleted from this device'); }
 function setGoal(g){ S.goal=g; track('goal_'+g); save(); renderAll(); toast('🎯 Goal set: '+g+' — Paw will steer your quests that way'); }
 function primaryAction(){
-  const due=Object.values(S.mistakes||{}).filter(m=>!m.retired&&m.due<=nowMs()).length;
-  if(due>0&&!L.isModeLocked('review',S)) return startSession('review');
-  if(!S.totalAnswered) return startPlacement();
-  return startSession('daily'); // free core loop; Premium modes stay locked on cards
+  return startSession('daily'); // main button is always Daily Quest; level check is the link below, review lives at the bottom
 }
 function downloadReminder(){
   const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//PawLevel//EN','BEGIN:VEVENT','UID:pawlevel-daily@ngct1112.github.io','DTSTART:20260101T120000Z','RRULE:FREQ=DAILY','SUMMARY:🐾 PawLevel Daily Quest (5 min)','DESCRIPTION:Fix one HK mistake today: https://ngct1112.github.io/pawlevel-english/','END:VEVENT','END:VCALENDAR'].join('\r\n');
