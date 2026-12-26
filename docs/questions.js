@@ -1,5 +1,5 @@
 /* PawLevel English question bank — 100% original content, generated + curated.
-   Browser: window.NgQuestBank. Node: module.exports. */
+   Browser: window.PawLevelBank. Node: module.exports. */
 (function (root) {
   'use strict';
   let _seed = 987654321;
@@ -548,5 +548,5 @@
 
   const api = { bank, count: bank.length };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  root.NgQuestBank = api;
+  root.PawLevelBank = api;
 })(typeof self !== 'undefined' ? self : this);

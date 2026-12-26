@@ -2,7 +2,7 @@
 (function (root, factory) {
   const api = factory();
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  root.NgQuestLogic = api;
+  root.PawLevelLogic = api;
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
@@ -403,7 +403,7 @@
     return bank.filter(q => q.level <= maxLevel && !seen.has(q.id)).length;
   }
   const LESSONS = {
-    hkfixer: { title: '🇭🇰 30-second lesson: 3 HK traps', lines: ['discuss about ❌ → discuss ✅ (discuss already means talk about)', 'open the light ❌ → turn on the light ✅', 'I very like it ❌ → I like it very much ✅'], tip: 'Cantonese word order sneaks into English. Ng will catch it kindly.' },
+    hkfixer: { title: '🇭🇰 30-second lesson: 3 HK traps', lines: ['discuss about ❌ → discuss ✅ (discuss already means talk about)', 'open the light ❌ → turn on the light ✅', 'I very like it ❌ → I like it very much ✅'], tip: 'Cantonese word order sneaks into English. Paw will catch it kindly.' },
     phrasal: { title: '🚀 30-second lesson: phrasal verbs natives use', lines: ['put off = postpone · “Don’t put off the meeting.”', 'follow up = check again later · “I’ll follow up tomorrow.”', 'come up with = invent an idea · “She came up with a plan.”'], tip: 'Verb + small word = new meaning. Learn them inside a sentence, not alone.' },
     business: { title: '💼 30-second lesson: polite workplace English', lines: ['“Could you send me the file?” beats “Send me the file.”', '“I’ll get back to you by Friday.” = I will reply by Friday.', '“Just following up on…” is the polite nudge.'], tip: 'Polite + clear + a deadline. That is professional English.' }
   };
