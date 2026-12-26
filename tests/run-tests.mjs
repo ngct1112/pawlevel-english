@@ -360,7 +360,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('map renders from islandStates + How to climb copy', html.includes('L.islandStates(S)') && html.includes('How to climb to Level') && html.includes('stretch (+1 level)'));
   ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
   const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
-  ok('service worker cache bumped to pawlevel-v8', sw.includes("pawlevel-v8"));
+  ok('service worker cache bumped to pawlevel-v9', sw.includes("pawlevel-v9"));
   const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
   const errors = [];
   class El {
@@ -609,6 +609,291 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   sb.speakCurrent(); sb.speakCurrent(); sb.speakCurrent();
   ok('UI checkpoint listening extra replay -5', run('S.score') === 45 && run('session.listenPlays') === 3);
   eq('UI replay simulation zero render errors', errs3.length, 0);
+}
+
+
+// ===== Phase 1 accounts: Google OAuth + D1 sync (mock D1 + mock Google) =====
+{
+  // --- mergeProgress: never lose progress ---
+  const localSave = { score: 900, rating: 850, ratedCount: 20, ratedBySkill: { Grammar: 20 },
+    skillRatings: { Grammar: 850 }, seenIds: ['q1', 'q2'], recentIds: ['q2'],
+    mistakes: { 'discuss-about': { retired: false, due: 100, count: 2, stage: 1, questionIds: ['q1'] },
+                'eat-medicine': { retired: true, due: 50, count: 1, stage: 3, questionIds: ['q9'] } },
+    achievements: ['first'], streak: 5, unlockedLevel: 3, totalAnswered: 40, totalCorrect: 30,
+    history: [{ date: '2026-12-25', score: 800 }], checkpoints: { 2: true },
+    stats: { bySkill: { Grammar: { seen: 20, correct: 15 } }, byLevel: {} },
+    trialUsed: true, trialEndsAt: 9999999999999, premium: true, sound: false, goal: 'Workplace',
+    weekStart: '2026-12-21', weeklyScore: 300, todayDate: '2026-12-26', todayCount: 4, updatedAt: 2000 };
+  const remoteSave = { score: 1200, rating: 780, ratedCount: 35, ratedBySkill: { Listening: 15, Grammar: 20 },
+    skillRatings: { Listening: 780, Grammar: 840 }, seenIds: ['q3', 'q2'], recentIds: ['q3'],
+    mistakes: { 'discuss-about': { retired: true, due: 90, count: 3, stage: 3, questionIds: ['q7'] },
+                'marry-with': { retired: false, due: 300, count: 1, stage: 0, questionIds: ['q8'] } },
+    achievements: ['streak7'], streak: 9, unlockedLevel: 2, totalAnswered: 55, totalCorrect: 40,
+    history: [{ date: '2026-12-25', score: 950 }, { date: '2026-12-26', score: 1200 }],
+    checkpoints: { 3: true }, checkpointResults: { 3: { passed: true, correct: 16 } },
+    stats: { bySkill: { Grammar: { seen: 25, correct: 14 }, Listening: { seen: 15, correct: 10 } }, byLevel: {} },
+    trialUsed: false, trialEndsAt: null, premium: false, sound: true, goal: 'Travel',
+    weekStart: '2026-12-21', weeklyScore: 500, todayDate: '2026-12-26', todayCount: 7, updatedAt: 1000 };
+  const merged = L.mergeProgress(localSave, remoteSave);
+  eq('merge: max score kept', merged.score, 1200);
+  eq('merge: rating from side with more evidence', merged.rating, 780);
+  eq('merge: ratedCount max', merged.ratedCount, 35);
+  ok('merge: seenIds union', ['q1','q2','q3'].every(id => merged.seenIds.includes(id)) && merged.seenIds.length === 3);
+  ok('merge: mistakes union by concept', Object.keys(merged.mistakes).length === 3);
+  ok('merge: retired mistake wins', merged.mistakes['discuss-about'].retired === true && merged.mistakes['eat-medicine'].retired === true);
+  ok('merge: mistake questionIds union + count max', merged.mistakes['discuss-about'].questionIds.includes('q1') && merged.mistakes['discuss-about'].questionIds.includes('q7') && merged.mistakes['discuss-about'].count === 3);
+  ok('merge: achievements union', merged.achievements.includes('first') && merged.achievements.includes('streak7'));
+  eq('merge: max streak/unlocked/totals', merged.streak + merged.unlockedLevel + merged.totalAnswered, 9 + 3 + 55);
+  ok('merge: checkpoints union', merged.checkpoints[2] && merged.checkpoints[3] && merged.checkpointResults[3].passed);
+  ok('merge: history merged by date max', merged.history.length === 2 && merged.history[0].score === 950);
+  ok('merge: stats max per skill', merged.stats.bySkill.Grammar.seen === 25 && merged.stats.bySkill.Grammar.correct === 15 && merged.stats.bySkill.Listening.seen === 15);
+  ok('merge: settings from newer save', merged.sound === false && merged.goal === 'Workplace');
+  ok('merge: weekly/today max same period', merged.weeklyScore === 500 && merged.todayCount === 7);
+  ok('merge: trial used stays used', merged.trialUsed === true);
+  ok('merge: live trial survives merge with guest save', merged.premium === true && merged.trialEndsAt === 9999999999999);
+  const expiredMerge = L.mergeProgress({ trialUsed: true, trialEndsAt: 1000, premium: true }, { trialUsed: true, trialEndsAt: 500, premium: true });
+  ok('merge: earliest trial expiry wins, expired = not premium', expiredMerge.trialEndsAt === 500 && expiredMerge.premium === false);
+  ok('merge: empty sides safe', L.mergeProgress(null, null).score === 0 && L.mergeProgress(localSave, null).score === 900);
+
+  // --- mock D1 ---
+  function mockD1() {
+    const db = { users: [], sessions: [], authCodes: [], progress: [], submissions: [], nextUserId: 1 };
+    const stmt = sql => {
+      const st = { args: [],
+        bind(...args) { st.args = args; return st; },
+        async first() { return run(true); },
+        async run() { return run(false); } };
+      function run(wantFirst) {
+        const a = st.args;
+        if (sql.startsWith('INSERT INTO users')) {
+          let u = db.users.find(x => x.google_sub === a[0]);
+          if (u) Object.assign(u, { email: a[1], name: a[2], picture: a[3], last_login_at: a[5] });
+          else { u = { id: db.nextUserId++, google_sub: a[0], email: a[1], name: a[2], picture: a[3], created_at: a[4], last_login_at: a[5] }; db.users.push(u); }
+          return { ...u };
+        }
+        if (sql.startsWith('INSERT INTO auth_codes')) { db.authCodes.push({ code_hash: a[0], user_id: a[1], expires_at: a[2], used_at: null }); return { meta: { changes: 1 } }; }
+        if (sql.startsWith('SELECT code_hash')) { const r = db.authCodes.find(x => x.code_hash === a[0]); return r ? { ...r } : null; }
+        if (sql.startsWith('UPDATE auth_codes')) { const r = db.authCodes.find(x => x.code_hash === a[1] && !x.used_at);
+          if (!r) return { meta: { changes: 0 } }; r.used_at = a[0]; return { meta: { changes: 1 } }; }
+        if (sql.startsWith('SELECT * FROM users')) { const u = db.users.find(x => x.id === a[0]); return u ? { ...u } : null; }
+        if (sql.startsWith('INSERT INTO sessions')) { db.sessions.push({ token_hash: a[0], user_id: a[1], expires_at: a[2], created_at: a[3] }); return { meta: { changes: 1 } }; }
+        if (sql.includes('FROM sessions s JOIN users')) {
+          const sess = db.sessions.find(x => x.token_hash === a[0]); if (!sess) return null;
+          const u = db.users.find(x => x.id === sess.user_id); if (!u) return null;
+          return { token_hash: sess.token_hash, session_expires_at: sess.expires_at, id: u.id,
+            google_sub: u.google_sub, email: u.email, name: u.name, picture: u.picture };
+        }
+        if (sql.startsWith('DELETE FROM sessions WHERE token_hash')) { db.sessions = db.sessions.filter(x => x.token_hash !== a[0]); return { meta: { changes: 1 } }; }
+        if (sql.startsWith('DELETE FROM sessions WHERE user_id')) { db.sessions = db.sessions.filter(x => x.user_id !== a[0]); return { meta: { changes: 1 } }; }
+        if (sql.startsWith('DELETE FROM progress')) { db.progress = db.progress.filter(x => x.user_id !== a[0]); return { meta: { changes: 1 } }; }
+        if (sql.startsWith('DELETE FROM auth_codes')) { db.authCodes = db.authCodes.filter(x => x.user_id !== a[0]); return { meta: { changes: 1 } }; }
+        if (sql.startsWith('DELETE FROM users')) { db.users = db.users.filter(x => x.id !== a[0]); return { meta: { changes: 1 } }; }
+        if (sql.startsWith('SELECT state_json')) { const r = db.progress.find(x => x.user_id === a[0]); return r ? { ...r } : null; }
+        if (sql.startsWith('SELECT version')) { const r = db.progress.find(x => x.user_id === a[0]); return r ? { version: r.version, updated_at: r.updated_at } : null; }
+        if (sql.startsWith('INSERT INTO progress')) {
+          let r = db.progress.find(x => x.user_id === a[0]);
+          if (r) { r.state_json = a[1]; r.version += 1; r.updated_at = a[2]; }
+          else { r = { user_id: a[0], state_json: a[1], version: 1, updated_at: a[2] }; db.progress.push(r); }
+          return { version: r.version, updated_at: r.updated_at };
+        }
+        if (sql.startsWith('INSERT INTO submissions')) { db.submissions.push({ type: a[0], email: a[1] }); return { meta: { changes: 1 } }; }
+        throw new Error('mock D1 unhandled SQL: ' + sql);
+      }
+      return st;
+    };
+    return { db, prepare: stmt };
+  }
+
+  // --- mock Google: real RS256 id_token signed with a test key ---
+  const auth = await import('../worker/auth.js');
+  const worker = (await import('../worker/worker.js')).default;
+  const keyPair = await crypto.subtle.generateKey(
+    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+  const pubJwk = await crypto.subtle.exportKey('jwk', keyPair.publicKey);
+  pubJwk.kid = 'test-key-1'; pubJwk.alg = 'RS256'; pubJwk.use = 'sig';
+  const b64u = obj => auth.base64Url(new TextEncoder().encode(JSON.stringify(obj)));
+  async function makeIdToken(overrides) {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const payload = Object.assign({ iss: 'https://accounts.google.com', aud: 'test-client-id',
+      sub: 'google-sub-123', email: 'learner@example.com', email_verified: true,
+      name: 'Test Learner', picture: 'https://example.com/p.png', iat: nowSec, exp: nowSec + 3600 }, overrides || {});
+    const input = b64u({ alg: 'RS256', kid: 'test-key-1', typ: 'JWT' }) + '.' + b64u(payload);
+    const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', keyPair.privateKey, new TextEncoder().encode(input));
+    return input + '.' + auth.base64Url(new Uint8Array(sig));
+  }
+  let nextIdToken = await makeIdToken();
+  const googleFetch = async url => {
+    if (String(url).includes('oauth2.googleapis.com/token'))
+      return new Response(JSON.stringify({ id_token: nextIdToken, access_token: 'x' }), { headers: { 'Content-Type': 'application/json' } });
+    if (String(url).includes('oauth2/v3/certs'))
+      return new Response(JSON.stringify({ keys: [pubJwk] }), { headers: { 'Content-Type': 'application/json' } });
+    throw new Error('unexpected fetch ' + url);
+  };
+  const mock = mockD1();
+  const env = { DB: mock, GOOGLE_CLIENT_ID: 'test-client-id', GOOGLE_CLIENT_SECRET: 'test-secret',
+    SESSION_SECRET: 'test-session-secret-0123456789abcdef',
+    APP_ORIGIN: 'https://ngct1112.github.io', APP_URL: 'https://ngct1112.github.io/pawlevel-english/' };
+  const W = 'https://pawlevel-api.test.workers.dev';
+  const call = (path, opts) => auth.handleAuth(new Request(W + path, opts), env, { fetch: googleFetch });
+
+  // start: redirect to Google with scopes/state/cookie; evil return_to falls back
+  const startRes = await call('/auth/google/start?return_to=' + encodeURIComponent('https://evil.example/phish'));
+  const startLoc = new URL(startRes.headers.get('Location'));
+  ok('auth start redirects to Google', startRes.status === 302 && startLoc.hostname === 'accounts.google.com');
+  ok('auth start scopes openid email profile', startLoc.searchParams.get('scope') === 'openid email profile');
+  eq('auth start redirect_uri is worker callback', startLoc.searchParams.get('redirect_uri'), W + '/auth/google/callback');
+  const setCookie = startRes.headers.get('Set-Cookie') || '';
+  ok('auth start sets HttpOnly state cookie', setCookie.includes('HttpOnly') && setCookie.includes('SameSite=Lax'));
+  const state = startLoc.searchParams.get('state');
+  const cookie = setCookie.split(';')[0];
+
+  // callback: state mismatch (wrong cookie) rejected
+  const badCb = await call('/auth/google/callback?code=abc&state=' + encodeURIComponent(state),
+    { headers: { Cookie: 'pawlevel_oauth_state=wrong-nonce' } });
+  ok('auth callback state mismatch rejected', (badCb.headers.get('Location') || '').includes('auth_error=state_mismatch'));
+  eq('auth mismatch creates no user', mock.db.users.length, 0);
+
+  // callback: happy path -> one-time code in fragment, app URL (not evil)
+  const cb = await call('/auth/google/callback?code=google-code&state=' + encodeURIComponent(state),
+    { headers: { Cookie: cookie } });
+  const cbLoc = cb.headers.get('Location') || '';
+  ok('auth callback redirects to app with auth_code fragment', cbLoc.startsWith('https://ngct1112.github.io/pawlevel-english/#auth_code='));
+  ok('auth callback never puts session token in URL', !cbLoc.includes('token='));
+  eq('auth callback upserts user', mock.db.users.length, 1);
+  const exchangeCode = decodeURIComponent(cbLoc.split('#auth_code=')[1]);
+
+  // exchange: code -> session token + user; second use rejected
+  const exRes = await call('/auth/exchange', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://ngct1112.github.io' },
+    body: JSON.stringify({ code: exchangeCode }) });
+  const ex = await exRes.json();
+  ok('auth exchange returns token + user', exRes.status === 200 && ex.token && ex.user.email === 'learner@example.com');
+  eq('auth exchange CORS allows app origin', exRes.headers.get('Access-Control-Allow-Origin'), 'https://ngct1112.github.io');
+  const exAgain = await call('/auth/exchange', { method: 'POST', body: JSON.stringify({ code: exchangeCode }) });
+  eq('auth exchange code is single-use', exAgain.status, 401);
+  const bearer = { Authorization: 'Bearer ' + ex.token, Origin: 'https://ngct1112.github.io' };
+
+  // /me + progress CRUD + version conflict
+  const me = await (await call('/me', { headers: bearer })).json();
+  ok('GET /me returns signed-in user', me.user.name === 'Test Learner');
+  const emptyProg = await (await call('/progress', { headers: bearer })).json();
+  ok('GET /progress empty = null v0', emptyProg.state === null && emptyProg.version === 0);
+  const put1 = await call('/progress', { method: 'PUT', headers: bearer,
+    body: JSON.stringify({ state: { score: 500, rating: 800, seenIds: ['q1'], mistakes: {} }, baseVersion: 0 }) });
+  const put1Body = await put1.json();
+  ok('PUT /progress saves v1', put1.status === 200 && put1Body.version === 1);
+  const stalePut = await call('/progress', { method: 'PUT', headers: bearer,
+    body: JSON.stringify({ state: { score: 1 }, baseVersion: 0 }) });
+  eq('PUT /progress stale baseVersion = 409 conflict', stalePut.status, 409);
+  const put2 = await call('/progress', { method: 'PUT', headers: bearer,
+    body: JSON.stringify({ state: { score: 700, rating: 820, seenIds: ['q1', 'q2'], mistakes: {} }, baseVersion: 1 }) });
+  eq('PUT /progress with fresh baseVersion = v2', (await put2.json()).version, 2);
+  const gotProg = await (await call('/progress', { headers: bearer })).json();
+  ok('GET /progress returns saved state', gotProg.state.score === 700 && gotProg.version === 2);
+  const badState = await call('/progress', { method: 'PUT', headers: bearer,
+    body: JSON.stringify({ state: { score: -5 }, baseVersion: 2 }) });
+  eq('PUT /progress rejects invalid state', badState.status, 400);
+  const noAuth = await call('/progress', {});
+  eq('progress requires auth', noAuth.status, 401);
+
+  // CORS: evil origin gets no allow header; localhost allowed
+  const evilCors = await call('/me', { headers: { ...bearer, Origin: 'https://evil.example' } });
+  ok('CORS blocks evil origin', !evilCors.headers.get('Access-Control-Allow-Origin'));
+  const localCors = await call('/me', { headers: { ...bearer, Origin: 'http://localhost:8000' } });
+  eq('CORS allows localhost dev', localCors.headers.get('Access-Control-Allow-Origin'), 'http://localhost:8000');
+
+  // expired session rejected + cleaned
+  const expiredToken = 'expired-token-value-0123456789';
+  mock.db.sessions.push({ token_hash: await auth.sha256Hex(expiredToken), user_id: mock.db.users[0].id,
+    expires_at: new Date(Date.now() - 1000).toISOString(), created_at: new Date().toISOString() });
+  const expiredRes = await call('/me', { headers: { Authorization: 'Bearer ' + expiredToken } });
+  eq('expired session rejected', expiredRes.status, 401);
+  eq('expired session error named', (await expiredRes.json()).error, 'session_expired');
+
+  // bad id_token (wrong audience / unverified email) rejected at callback
+  for (const [label, overrides] of [['wrong audience', { aud: 'someone-else' }], ['unverified email', { email_verified: false }]]) {
+    nextIdToken = await makeIdToken(overrides);
+    const s2 = await call('/auth/google/start');
+    const loc2 = new URL(s2.headers.get('Location'));
+    const cb2 = await call('/auth/google/callback?code=x&state=' + encodeURIComponent(loc2.searchParams.get('state')),
+      { headers: { Cookie: (s2.headers.get('Set-Cookie') || '').split(';')[0] } });
+    ok('auth callback rejects id_token: ' + label, (cb2.headers.get('Location') || '').includes('auth_error='));
+  }
+  nextIdToken = await makeIdToken();
+
+  // logout revokes; delete removes everything
+  const logoutRes = await call('/auth/logout', { method: 'POST', headers: bearer });
+  eq('logout ok', logoutRes.status, 200);
+  eq('session revoked after logout', (await call('/me', { headers: bearer })).status, 401);
+  const s3 = await call('/auth/google/start');
+  const loc3 = new URL(s3.headers.get('Location'));
+  const cb3 = await call('/auth/google/callback?code=y&state=' + encodeURIComponent(loc3.searchParams.get('state')),
+    { headers: { Cookie: (s3.headers.get('Set-Cookie') || '').split(';')[0] } });
+  const code3 = decodeURIComponent((cb3.headers.get('Location') || '').split('#auth_code=')[1]);
+  const ex3 = await (await call('/auth/exchange', { method: 'POST', body: JSON.stringify({ code: code3 }) })).json();
+  eq('returning user not duplicated', mock.db.users.length, 1);
+  const delRes = await call('/me', { method: 'DELETE', headers: { Authorization: 'Bearer ' + ex3.token } });
+  eq('DELETE /me ok', delRes.status, 200);
+  ok('delete removes user/sessions/progress', mock.db.users.length === 0 && mock.db.sessions.length === 0 && mock.db.progress.length === 0);
+
+  // not configured -> honest 503, guest mode unaffected
+  const unconf = await auth.handleAuth(new Request(W + '/me'), {}, { fetch: googleFetch });
+  eq('accounts not configured = 503', unconf.status, 503);
+
+  // worker routing: health + waitlist submit still work alongside auth
+  const health = await (await worker.fetch(new Request(W + '/health', { headers: { Origin: 'https://ngct1112.github.io' } }), env)).json();
+  ok('worker health reports accounts configured', health.ok && health.accountsConfigured === true && health.storage === 'd1');
+  const submitRes = await worker.fetch(new Request(W + '/submit', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://ngct1112.github.io' },
+    body: JSON.stringify({ type: 'waitlist', email: 'a@b.com', level: 'Beginner' }) }), env);
+  ok('worker waitlist submit still works', submitRes.status === 200 && mock.db.submissions.length === 1);
+  const aiRes = await worker.fetch(new Request(W + '/feedback', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://ngct1112.github.io' },
+    body: JSON.stringify({ text: 'hello', level: 3 }) }), env);
+  eq('worker AI route still honest 503 without key', aiRes.status, 503);
+
+  // static files + UI account states
+  const fsA = require('node:fs');
+  const htmlA = fsA.readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
+  ok('UI: account card + Continue with Google', htmlA.includes('id="accountCard"') && htmlA.includes('Continue with Google'));
+  ok('UI: launching-soon honest state', htmlA.includes('Accounts launching soon — progress saved on this device'));
+  ok('UI: sync status + logout + delete', ['Synced ✓', 'Syncing', 'Offline — will sync', 'logoutAccount()', 'deleteAccount()', 'mergeProgress'].every(t => htmlA.includes(t)));
+  ok('UI: privacy copy covers Google data', htmlA.includes('Google email, name, profile picture and learning progress'));
+  ok('UI: no payment code added', !/stripe|checkout\.sessions|payment_intent/i.test(htmlA));
+  const schema = fsA.readFileSync(new URL('../worker/schema.sql', import.meta.url), 'utf8');
+  ok('schema: users/sessions/progress/auth_codes/submissions', ['CREATE TABLE IF NOT EXISTS users', 'sessions', 'auth_codes', 'progress', 'submissions', 'google_sub TEXT NOT NULL UNIQUE'].every(t => schema.includes(t)));
+  const wrangler = fsA.readFileSync(new URL('../worker/wrangler.toml', import.meta.url), 'utf8');
+  ok('wrangler: pawlevel-api + DB binding + secrets listed, no values', wrangler.includes('name = "pawlevel-api"') && wrangler.includes('binding = "DB"') && wrangler.includes('GOOGLE_CLIENT_SECRET') && wrangler.includes('REPLACE_WITH_D1_DATABASE_ID'));
+  const deploy = fsA.readFileSync(new URL('../worker/DEPLOY.md', import.meta.url), 'utf8');
+  ok('DEPLOY.md: Google + Cloudflare steps + testing-mode honesty', ['OAuth consent screen', 'auth/google/callback', 'pawlevel-db', 'Testing', 'Publish app', 'Client ID'].every(t => deploy.includes(t)));
+
+  // UI smoke: account card states in the real inline script (endpoint empty)
+  const vmA = require('node:vm');
+  const inlineA = htmlA.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
+  class ElA { constructor(id){ this.id=id||''; this.innerHTML=''; this.textContent=''; this.value=''; this.style={}; this.dataset={}; this.disabled=false; this.children=[];
+      const set=new Set(); this.classList={add:c=>set.add(c),remove:c=>set.delete(c),toggle:(c,f)=>{if(f===undefined?!set.has(c):f)set.add(c);else set.delete(c);},contains:c=>set.has(c)}; }
+    appendChild(c){ this.children.push(c); return c; } remove(){} }
+  const elsA={}; const viewsA=['home','play','notebook','progress','league','premium'].map(v=>{const e=new ElA('view-'+v); elsA['view-'+v]=e; return e;});
+  const navA=['home','notebook','progress','league','premium'].map(v=>{const e=new ElA(); e.dataset.view=v; return e;});
+  const storeA={}; const errsA=[];
+  const sbA={ console:{log:()=>{},error:(...a)=>errsA.push(a.join(' '))},
+    document:{ body:new ElA('body'), getElementById:id=>elsA[id]||(elsA[id]=new ElA(id)),
+      querySelectorAll:sel=>sel==='.view'?viewsA:sel==='.bottomnav button'?navA:[], createElement:()=>new ElA() },
+    localStorage:{ getItem:k=>storeA[k]??null, setItem:(k,v)=>{storeA[k]=v;}, removeItem:k=>{delete storeA[k];} },
+    navigator:{}, location:{protocol:'file:',search:'',hash:'',href:'file:///index.html',origin:'file://',pathname:'/index.html'},
+    history:{ replaceState(){} }, confirm:()=>true, setTimeout, clearTimeout, URL, URLSearchParams, Blob };
+  sbA.window=sbA; sbA.self=sbA; sbA.scrollTo=()=>{};
+  vmA.createContext(sbA);
+  vmA.runInContext(fsA.readFileSync(new URL('../docs/logic.js', import.meta.url),'utf8'), sbA);
+  vmA.runInContext(fsA.readFileSync(new URL('../docs/questions.js', import.meta.url),'utf8'), sbA);
+  vmA.runInContext(inlineA, sbA);
+  ok('UI account: launching soon + disabled Google button (no endpoint)',
+    elsA.accountCard.innerHTML.includes('Accounts launching soon') && elsA.accountCard.innerHTML.includes('disabled'));
+  vmA.runInContext("authUser={name:'Test Learner',email:'learner@example.com',picture:''};authToken='t';syncStatus='synced';lastSyncAt=Date.now();renderAccount();", sbA);
+  ok('UI account: signed-in shows name/email/synced/logout/delete',
+    ['Test Learner','learner@example.com','Synced ✓','Sign out','Delete account'].every(t => elsA.accountCard.innerHTML.includes(t)));
+  vmA.runInContext("syncStatus='offline';renderAccount();", sbA);
+  ok('UI account: offline sync status', elsA.accountCard.innerHTML.includes('Offline — will sync'));
+  eq('UI account smoke zero render errors', errsA.length, 0);
 }
 
 
