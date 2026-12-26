@@ -32,11 +32,12 @@ ok('partial deduct to floor', L.scoreAnswer({ correct: false, difficulty: 9, cur
 // Mastery gates / anti-farming
 const farmer = { score: 5000, unlockedLevel: 1, checkpoints: {}, stats: { byLevel: { 1: { seen: 200, correct: 200 } } } };
 ok('farming easy Qs cannot level up (mastery band)', L.canLevelUp(farmer).ok === false);
-const readyNoCheckpoint = { score: 0, rating: 600, ratedCount: 50, ratedBySkill: { Grammar: 15, Vocabulary: 15, Listening: 10, Reading: 10 },
-  skillRatings: { Grammar: 600, Vocabulary: 610, Listening: 590, Reading: 600 }, unlockedLevel: 1, checkpoints: {}, stats: { byLevel: {} } };
+// Gates measured from TRUE level: rating 800 = True L3, next island L4 (Premium plan here).
+const readyNoCheckpoint = { score: 0, rating: 800, ratedCount: 50, ratedBySkill: { Grammar: 15, Vocabulary: 15, Listening: 10, Reading: 10 },
+  skillRatings: { Grammar: 800, Vocabulary: 810, Listening: 790, Reading: 800 }, unlockedLevel: 1, premium: true, checkpoints: {}, stats: { byLevel: {} } };
 eq('rating+evidence+balance still needs checkpoint', L.canLevelUp(readyNoCheckpoint).reason, 'checkpoint');
-const ready = { ...readyNoCheckpoint, checkpoints: { 1: true } };
-ok('rating+evidence+balance+checkpoint can level up (points irrelevant)', L.canLevelUp(ready).ok === true);
+const ready = { ...readyNoCheckpoint, checkpoints: { 3: true } };
+eq('all proof gates pass -> only rating points remain (island auto-opens on crossing)', L.canLevelUp(ready).reason, 'rating');
 ok('points alone cannot level up', L.canLevelUp({ score: 99999, rating: 450, ratedCount: 0, ratedBySkill: {}, unlockedLevel: 1, checkpoints: { 1: true } }).ok === false);
 eq('effective level capped by unlocked', L.effectiveLevel({ score: 99999, unlockedLevel: 3 }).level, 3);
 
@@ -50,10 +51,10 @@ eq('old save without premium field defaults to free cap', L.effectiveLevel({ sco
 ok('levels 1-3 unlocked free', [1,2,3].every(lv => !L.isLevelLocked(lv, false)));
 ok('levels 4-10 locked free', [4,5,6,7,8,9,10].every(lv => L.isLevelLocked(lv, false)));
 ok('levels 4-10 unlocked premium', [4,5,6,7,8,9,10].every(lv => !L.isLevelLocked(lv, true)));
-const summitReady = { score: 2000, rating: 1000, ratedCount: 80, ratedBySkill: { Grammar: 20, Vocabulary: 20, Listening: 20, Reading: 20 },
-  skillRatings: { Grammar: 1000, Vocabulary: 1000, Listening: 1000, Reading: 1000 }, unlockedLevel: 3, premium: false, checkpoints: { 3: true }, stats: { byLevel: {} } };
+const summitReady = { score: 2000, rating: 1150, ratedCount: 80, ratedBySkill: { Grammar: 20, Vocabulary: 20, Listening: 20, Reading: 20 },
+  skillRatings: { Grammar: 1150, Vocabulary: 1150, Listening: 1150, Reading: 1150 }, unlockedLevel: 3, premium: false, checkpoints: { 4: true, 5: true }, stats: { byLevel: {} } };
 eq('free cannot level past 3 (premium gate)', L.canLevelUp(summitReady).reason, 'premium');
-ok('premium can level past 3 when gates pass', L.canLevelUp({ ...summitReady, premium: true }).ok === true);
+eq('premium past free cap: proof done, only rating climb remains', L.canLevelUp({ ...summitReady, premium: true }).reason, 'rating');
 
 // ===== True Level Rating: anti-luck / anti-guessing / anti-farming =====
 eq('rating band L1 lo', L.ratingBand(1).lo, 400);
@@ -93,8 +94,8 @@ eq('medium confidence at 40 rated / 4 skills', L.evidenceFor({ ratedCount: 40, r
 eq('confirmed needs 100 rated + checkpoint', L.evidenceFor({ ratedCount: 120, ratedBySkill: { Grammar: 30, Vocabulary: 30, Listening: 30, Reading: 30 }, checkpoints: { 2: true } }).status, 'Confirmed');
 ok('100 rated without checkpoint is not confirmed', L.evidenceFor({ ratedCount: 120, ratedBySkill: { Grammar: 30, Vocabulary: 30, Listening: 30, Reading: 30 } }).status !== 'Confirmed');
 // Skill-balance gate
-const unbalanced = { rating: 1300, ratedCount: 80, ratedBySkill: { Grammar: 20, Vocabulary: 20, Listening: 20, Reading: 20 },
-  skillRatings: { Grammar: 1400, Vocabulary: 1350, Listening: 600, Reading: 1300 }, unlockedLevel: 5, premium: true, checkpoints: { 5: true } };
+const unbalanced = { rating: 1700, ratedCount: 80, ratedBySkill: { Grammar: 20, Vocabulary: 20, Listening: 20, Reading: 20 },
+  skillRatings: { Grammar: 1750, Vocabulary: 1700, Listening: 600, Reading: 1650 }, unlockedLevel: 5, premium: true, checkpoints: { 7: true } };
 eq('one weak core skill blocks level-up', L.canLevelUp(unbalanced).reason, 'balance');
 eq('weakest blocking skill named', L.skillBalance(unbalanced).blocking.skill, 'Listening');
 // Checkpoint exam thresholds
@@ -110,7 +111,7 @@ ok('checkpoint retake uses fresh questions', cpFresh.every(q => !cp.some(x => x.
 // Migration + at-risk
 ok('old save seeds conservative provisional rating', L.seedRating({ score: 5000, unlockedLevel: 6 }) <= L.ratingBand(3).lo + 40);
 const atRisk = L.trueLevel({ rating: 600, ratedCount: 80, ratedBySkill: { Grammar: 20, Vocabulary: 20, Listening: 20, Reading: 20 }, unlockedLevel: 4, premium: true });
-ok('sustained low rating shows at-risk, no instant demotion', atRisk.atRisk === true && atRisk.playableLevel === 2);
+ok('sustained low rating shows at-risk, no instant demotion (island kept)', atRisk.atRisk === true && atRisk.displayLevel === 4 && atRisk.level === 2);
 
 // Elo + placement
 ok('elo rises on correct', L.eloUpdate(1100, 5, true) > 1100);
@@ -217,6 +218,64 @@ ok('unseenRemaining counts free bank',L.unseenRemaining(bank,{seenIds:[]},false)
 ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m=>L.lessonFor(m)&&L.lessonFor(m).lines.length===3));
 
 
+// ===== Island/level UX regression (Ct: True L3 but L2/L3 islands showed locked) =====
+{
+  const ctState = { rating: 850, ratedCount: 20, ratedBySkill: { Grammar: 10, Vocabulary: 10 },
+    skillRatings: { Grammar: 850, Vocabulary: 850 }, unlockedLevel: 1, premium: false, checkpoints: {} };
+  const isl = L.islandStates(ctState);
+  eq('Ct case: True Level 3', L.trueLevel(ctState).level, 3);
+  eq('Ct case: L1 reached', isl[0].state, 'reached');
+  eq('Ct case: L2 reached (not locked)', isl[1].state, 'reached');
+  eq('Ct case: L3 current You are here', isl[2].state, 'current');
+  ok('Ct case: L1-L3 none locked', isl.slice(0, 3).every(i => !i.locked));
+  ok('Ct case: current labelled provisional', isl[2].label.includes('You are here') && isl[2].label.includes('Provisional'));
+  eq('Ct case: L4 premium', isl[3].state, 'premium');
+  eq('auto-sync opens claimed island to L3 with evidence', L.autoSyncUnlocked(ctState).unlockedLevel, 3);
+  ok('auto-sync needs minimal evidence', L.autoSyncUnlocked({ ...ctState, ratedCount: 3 }).unlockedLevel === 1);
+  ok('auto-sync never demotes claimed island', L.autoSyncUnlocked({ rating: 500, ratedCount: 80, unlockedLevel: 3, premium: false }).unlockedLevel === 3);
+  const prem6 = { rating: 1400, ratedCount: 60, ratedBySkill: { Grammar: 15, Vocabulary: 15, Listening: 15, Reading: 15 },
+    skillRatings: { Grammar: 1400, Vocabulary: 1400, Listening: 1400, Reading: 1400 }, unlockedLevel: 1, premium: true, checkpoints: {} };
+  const isl6 = L.islandStates(prem6);
+  ok('premium L6: L1-L5 reached, L6 current, none locked', isl6.slice(0, 5).every(i => i.state === 'reached') && isl6[5].state === 'current' && isl6.slice(0, 6).every(i => !i.locked));
+  eq('premium L6: L7 next-locked with gate reason', isl6[6].state, 'next-locked');
+  ok('next island reason names exact gates', /rating points/.test(isl6[6].reason) && /checkpoint/.test(isl6[6].reason));
+  const confirmed = L.islandStates({ ...prem6, ratedCount: 120, checkpoints: { 6: true } });
+  ok('confirmed status after 100 rated + checkpoint', confirmed[5].label.includes('Confirmed'));
+  const riskIsl = L.islandStates({ rating: 600, ratedCount: 80, ratedBySkill: { Grammar: 20, Vocabulary: 20, Listening: 20, Reading: 20 }, unlockedLevel: 4, premium: true });
+  ok('at-risk: claimed L4 stays current + recalibrating, L1-L3 reached', riskIsl[3].state === 'current' && riskIsl[3].label.includes('recalibrating') && riskIsl.slice(0, 3).every(i => i.state === 'reached'));
+  // Checkpoint targeting
+  eq('free True L3 checkpoint target = L4 sample', L.checkpointTargetLevel(ctState), 4);
+  eq('premium True L6 checkpoint target = L7', L.checkpointTargetLevel(prem6), 7);
+  eq('checkpoint target ignores stale unlockedLevel', L.checkpointTargetLevel({ rating: 1400, unlockedLevel: 1, premium: true }), 7);
+  const freeCp = L.selectQuestions(bank, { ...ctState, seenIds: [] }, { count: 20, mode: 'checkpoint', seed: 5, premium: false });
+  ok('free L4 checkpoint sample: 20 Qs at L3-L4 only', freeCp.length === 20 && freeCp.every(q => q.level >= 3 && q.level <= 4) && freeCp.some(q => q.level === 4));
+  // Climb clarity maths
+  const climb = L.climbInfo(ctState);
+  ok('climbInfo exact remaining', climb.pointsToNext === 90 && climb.ratedRemaining === 20 && climb.skillsRemaining === 2 && climb.checkpointTarget === 4 && climb.stretchCappedByFreePlan === true);
+  // Adaptive mix distribution simulation (20 daily quests each)
+  function mixDist(rating, premium) {
+    const skills = {}; L.SKILLS.forEach(sk => skills[sk] = rating);
+    const st = { rating, skillRatings: skills, stats: { bySkill: {} }, mistakes: {}, seenIds: [], recentIds: [], premium, unlockedLevel: 1 };
+    const agg = {};
+    for (let seed = 1; seed <= 20; seed++) L.selectQuestions(bank, st, { count: 10, mode: 'daily', seed, premium }).forEach(q => agg[q.level] = (agg[q.level] || 0) + 1);
+    return agg;
+  }
+  const d1 = mixDist(490, false), d3free = mixDist(850, false), d6 = mixDist(1400, true);
+  console.log('Adaptive mix per 10 Qs — L1 free:', Object.fromEntries(Object.entries(d1).map(([k, v]) => [k, v / 20])),
+    'L3 free:', Object.fromEntries(Object.entries(d3free).map(([k, v]) => [k, v / 20])),
+    'L6 premium:', Object.fromEntries(Object.entries(d6).map(([k, v]) => [k, v / 20])));
+  ok('mix L1: ~60-70% at level, ~30% stretch L2, none above L2', d1[1] / 200 >= 0.6 && d1[2] / 200 >= 0.2 && !d1[3]);
+  ok('mix L3 free: capped at L3, mostly hardest L3 + some L2 review', !d3free[4] && d3free[3] / 200 >= 0.8 && d3free[2] > 0);
+  ok('mix L6 premium: 60% L6, 30% stretch L7, 10% below L5', d6[6] === 120 && d6[7] === 60 && d6[5] === 20);
+  eq('adaptiveMix(10) quotas 6/3/1', JSON.stringify(L.adaptiveMix(10)), JSON.stringify({ at: 6, stretch: 3, below: 1 }));
+  // Due mistakes still prioritised inside the mix
+  const dueQ = bank.find(q => q.level === 2);
+  const withDue = L.selectQuestions(bank, { rating: 850, skillRatings: {}, stats: { bySkill: {} }, seenIds: [], recentIds: [],
+    mistakes: { c: { due: Date.now() - 1000, retired: false, questionIds: [dueQ.id] } }, premium: false },
+    { count: 10, mode: 'daily', seed: 9, premium: false });
+  ok('due mistake included in daily mix', withDue.some(q => q.id === dueQ.id));
+}
+
 // ===== UI smoke test (regression: renderPremium undefined `ts` blanked the play screen) =====
 // Executes logic.js + questions.js + the real inline script in a VM with DOM stubs,
 // then plays through load -> primaryAction -> question -> answer -> next, every mode,
@@ -231,9 +290,10 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   const readme = fs.readFileSync(new URL('../README.md', import.meta.url), 'utf8');
   ok('no old mascot name remains (word-boundary)', !/\bN[g]\b/.test(html + logicSrc + bankSrc + readme));
   ok('mascot renamed to Paw', html.includes('I’m Paw') && html.includes('Paw remembers every mistake'));
+  ok('map renders from islandStates + How to climb copy', html.includes('L.islandStates(S)') && html.includes('How to climb to Level') && html.includes('stretch (+1 level)'));
   ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
   const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
-  ok('service worker cache bumped to pawlevel-v3', sw.includes("pawlevel-v3"));
+  ok('service worker cache bumped to pawlevel-v4', sw.includes("pawlevel-v4"));
   const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
   const errors = [];
   class El {
@@ -307,6 +367,14 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
     sandbox.renderPremium(); sandbox.togglePremiumPreview(); sandbox.renderAll();
     sandbox.setGoal('Workplace'); sandbox.islandTap(5); sandbox.islandTap(2);
   } catch (e) { errors.push('direct render call threw: ' + e.message); }
+  // Ct regression in the real UI: True L3 rating, claimed island still 1, free plan
+  vm.runInContext("S.rating=850;S.ratedCount=20;S.ratedBySkill={Grammar:10,Vocabulary:10};S.unlockedLevel=1;S.premium=false;S.checkpoints={};renderAll();", sandbox);
+  const mapHtml = els.levelMap.innerHTML;
+  ok('UI map: L2 reached + L3 You are here, not locked', mapHtml.includes('Level 2') && mapHtml.includes('✅ Reached') && mapHtml.includes('📍 You are here'));
+  ok('UI How to climb exact remaining', els.levelNext.textContent.includes('How to climb to Level 4') && els.levelNext.textContent.includes('+90 rating points') && els.levelNext.textContent.includes('20 more rated questions (20/40)'));
+  ok('UI auto-sync claimed island to 3', vm.runInContext("S.unlockedLevel", sandbox) === 3);
+  sandbox.startSession('checkpoint');
+  ok('UI free checkpoint is Level 4 sample with question', els.sessionTitle.textContent.includes('Level 4') && hasQuestion());
   sandbox.primaryAction();
   if (!hasQuestion()) sandbox.renderQuestion();
   ok('play still shows question after premium/goal/navigation', hasQuestion());
