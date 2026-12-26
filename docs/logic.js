@@ -19,6 +19,7 @@
     { level: 10, name: 'Grandmaster', title: 'Legendary English', icon: '👑', color: '#eab308', cefr: 'C2', threshold: 19000, canDo: 'Operate at near-native precision in academic, professional and creative English.' }
   ];
 
+  const FREE_LEVEL_CAP = 3; // Free plan: Levels 1-3. Premium unlocks 4-10.
   const SKILLS = ['Vocabulary','Grammar','Listening','Reading','Idioms','Business','Conversation','Spelling','Prepositions','Sentence Building'];
 
   function levelForScore(score) {
@@ -31,6 +32,11 @@
     return LEVELS.find(l => l.level === cur.level + 1) || null;
   }
   function levelFloor(level) { const l = LEVELS.find(x => x.level === level); return l ? l.threshold : 0; }
+  function isLevelLocked(level, premium) { return !premium && level > FREE_LEVEL_CAP; }
+  function capLevel(level, premium) { return premium ? Math.min(10, level) : Math.min(FREE_LEVEL_CAP, level); }
+  // Level implied by score alone, capped by plan. Score itself is never capped or deleted:
+  // free users keep banking points, so upgrading later counts instantly.
+  function levelForPlan(score, premium) { return LEVELS[capLevel(levelForScore(score).level, premium) - 1]; }
 
   // Scoring: difficulty 1..10 (question level). Base by band, combo + fast bonus capped, wrong deducts.
   function scoreAnswer(opts) {
@@ -66,6 +72,7 @@
     const nxt = LEVELS[unlocked] || null;
     if (!nxt) return { ok: false, reason: 'max', current: cur, next: null };
     const mastery = masteryForLevel(state.stats, cur.level);
+    if (isLevelLocked(nxt.level, state.premium)) return { ok: false, reason: 'premium', current: cur, next: nxt, mastery };
     if (state.score < nxt.threshold) return { ok: false, reason: 'score', current: cur, next: nxt, pointsNeeded: nxt.threshold - state.score, mastery };
     if (!mastery.ready) return { ok: false, reason: 'mastery', current: cur, next: nxt, mastery };
     const passed = state.checkpoints && state.checkpoints[cur.level];
@@ -76,7 +83,7 @@
   function effectiveLevel(state) {
     const byScore = levelForScore(state.score).level;
     const unlocked = state.unlockedLevel || 1;
-    return LEVELS[Math.min(byScore, Math.max(unlocked, 1)) - 1] || LEVELS[0];
+    return LEVELS[capLevel(Math.min(byScore, Math.max(unlocked, 1)), state.premium) - 1] || LEVELS[0];
   }
 
   // Elo per skill
@@ -118,17 +125,19 @@
   function seededRand(seed) { let s = seed >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
   function selectQuestions(bank, state, opts) {
     const { count = 10, mode = 'daily', seed = Date.now() % 100000, now = Date.now() } = opts || {};
+    const premium = opts && opts.premium !== undefined ? opts.premium : state.premium;
+    const maxLevel = premium ? 10 : FREE_LEVEL_CAP; // normal sessions: free questions capped at L3 (placement bypasses this)
     const rand = seededRand(seed);
     const ratings = state.skillRatings || {};
     const mistakes = state.mistakes || {}; // concept -> {due, questionIds}
     const dueIds = new Set();
     Object.values(mistakes).forEach(m => { if (m.due <= now && !m.retired) (m.questionIds || []).forEach(id => dueIds.add(id)); });
-    let pool = bank.slice();
+    let pool = bank.filter(q => q.level <= maxLevel);
     if (mode === 'listening') pool = pool.filter(q => q.skill === 'Listening');
     if (mode === 'business') pool = pool.filter(q => q.skill === 'Business' || q.skill === 'Conversation');
-    if (mode === 'checkpoint') pool = pool.filter(q => Math.abs(q.level - (state.unlockedLevel || 1)) <= 1);
+    if (mode === 'checkpoint') pool = pool.filter(q => Math.abs(q.level - Math.min(state.unlockedLevel || 1, maxLevel)) <= 1);
     if (mode === 'review') pool = pool.filter(q => dueIds.has(q.id));
-    if (!pool.length) pool = bank.slice();
+    if (!pool.length && mode !== 'review') pool = bank.filter(q => q.level <= maxLevel);
 
     const scored = pool.map(q => {
       const target = ratingToLevel(ratings[q.skill] || 1100);
@@ -218,10 +227,10 @@
     { id: 'grammar', icon: '🧠', name: 'Grammar Master', desc: '80%+ grammar accuracy over 30 questions', test: s => { const g = s.stats && s.stats.bySkill && s.stats.bySkill.Grammar; return g && g.seen >= 30 && g.correct / g.seen >= 0.8; } },
     { id: 'listener', icon: '👂', name: 'Sharp Ears', desc: 'Answer 30 listening questions', test: s => { const g = s.stats && s.stats.bySkill && s.stats.bySkill.Listening; return g && g.seen >= 30; } },
     { id: 'combo10', icon: '⚡', name: 'Combo x10', desc: '10 correct in a row', test: s => (s.bestCombo || 0) >= 10 },
-    { id: 'level5', icon: '🛡️', name: 'Knighted', desc: 'Reach Level 5', test: s => (s.unlockedLevel || 1) >= 5 },
+    { id: 'level5', icon: '🛡️', name: 'Knighted', desc: 'Reach Level 5', test: s => !!s.premium && (s.unlockedLevel || 1) >= 5 },
     { id: 'words100', icon: '📚', name: 'Word Collector', desc: 'Master 100 words/concepts', test: s => (s.masteredConcepts || 0) >= 100 }
   ];
   function unlockedAchievements(state) { return ACHIEVEMENTS.filter(a => { try { return a.test(state); } catch (e) { return false; } }).map(a => a.id); }
 
-  return { LEVELS, SKILLS, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
+  return { LEVELS, SKILLS, FREE_LEVEL_CAP, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
 });
