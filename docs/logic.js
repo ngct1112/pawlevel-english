@@ -20,7 +20,7 @@
   ];
 
   const FREE_LEVEL_CAP = 3; // Free plan: Levels 1-3. Premium unlocks 4-10.
-  const SKILLS = ['Vocabulary','Grammar','Listening','Reading','Idioms','Business','Conversation','Spelling','Prepositions','Sentence Building'];
+  const SKILLS = ['HK Mistake Fixer','Phrasal Verbs','Vocabulary','Grammar','Listening','Reading','Idioms','Business','Conversation','Spelling','Prepositions','Sentence Building'];
 
   function levelForScore(score) {
     let cur = LEVELS[0];
@@ -37,6 +37,121 @@
   // Level implied by score alone, capped by plan. Score itself is never capped or deleted:
   // free users keep banking points, so upgrading later counts instantly.
   function levelForPlan(score, premium) { return LEVELS[capLevel(levelForScore(score).level, premium) - 1]; }
+
+  /* ===== True Level Rating: ability, not effort =====
+     Paw Points (score) show effort and only go up-ish. True Level Rating shows ability:
+     an Elo/IRT-style estimate on a 400-2400 scale, 180 points per level band.
+     Level is determined by rating + evidence gates, never by points alone.
+     "Points show effort. Rating shows ability. Your level needs ability + proof." */
+  const RATING_MIN = 400, RATING_MAX = 2400, RATING_BAND = 180;
+  const CORE_SKILLS = ['HK Mistake Fixer','Phrasal Verbs','Vocabulary','Grammar','Listening','Reading','Business','Conversation'];
+  function ratingBand(level) { const lo = RATING_MIN + (level - 1) * RATING_BAND; return { lo, hi: level >= 10 ? RATING_MAX : lo + RATING_BAND - 1, mid: lo + RATING_BAND / 2 }; }
+  function levelForRating(rating) { return Math.max(1, Math.min(10, Math.floor(((rating || RATING_MIN) - RATING_MIN) / RATING_BAND) + 1)); }
+  function questionRating(level) { return ratingBand(Math.max(1, Math.min(10, level))).mid; }
+  // 3PL-style expected score with 25% guessing floor for 4-option questions:
+  // a pure guesser (25% correct) has expected score above 25% at any rating, so
+  // guessing mathematically drives the rating down toward the true (low) level.
+  function expectedScore(rating, qLevel) {
+    const logistic = 1 / (1 + Math.pow(10, (questionRating(qLevel) - rating) / 400));
+    return 0.25 + 0.75 * logistic;
+  }
+  function ratingK(ratedCount) { return ratedCount < 40 ? 40 : ratedCount < 100 ? 32 : 24; }
+  function clampRating(r) { return Math.max(RATING_MIN, Math.min(RATING_MAX, Math.round(r))); }
+  // Raw difficulty-weighted update: hard correct = big gain, easy wrong = big loss.
+  function trueRatingUpdate(rating, qLevel, correct, ratedCount) {
+    const delta = ratingK(ratedCount || 0) * ((correct ? 1 : 0) - expectedScore(rating, qLevel));
+    return { rating: clampRating(rating + delta), delta: Math.round(delta * 10) / 10, expected: expectedScore(rating, qLevel) };
+  }
+  /* Anti-luck credit rules. Returns {counted, delta, reason} for one answer.
+     - repeats/reviews: points + mistake fixing, ZERO rating credit either way
+     - hint + correct: no rating gain; hint + wrong: half loss
+     - too fast (<1.5s) + correct: no gain (possible guessing); wrong still loses
+     - question >1 level below your rating level + correct: no gain (anti-farming);
+       wrong on it still loses (that is real evidence) */
+  function ratingCredit(opts) {
+    const { rating = 490, qLevel = 1, correct, firstAttempt = true, hintUsed = false, seconds = null, ratedCount = 0 } = opts || {};
+    if (!firstAttempt) return { counted: false, delta: 0, reason: 'repeat' };
+    const raw = trueRatingUpdate(rating, qLevel, correct, ratedCount);
+    if (correct && hintUsed) return { counted: false, delta: 0, reason: 'hint' };
+    if (correct && seconds !== null && seconds < 1.5) return { counted: false, delta: 0, reason: 'too-fast' };
+    if (correct && qLevel < levelForRating(rating) - 1) return { counted: false, delta: 0, reason: 'too-easy' };
+    if (!correct && hintUsed) return { counted: true, delta: Math.round(raw.delta * 5) / 10, reason: 'hint-wrong-half-loss' };
+    return { counted: true, delta: raw.delta, reason: correct ? 'rated-gain' : 'rated-loss' };
+  }
+  function applyRating(rating, credit) { return clampRating((rating || 490) + (credit ? credit.delta : 0)); }
+  // Evidence + confidence: Provisional until 40 rated first attempts across >=4 skills;
+  // Confirmed only after >=100 rated + a passed checkpoint.
+  function evidenceFor(state) {
+    const bySkill = (state && state.ratedBySkill) || {};
+    const skillsRated = Object.keys(bySkill).filter(k => bySkill[k] > 0).length;
+    const rated = (state && state.ratedCount) || 0;
+    const checkpointPassed = !!(state && state.checkpoints && Object.values(state.checkpoints).some(Boolean));
+    let confidence = 'Low', status = 'Provisional';
+    if (rated >= 100 && skillsRated >= 4 && checkpointPassed) { confidence = 'High'; status = 'Confirmed'; }
+    else if (rated >= 40 && skillsRated >= 4) { confidence = 'Medium'; status = 'Building evidence'; }
+    return { rated, skillsRated, checkpointPassed, confidence, status,
+      provisional: status === 'Provisional', confirmed: status === 'Confirmed' };
+  }
+  // Skill-balance gate: no core skill (with >=5 rated) more than ~1.5 levels below overall.
+  function skillBalance(state) {
+    const overall = levelForRating((state && state.rating) || 490);
+    const ratings = (state && state.skillRatings) || {}, bySkill = (state && state.ratedBySkill) || {};
+    let weakest = null;
+    for (const sk of CORE_SKILLS) {
+      if ((bySkill[sk] || 0) < 5 || ratings[sk] === undefined) continue;
+      const lv = levelForRating(ratings[sk]);
+      if (!weakest || lv < weakest.level) weakest = { skill: sk, level: lv, rating: ratings[sk] };
+    }
+    const blocking = weakest && weakest.level < overall - 1.5 ? weakest : null;
+    return { overall, weakest, blocking, balanced: !blocking };
+  }
+  function seedRating(state) {
+    // Conservative migration for old saves: placement level if known, else the lower of
+    // unlocked level and score level, capped at free summit. Always provisional.
+    if (state && typeof state.rating === 'number') return state.rating;
+    let lv = 1;
+    if (state && state.placement && state.placement.level) lv = state.placement.level;
+    else if (state) lv = Math.min(state.unlockedLevel || 1, levelForScore(state.score || 0).level, FREE_LEVEL_CAP);
+    return ratingBand(Math.max(1, Math.min(10, lv))).lo + 40;
+  }
+  function trueLevel(state) {
+    const rating = seedRating(state || {});
+    const level = levelForRating(rating);
+    const ev = evidenceFor(state || {});
+    const bal = skillBalance(Object.assign({}, state, { rating }));
+    const unlocked = (state && state.unlockedLevel) || 1;
+    return { rating, level, info: LEVELS[level - 1], cefr: LEVELS[level - 1].cefr,
+      playableLevel: capLevel(Math.min(level, Math.max(unlocked, 1)), state && state.premium),
+      confidence: ev.confidence, status: ev.status, evidence: ev, balance: bal,
+      atRisk: ev.rated >= 40 && level < unlocked, // sustained evidence below unlocked: recalibrating, no instant demotion
+      nextBand: level < 10 ? ratingBand(level + 1).lo : null };
+  }
+  // Checkpoint exam: 20 fresh unseen mixed-skill questions at target level, >=75% to pass
+  // (15/20 is statistically far above 25% guessing). Fresh first; oldest-seen only if bank exhausted.
+  function selectCheckpoint(bank, state, targetLevel, seed) {
+    const rand = seededRand(seed || 12345);
+    const seen = new Set((state && state.seenIds) || []);
+    const target = Math.max(2, Math.min(10, targetLevel || 2));
+    let pool = bank.filter(q => q.type !== 'build' && q.level <= target && q.level >= target - 1);
+    if (pool.filter(q => !seen.has(q.id)).length < 20) pool = bank.filter(q => q.type !== 'build' && q.level <= target);
+    const shuffled = pool.map(q => ({ q, r: rand() })).sort((a, b) => a.r - b.r).map(x => x.q);
+    const fresh = shuffled.filter(q => !seen.has(q.id)), old = shuffled.filter(q => seen.has(q.id));
+    const picked = [], skillCount = {};
+    for (const q of fresh.concat(old)) {
+      if (picked.length >= 20) break;
+      if ((skillCount[q.skill] || 0) >= 4 && fresh.length >= 20) continue; // mixed skills
+      picked.push(q); skillCount[q.skill] = (skillCount[q.skill] || 0) + 1;
+    }
+    if (picked.length < 20) for (const q of fresh.concat(old)) { if (picked.length >= 20) break; if (!picked.includes(q)) picked.push(q); }
+    return picked;
+  }
+  function checkpointResult(answers) {
+    const total = (answers || []).length, correct = (answers || []).filter(a => a.correct).length;
+    const bySkill = {};
+    (answers || []).forEach(a => { bySkill[a.skill] = bySkill[a.skill] || { seen: 0, correct: 0 }; bySkill[a.skill].seen++; if (a.correct) bySkill[a.skill].correct++; });
+    const pct = total ? correct / total : 0;
+    return { total, correct, pct, passed: total >= 20 && pct >= 0.75, bySkill, ratingAdjustment: total >= 20 ? (pct >= 0.75 ? 10 : -10) : 0 };
+  }
 
   // Scoring: difficulty 1..10 (question level). Base by band, combo + fast bonus capped, wrong deducts.
   function scoreAnswer(opts) {
@@ -71,13 +186,20 @@
     const cur = LEVELS[unlocked - 1];
     const nxt = LEVELS[unlocked] || null;
     if (!nxt) return { ok: false, reason: 'max', current: cur, next: null };
-    const mastery = masteryForLevel(state.stats, cur.level);
-    if (isLevelLocked(nxt.level, state.premium)) return { ok: false, reason: 'premium', current: cur, next: nxt, mastery };
-    if (state.score < nxt.threshold) return { ok: false, reason: 'score', current: cur, next: nxt, pointsNeeded: nxt.threshold - state.score, mastery };
-    if (!mastery.ready) return { ok: false, reason: 'mastery', current: cur, next: nxt, mastery };
-    const passed = state.checkpoints && state.checkpoints[cur.level];
-    if (!passed) return { ok: false, reason: 'checkpoint', current: cur, next: nxt, mastery };
-    return { ok: true, reason: 'ready', current: cur, next: nxt, mastery };
+    const rating = seedRating(state);
+    const ev = evidenceFor(state);
+    const bal = skillBalance(Object.assign({}, state, { rating }));
+    const ratingNeeded = ratingBand(nxt.level).lo;
+    const gates = { rating, ratingNeeded, ratingOk: rating >= ratingNeeded,
+      evidenceOk: ev.rated >= 40 && ev.skillsRated >= 4, rated: ev.rated, skillsRated: ev.skillsRated,
+      balanceOk: bal.balanced, weakest: bal.weakest, blocking: bal.blocking,
+      checkpointOk: !!(state.checkpoints && state.checkpoints[cur.level]) };
+    if (isLevelLocked(nxt.level, state.premium)) return { ok: false, reason: 'premium', current: cur, next: nxt, gates };
+    if (!gates.ratingOk) return { ok: false, reason: 'rating', current: cur, next: nxt, gates, pointsNeeded: 0 };
+    if (!gates.evidenceOk) return { ok: false, reason: 'evidence', current: cur, next: nxt, gates };
+    if (!gates.balanceOk) return { ok: false, reason: 'balance', current: cur, next: nxt, gates };
+    if (!gates.checkpointOk) return { ok: false, reason: 'checkpoint', current: cur, next: nxt, gates };
+    return { ok: true, reason: 'ready', current: cur, next: nxt, gates };
   }
   // Effective displayed level = highest level whose threshold+previous gates passed; simplified: stored unlockedLevel caps score level.
   function effectiveLevel(state) {
@@ -88,27 +210,22 @@
 
   // Elo per skill
   function eloUpdate(rating, questionLevel, correct) {
-    const qRating = 800 + questionLevel * 120; // L1=920 ... L10=2000
-    const expected = 1 / (1 + Math.pow(10, (qRating - rating) / 400));
-    const k = 32;
-    return Math.round(rating + k * ((correct ? 1 : 0) - expected));
+    return trueRatingUpdate(rating || 490, questionLevel, correct, 50).rating;
   }
-  function ratingToLevel(rating) {
-    return Math.max(1, Math.min(10, Math.round((rating - 800) / 120)));
-  }
+  function ratingToLevel(rating) { return levelForRating(rating || 490); }
 
   // Placement: answers [{level, correct, skill}] adaptive estimate
   function placementEstimate(answers) {
-    if (!answers || !answers.length) return { level: 1, cefr: 'A1', perSkill: {}, confidence: 0 };
-    let rating = 1100; const perSkill = {};
-    for (const a of answers) {
-      rating = eloUpdate(rating, a.level, a.correct);
-      if (!perSkill[a.skill]) perSkill[a.skill] = { seen: 0, correct: 0, rating: 1100 };
+    if (!answers || !answers.length) return { level: 1, cefr: 'A1', perSkill: {}, confidence: 0, rating: 490, provisional: true };
+    let rating = 940; const perSkill = {}; // start at Level 4 band, wide uncertainty
+    answers.forEach((a, i) => {
+      rating = trueRatingUpdate(rating, a.level, a.correct, i).rating;
+      if (!perSkill[a.skill]) perSkill[a.skill] = { seen: 0, correct: 0, rating: 940 };
       perSkill[a.skill].seen++; if (a.correct) perSkill[a.skill].correct++;
-      perSkill[a.skill].rating = eloUpdate(perSkill[a.skill].rating, a.level, a.correct);
-    }
+      perSkill[a.skill].rating = trueRatingUpdate(perSkill[a.skill].rating, a.level, a.correct, i).rating;
+    });
     const level = ratingToLevel(rating);
-    return { level, cefr: LEVELS[level - 1].cefr, rating, perSkill, confidence: Math.min(1, answers.length / 15) };
+    return { level, cefr: LEVELS[level - 1].cefr, rating, perSkill, confidence: Math.min(1, answers.length / 15), provisional: true };
   }
   function nextPlacementLevel(answers) {
     if (!answers.length) return 4;
@@ -134,18 +251,22 @@
     Object.values(mistakes).forEach(m => { if (m.due <= now && !m.retired) (m.questionIds || []).forEach(id => dueIds.add(id)); });
     let pool = bank.filter(q => q.level <= maxLevel);
     if (mode === 'listening') pool = pool.filter(q => q.skill === 'Listening');
-    if (mode === 'business') pool = pool.filter(q => q.skill === 'Business' || q.skill === 'Conversation');
-    if (mode === 'checkpoint') pool = pool.filter(q => Math.abs(q.level - Math.min(state.unlockedLevel || 1, maxLevel)) <= 1);
+    if (mode === 'business') pool = pool.filter(q => q.skill === 'Business');
+    if (mode === 'hkfixer') pool = pool.filter(q => q.skill === 'HK Mistake Fixer');
+    if (mode === 'phrasal') pool = pool.filter(q => q.skill === 'Phrasal Verbs');
+    if (mode === 'checkpoint') return selectCheckpoint(bank, state, Math.min((state.unlockedLevel || 1) + 1, premium ? 10 : FREE_LEVEL_CAP), seed);
     if (mode === 'review') pool = pool.filter(q => dueIds.has(q.id));
     if (!pool.length && mode !== 'review') pool = bank.filter(q => q.level <= maxLevel);
 
     const scored = pool.map(q => {
-      const target = ratingToLevel(ratings[q.skill] || 1100);
+      const target = ratingToLevel(ratings[q.skill] || state.rating || 490);
       let s = 100 - Math.abs(q.level - target) * 18; // near ability
       if (dueIds.has(q.id)) s += mode === 'review' ? 80 : 45; // due reviews first
       const skillAcc = state.stats && state.stats.bySkill && state.stats.bySkill[q.skill];
       if (skillAcc && skillAcc.seen >= 5) s += (1 - skillAcc.correct / skillAcc.seen) * 30; // weak skills
       if (mode === 'weak' && skillAcc) s += (1 - (skillAcc.correct / Math.max(1, skillAcc.seen))) * 60;
+      // Main selling point: HK mistake rectification + phrasal verbs feature in mixed quests.
+      if ((mode === 'daily' || mode === 'quick' || mode === 'weak') && (q.skill === 'HK Mistake Fixer' || q.skill === 'Phrasal Verbs')) s += 12;
       if ((state.recentIds || []).includes(q.id)) s -= 60; // avoid immediate repeats
       s += rand() * 22; // variety
       return { q, s };
@@ -232,5 +353,5 @@
   ];
   function unlockedAchievements(state) { return ACHIEVEMENTS.filter(a => { try { return a.test(state); } catch (e) { return false; } }).map(a => a.id); }
 
-  return { LEVELS, SKILLS, FREE_LEVEL_CAP, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
+  return { LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, selectCheckpoint, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
 });
