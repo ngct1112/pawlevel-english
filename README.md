@@ -6,7 +6,7 @@
 
 **Live demo:** https://ngct1112.github.io/pawlevel-english/ (GitHub Pages, served from `docs/`)
 
-**Status:** v1 MVP for validation. Free to run on GitHub Pages. No keys in this repo; accounts, real leaderboard and payments are preview/not integrated and labelled in-app.
+**Status:** v1 MVP for validation. Free to run on GitHub Pages + Cloudflare free tier. No keys in this repo. Google accounts + progress sync are built (Phase 1) and switch on once Ct deploys the Worker and We set `WORKER_ENDPOINT`; until then the app honestly shows “Accounts launching soon”. Premium/payment is **not** opened — trial/free logic unchanged, no checkout.
 
 ## Try it in 60 seconds
 
@@ -110,51 +110,66 @@ Cloudflare Pages (free)  ── serves docs/ static files, runs no code
   docs/index.html          app UI + session engine
   docs/logic.js            shared pure logic (levels, scoring, Elo, SRS) — browser + Node
   docs/questions.js        584-question original bank
-Browser localStorage       progress, mistakes, streaks (v1; accounts/sync later via D1)
-Cloudflare Worker (opt.)   worker/worker.js — future AI writing feedback endpoint
-  └─ DEEPSEEK_API_KEY      server-side secret only, pasted by owner, never in repo/chat
+Browser localStorage       guest progress on-device (always works, no forced login)
+Cloudflare Worker          worker/worker.js + worker/auth.js — Google OAuth, sessions,
+                           progress sync, waitlist/feedback, optional AI feedback
+Cloudflare D1 (free)       users / sessions (hashed) / auth_codes / progress / submissions
+  └─ secrets               GOOGLE_CLIENT_SECRET, SESSION_SECRET, DEEPSEEK_API_KEY (opt.)
+                           server-side only, pasted by owner, never in repo/chat
 ```
 
-- **Wired, not active:** the Worker. It activates only after the owner deploys it and sets the secret. The front end works fully without it.
+- **Wired, not active until deployed:** accounts/sync. Ct follows `worker/DEPLOY.md` (Google OAuth client + D1 + Worker + secrets), shares the Worker URL + Client ID, We set `WORKER_ENDPOINT`. The front end works fully as guest without it.
 - **Active + verified locally:** the whole offline app, tests, local serving.
-- **Not integrated:** accounts, real leaderboard, payments, cloud sync (speaking shadowing beta now uses browser recognition where available, no rating credit) — all labelled honestly in-app.
+- **Not integrated:** real leaderboard, payments/Premium checkout, push (speaking shadowing beta uses browser recognition where available, no rating credit) — labelled honestly in-app. Accounts store email/name/picture + progress only; delete-account removes cloud data.
 - Azure equivalent if preferred: Static Web Apps (page) + Functions (endpoint) + Key Vault (secret).
 
 ### Deploy free (when Ct decides)
 
-1. Create a GitHub repo, upload this folder (Ct uploads manually; complete zip provided).
-2. Cloudflare Pages → connect repo → build output directory `docs` → deploy. Free tier is ample for validation.
-3. Optional AI: Cloudflare Workers → create Worker → paste `worker/worker.js` → add secret `DEEPSEEK_API_KEY` yourself → set `ALLOWED_ORIGIN` to the Pages domain.
-4. Choose a real waitlist destination (form service / D1 table) before public launch.
+1. Site: GitHub Pages serves `docs/` (live demo above).
+2. Accounts + sync: follow **`worker/DEPLOY.md`** — Google Cloud OAuth Web client (redirect URI `https://pawlevel-api.<subdomain>.workers.dev/auth/google/callback`), D1 database `pawlevel-db` + `worker/schema.sql`, Worker `pawlevel-api` (`worker/wrangler.toml`) bound to D1 as `DB`, secrets pasted by Ct in Cloudflare only.
+3. Ct shares the Worker URL + Google Client ID (never the secret); We set `WORKER_ENDPOINT` in `docs/index.html` and redeploys.
+4. Optional AI feedback: add secret `DEEPSEEK_API_KEY` yourself in Cloudflare.
 
 ## Tests
 
 ```bash
-node tests/run-tests.mjs   # 307 tests
+node tests/run-tests.mjs   # 372 tests
 ```
 
-Covers True Level Rating (band mapping, guessing-floor expected score, hard-gain/easy-loss magnitudes, repeat/hint/too-fast/too-easy zero credit, guesser + 80%-user + L1-farmer simulations, evidence/confidence, skill-balance gate, checkpoint 15/20 pass vs 14/20 fail + fresh-question retakes, old-save migration, at-risk recalibration), Paw Points scoring (+/−/floor/combo/fast/hint), free-cap model (free score 5,000 → Level 3, Premium → higher, Levels 4–10 locked free / unlocked Premium, free questions capped ≤L3, placement estimate uncapped, old-save migration), rating/evidence/balance/checkpoint level gates + anti-farming, Elo, placement estimation/adaptation, adaptive selection (60/25/15 difficulty-mix distribution simulated at L1/L3-free/L6, listening-only), strict no-repeat policy (zero seen in every normal mode after 100 seen, 15 sequential quests = 150 questions zero repeats, due mistakes excluded from Daily / repeated only in Mistake Review, exhausted-pool oldest-first recycling, checkpoint fresh-first + recycled meta, placement unseen-first), no flag emoji / no duplicated-HK wording anywhere, island-state regression (True L3 + claimed L1 free → L1/L2 reached, L3 current, none locked; premium L6; at-risk recalibrating), checkpoint targeting (free L4 sample, stale-unlock ignored), climb-info exact remaining, SRS retire/relapse, streak logic, tiers/achievements, and full question-bank integrity (counts by skill/level, 4 unique options, valid answers, build-question consistency, explanation/zh/example present, no duplicate prompts). Syntax-checked: `logic.js`, `questions.js`, inline app script, `worker.js`. Served locally: index/logic/questions all HTTP 200. Secret scan clean. Plus a VM/DOM-stub UI smoke test that executes the real inline script and plays through load, primary CTA, every quest mode, answer/next, full-quest finish, placement, premium/trial, goal and navigation, asserting questions render with zero render errors (regression guard for a renderPremium undefined-variable crash that once blanked the play screen). No headless-browser click-through was run.
+Covers True Level Rating (band mapping, guessing-floor expected score, hard-gain/easy-loss magnitudes, repeat/hint/too-fast/too-easy zero credit, guesser + 80%-user + L1-farmer simulations, evidence/confidence, skill-balance gate, checkpoint 15/20 pass vs 14/20 fail + fresh-question retakes, old-save migration, at-risk recalibration), Paw Points scoring (+/−/floor/combo/fast/hint), free-cap model (free score 5,000 → Level 3, Premium → higher, Levels 4–10 locked free / unlocked Premium, free questions capped ≤L3, placement estimate uncapped, old-save migration), rating/evidence/balance/checkpoint level gates + anti-farming, Elo, placement estimation/adaptation, adaptive selection (60/25/15 difficulty-mix distribution simulated at L1/L3-free/L6, listening-only), strict no-repeat policy (zero seen in every normal mode after 100 seen, 15 sequential quests = 150 questions zero repeats, due mistakes excluded from Daily / repeated only in Mistake Review, exhausted-pool oldest-first recycling, checkpoint fresh-first + recycled meta, placement unseen-first), no flag emoji / no duplicated-HK wording anywhere, island-state regression (True L3 + claimed L1 free → L1/L2 reached, L3 current, none locked; premium L6; at-risk recalibrating), checkpoint targeting (free L4 sample, stale-unlock ignored), climb-info exact remaining, SRS retire/relapse, streak logic, tiers/achievements, and full question-bank integrity (counts by skill/level, 4 unique options, valid answers, build-question consistency, explanation/zh/example present, no duplicate prompts). Syntax-checked: `logic.js`, `questions.js`, inline app script, `worker.js`. Served locally: index/logic/questions all HTTP 200. Secret scan clean. Plus a VM/DOM-stub UI smoke test that executes the real inline script and plays through load, primary CTA, every quest mode, answer/next, full-quest finish, placement, premium/trial, goal and navigation, asserting questions render with zero render errors (regression guard for a renderPremium undefined-variable crash that once blanked the play screen). Phase 1 accounts covered with mock D1 + mock Google (real RS256 id_token): OAuth start/state-cookie, state-mismatch rejection, callback → one-time code, single-use exchange, /me, progress CRUD + 409 version conflict + invalid-state rejection, CORS lock (app/localhost allowed, evil origin blocked), expired-session cleanup, wrong-audience/unverified-email rejection, logout revocation, delete-account wipes user/sessions/progress, unconfigured 503, worker health/waitlist/AI routes alongside auth, mergeProgress never-lose rules, and account-card UI states (launching soon / signed-in synced / offline). No headless-browser click-through was run; live Google sign-in needs Ct's deployed Worker.
+
+## Accounts + progress sync (Phase 1 — built, deploy pending)
+
+- **Continue with Google** (optional; guest play unchanged, never forced). OAuth 2.0 authorization-code flow server-side in `worker/auth.js`; scopes `openid email profile` only.
+- After Google, the Worker redirects back with a **one-time code** (5 min, single-use) in the URL fragment; the app exchanges it for a 30-day session token. Only the token's SHA-256 hash is stored in D1; long-lived tokens never travel in URLs. OAuth state is HMAC-signed + bound to an HttpOnly cookie (CSRF).
+- **Sync:** debounced auto-sync after answers, pull-merge-push on sign-in/load, offline queue with honest status (Synced ✓ / Syncing / Offline — will sync). Progress is versioned; conflicts return 409 and the app re-pulls, merges, re-pushes.
+- **Never-lose merge** (`mergeProgress` in `docs/logic.js`): max score/evidence, rating from the side with more rated evidence, union of seen questions/achievements, mistakes merged by concept (retired wins), settings from the newer save, trial conservative (used stays used, earliest expiry wins). Merging never grants Premium; **no payment code in this phase**.
+- **Privacy:** stores Google email/name/picture + learning progress. **Delete account** removes user, sessions and cloud progress. CORS locked to `https://ngct1112.github.io` + localhost.
+- **Switch-on:** Ct follows `worker/DEPLOY.md`, shares Worker URL + Client ID; We set `WORKER_ENDPOINT`. Until then: “Accounts launching soon — progress saved on this device”, Google button disabled.
 
 ## Validation plan (before building payments)
 
 1. Post the free app + placement test where HK learners are: LinkedIn, Instagram/Threads, HK study/parent groups, Reddit r/EnglishLearning. Short Paw videos (one mistake trap per video) as distribution.
 2. **Build signal:** 30+ waitlist sign-ups or 5 people willing to prepay Premium, plus Day-7 returners using Mistake Review.
 3. **Kill/pivot signal:** lots of one-time plays, nobody returns, “Duolingo is enough” with no waitlist.
-4. Only then: accounts + D1 sync, real leagues, payments, AI speaking assessment.
+4. Accounts + D1 sync are built (Phase 1, deploy pending Ct setup); payments stay closed until validation signal.
 
 Profitability is **not guaranteed** — English learning is competitive (free incumbents are strong). The wedge is HK mistake rectification + phrasal-verb mastery + mistake memory + true level + HK-learner explanations + Paw character; distribution and retention decide.
 
 ## Roadmap to enterprise
 
-Accounts + cross-device sync (D1) · real weekly leagues with anti-cheat · speech recognition pronunciation scoring · AI writing feedback (Worker ready) · content pipeline with teacher review + A/B difficulty calibration from real answer data · parent/teacher dashboards · offline PWA packs · accessibility audit · analytics with consent.
+Real weekly leagues with anti-cheat · speech recognition pronunciation scoring · AI writing feedback (Worker ready) · content pipeline with teacher review + A/B difficulty calibration from real answer data · parent/teacher dashboards · offline PWA packs · accessibility audit · analytics with consent.
 
 ## Files
 
 - `docs/index.html` — app (UI, sessions, dashboard, notebook, league, premium preview)
 - `docs/logic.js` — shared pure logic
 - `docs/questions.js` — 584 original questions
-- `worker/worker.js` — optional AI feedback endpoint (wired, not active)
-- `tests/run-tests.mjs` — 307 automated tests
+- `worker/worker.js` — API entry (auth + waitlist/feedback + optional AI feedback)
+- `worker/auth.js` — Google OAuth, hashed sessions, progress sync, delete account
+- `worker/schema.sql` / `worker/wrangler.toml` / `worker/DEPLOY.md` — D1 schema, Worker template, Ct deploy guide
+- `worker/waitlist.js` — standalone waitlist/feedback Worker (alternative)
+- `tests/run-tests.mjs` — 372 automated tests
 - `README.md` — this file
 
 ## PM audit (10-year PM lens) — judgement, fixes, remaining roadmap
@@ -174,7 +189,7 @@ Fixed in this pass (P0/P1):
 - **Accessibility:** focus-visible rings, 44px tap targets, aria-live feedback/toast, keyboard-operable mode cards and islands, prefers-reduced-motion, darker muted text contrast.
 - **Waitlist honesty:** copy now states there is no server and Paw cannot email from the on-device list; share + delete-my-data actions added. Local-only analytics event log (capped, on-device) for funnel counts.
 
-Still NOT done (needs accounts/backend/money/real users — honestly labelled in-app): accounts + cross-device sync, real payments, real waitlist backend/email, push reminders, speaking/writing assessment, real leagues/anti-cheat, teacher calibration of question difficulty, content depth beyond 584 questions (free slice exhausts in ~3 weeks of daily play), A/B testing infrastructure. Next validation step is distribution to HK learners and watching Day-7 return + trial starts, not more features.
+Still NOT done (needs backend deploy/money/real users — honestly labelled in-app): accounts backend deploy (code ready, `worker/DEPLOY.md`), real payments, real waitlist backend/email, push reminders, speaking/writing assessment, real leagues/anti-cheat, teacher calibration of question difficulty, content depth beyond 584 questions (free slice exhausts in ~3 weeks of daily play), A/B testing infrastructure. Next validation step is distribution to HK learners and watching Day-7 return + trial starts, not more features.
 
 ## Listening scales with level (faster, longer, harder)
 
@@ -203,7 +218,7 @@ Verdict: the learning core (HK wedge + true level + mistake memory) was strong; 
 | Premium content preview | ✅ Fixed — blurred Level 5 sample teaser, honest label |
 | Speaking practice | ✅ Beta — shadowing with TTS + browser speech recognition where available, word-match score, **no rating credit**, honest unsupported message |
 | Payments (Stripe/Apple/Google) | ⏳ **Ct decision** — provider, HK business/tax setup, refund policy. No fake checkout until then |
-| Accounts + cross-device sync + real leagues | ⏳ **Ct decision** — deploy Worker + D1 (free tier), auth method (email magic link recommended) |
+| Accounts + cross-device sync | ✅ **Built (Phase 1)** — Google sign-in, D1 progress sync with never-lose merge, delete account. **Needs Ct to deploy** per `worker/DEPLOY.md` (free); real leagues still roadmap |
 | App Store / Play Store presence | ⏳ **Ct decision** — developer accounts cost money (Apple US$99/yr); PWA install covers validation |
 | Ad spend / influencer distribution | ⏳ **Ct decision** — validate organic first (HK learner groups, Paw short videos) |
 | Push notifications (real) | ⏳ Needs backend + VAPID keys with accounts |
