@@ -2,7 +2,7 @@
 
 **Level up your English, one paw at a time.**
 
-**Built for Hong Kong: fix the English mistakes HK people make every day — and master phrasal verbs natives actually use.** A cartoon English-learning quest that **remembers your mistakes** and finds your **true level**, made for Hong Kong / Cantonese-speaking learners and usable globally. Original mascot Ng (white dog, blue collar, blue cape); no copied characters or branding from any existing app.
+**Built for Hong Kong: fix the English mistakes HK people make every day — and master phrasal verbs natives actually use.** A cartoon English-learning quest that **remembers your mistakes** and finds your **true level**, made for Hong Kong / Cantonese-speaking learners and usable globally. Original mascot Paw (white dog, blue collar, blue cape); no copied characters or branding from any existing app.
 
 **Live demo:** https://ngct1112.github.io/pawlevel-english/ (GitHub Pages, served from `docs/`)
 
@@ -74,7 +74,7 @@ Two numbers, kept separate everywhere in the UI:
 6. **HK pain points** taught explicitly: *discuss about* ❌, *marry with* ❌, articles, uncountables (*advice, furniture, progress*), since/for, preposition collocations.
 7. **Rich feedback** — why correct, why your choice was wrong, memory trick, hear-the-example TTS, hint button.
 8. **Progress you can understand** — level ring, CEFR can-do statements, skill profile, score-history chart, streak calendar/goal, achievements, shareable PNG report card, export/import JSON.
-9. **Cartoon UX** — animated sky/clouds, 10-island world map, original SVG Ng mascot with reactions, confetti, WebAudio bleeps with mute, dark mode, chunky rounded cards, mobile-first bottom nav. No external images, fonts or audio.
+9. **Cartoon UX** — animated sky/clouds, 10-island world map, original SVG Paw mascot with reactions, confetti, WebAudio bleeps with mute, dark mode, chunky rounded cards, mobile-first bottom nav. No external images, fonts or audio.
 
 ### Modes
 
@@ -119,19 +119,19 @@ Cloudflare Worker (opt.)   worker/worker.js — future AI writing feedback endpo
 ## Tests
 
 ```bash
-node tests/run-tests.mjs   # 147 tests
+node tests/run-tests.mjs   # 169 tests
 ```
 
-Covers True Level Rating (band mapping, guessing-floor expected score, hard-gain/easy-loss magnitudes, repeat/hint/too-fast/too-easy zero credit, guesser + 80%-user + L1-farmer simulations, evidence/confidence, skill-balance gate, checkpoint 15/20 pass vs 14/20 fail + fresh-question retakes, old-save migration, at-risk recalibration), Paw Points scoring (+/−/floor/combo/fast/hint), free-cap model (free score 5,000 → Level 3, Premium → higher, Levels 4–10 locked free / unlocked Premium, free questions capped ≤L3, placement estimate uncapped, old-save migration), rating/evidence/balance/checkpoint level gates + anti-farming, Elo, placement estimation/adaptation, adaptive selection (daily mix, listening-only, due-review priority), SRS retire/relapse, streak logic, tiers/achievements, and full question-bank integrity (counts by skill/level, 4 unique options, valid answers, build-question consistency, explanation/zh/example present, no duplicate prompts). Syntax-checked: `logic.js`, `questions.js`, inline app script, `worker.js`. Served locally: index/logic/questions all HTTP 200. Secret scan clean. No headless-browser click-through was run — UI logic is covered via shared-logic tests + syntax checks.
+Covers True Level Rating (band mapping, guessing-floor expected score, hard-gain/easy-loss magnitudes, repeat/hint/too-fast/too-easy zero credit, guesser + 80%-user + L1-farmer simulations, evidence/confidence, skill-balance gate, checkpoint 15/20 pass vs 14/20 fail + fresh-question retakes, old-save migration, at-risk recalibration), Paw Points scoring (+/−/floor/combo/fast/hint), free-cap model (free score 5,000 → Level 3, Premium → higher, Levels 4–10 locked free / unlocked Premium, free questions capped ≤L3, placement estimate uncapped, old-save migration), rating/evidence/balance/checkpoint level gates + anti-farming, Elo, placement estimation/adaptation, adaptive selection (daily mix, listening-only, due-review priority), SRS retire/relapse, streak logic, tiers/achievements, and full question-bank integrity (counts by skill/level, 4 unique options, valid answers, build-question consistency, explanation/zh/example present, no duplicate prompts). Syntax-checked: `logic.js`, `questions.js`, inline app script, `worker.js`. Served locally: index/logic/questions all HTTP 200. Secret scan clean. Plus a VM/DOM-stub UI smoke test that executes the real inline script and plays through load, primary CTA, every quest mode, answer/next, full-quest finish, placement, premium/trial, goal and navigation, asserting questions render with zero render errors (regression guard for a renderPremium undefined-variable crash that once blanked the play screen). No headless-browser click-through was run.
 
 ## Validation plan (before building payments)
 
-1. Post the free app + placement test where HK learners are: LinkedIn, Instagram/Threads, HK study/parent groups, Reddit r/EnglishLearning. Short Ng videos (one mistake trap per video) as distribution.
+1. Post the free app + placement test where HK learners are: LinkedIn, Instagram/Threads, HK study/parent groups, Reddit r/EnglishLearning. Short Paw videos (one mistake trap per video) as distribution.
 2. **Build signal:** 30+ waitlist sign-ups or 5 people willing to prepay Premium, plus Day-7 returners using Mistake Review.
 3. **Kill/pivot signal:** lots of one-time plays, nobody returns, “Duolingo is enough” with no waitlist.
 4. Only then: accounts + D1 sync, real leagues, payments, AI speaking assessment.
 
-Profitability is **not guaranteed** — English learning is competitive (free incumbents are strong). The wedge is HK mistake rectification + phrasal-verb mastery + mistake memory + true level + HK-learner explanations + Ng character; distribution and retention decide.
+Profitability is **not guaranteed** — English learning is competitive (free incumbents are strong). The wedge is HK mistake rectification + phrasal-verb mastery + mistake memory + true level + HK-learner explanations + Paw character; distribution and retention decide.
 
 ## Roadmap to enterprise
 
@@ -161,6 +161,6 @@ Fixed in this pass (P0/P1):
 - **Growth:** Web Share / copy-link share with ref parameter, OG/Twitter/JSON-LD meta, canonical URL.
 - **PWA/offline:** manifest + service worker (network-first, cache fallback) + icon; installable, works offline after first load.
 - **Accessibility:** focus-visible rings, 44px tap targets, aria-live feedback/toast, keyboard-operable mode cards and islands, prefers-reduced-motion, darker muted text contrast.
-- **Waitlist honesty:** copy now states there is no server and Ng cannot email from the on-device list; share + delete-my-data actions added. Local-only analytics event log (capped, on-device) for funnel counts.
+- **Waitlist honesty:** copy now states there is no server and Paw cannot email from the on-device list; share + delete-my-data actions added. Local-only analytics event log (capped, on-device) for funnel counts.
 
 Still NOT done (needs accounts/backend/money/real users — honestly labelled in-app): accounts + cross-device sync, real payments, real waitlist backend/email, push reminders, speaking/writing assessment, real leagues/anti-cheat, teacher calibration of question difficulty, content depth beyond 524 questions (free slice exhausts in ~3 weeks of daily play), A/B testing infrastructure. Next validation step is distribution to HK learners and watching Day-7 return + trial starts, not more features.
