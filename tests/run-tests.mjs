@@ -32,10 +32,12 @@ ok('partial deduct to floor', L.scoreAnswer({ correct: false, difficulty: 9, cur
 // Mastery gates / anti-farming
 const farmer = { score: 5000, unlockedLevel: 1, checkpoints: {}, stats: { byLevel: { 1: { seen: 200, correct: 200 } } } };
 ok('farming easy Qs cannot level up (mastery band)', L.canLevelUp(farmer).ok === false);
-const readyNoCheckpoint = { score: 350, unlockedLevel: 1, checkpoints: {}, stats: { byLevel: { 1: { seen: 30, correct: 27 }, 2: { seen: 10, correct: 8 } } } };
-eq('needs checkpoint', L.canLevelUp(readyNoCheckpoint).reason, 'checkpoint');
+const readyNoCheckpoint = { score: 0, rating: 600, ratedCount: 50, ratedBySkill: { Grammar: 15, Vocabulary: 15, Listening: 10, Reading: 10 },
+  skillRatings: { Grammar: 600, Vocabulary: 610, Listening: 590, Reading: 600 }, unlockedLevel: 1, checkpoints: {}, stats: { byLevel: {} } };
+eq('rating+evidence+balance still needs checkpoint', L.canLevelUp(readyNoCheckpoint).reason, 'checkpoint');
 const ready = { ...readyNoCheckpoint, checkpoints: { 1: true } };
-ok('score+mastery+checkpoint can level up', L.canLevelUp(ready).ok === true);
+ok('rating+evidence+balance+checkpoint can level up (points irrelevant)', L.canLevelUp(ready).ok === true);
+ok('points alone cannot level up', L.canLevelUp({ score: 99999, rating: 450, ratedCount: 0, ratedBySkill: {}, unlockedLevel: 1, checkpoints: { 1: true } }).ok === false);
 eq('effective level capped by unlocked', L.effectiveLevel({ score: 99999, unlockedLevel: 3 }).level, 3);
 
 // Free cap: Levels 1-3 free, Premium unlocks 4-10 (score keeps banking, never deleted)
@@ -48,9 +50,67 @@ eq('old save without premium field defaults to free cap', L.effectiveLevel({ sco
 ok('levels 1-3 unlocked free', [1,2,3].every(lv => !L.isLevelLocked(lv, false)));
 ok('levels 4-10 locked free', [4,5,6,7,8,9,10].every(lv => L.isLevelLocked(lv, false)));
 ok('levels 4-10 unlocked premium', [4,5,6,7,8,9,10].every(lv => !L.isLevelLocked(lv, true)));
-const summitReady = { score: 2000, unlockedLevel: 3, premium: false, checkpoints: { 3: true }, stats: { byLevel: { 3: { seen: 30, correct: 27 } } } };
+const summitReady = { score: 2000, rating: 1000, ratedCount: 80, ratedBySkill: { Grammar: 20, Vocabulary: 20, Listening: 20, Reading: 20 },
+  skillRatings: { Grammar: 1000, Vocabulary: 1000, Listening: 1000, Reading: 1000 }, unlockedLevel: 3, premium: false, checkpoints: { 3: true }, stats: { byLevel: {} } };
 eq('free cannot level past 3 (premium gate)', L.canLevelUp(summitReady).reason, 'premium');
 ok('premium can level past 3 when gates pass', L.canLevelUp({ ...summitReady, premium: true }).ok === true);
+
+// ===== True Level Rating: anti-luck / anti-guessing / anti-farming =====
+eq('rating band L1 lo', L.ratingBand(1).lo, 400);
+eq('rating band L4 lo', L.ratingBand(4).lo, 940);
+eq('rating band L10 hi', L.ratingBand(10).hi, 2400);
+eq('levelForRating 939 -> L3', L.levelForRating(939), 3);
+eq('levelForRating 940 -> L4', L.levelForRating(940), 4);
+ok('expected score has guessing floor', L.expectedScore(400, 10) >= 0.25 && L.expectedScore(400, 10) < 0.3);
+const hardGain = L.ratingCredit({ rating: 940, qLevel: 7, correct: true, seconds: 6 });
+const easyGain = L.ratingCredit({ rating: 940, qLevel: 3, correct: true, seconds: 6 });
+const easyLoss = L.ratingCredit({ rating: 940, qLevel: 2, correct: false, seconds: 6 });
+ok('hard correct gains more than easy correct', hardGain.delta > easyGain.delta && easyGain.delta > 0);
+ok('wrong on easy loses big', easyLoss.delta < -25);
+eq('repeat earns zero rating credit', L.ratingCredit({ rating: 940, qLevel: 4, correct: true, firstAttempt: false, seconds: 6 }).delta, 0);
+eq('hint correct earns zero rating gain', L.ratingCredit({ rating: 940, qLevel: 4, correct: true, hintUsed: true, seconds: 6 }).delta, 0);
+ok('hint wrong is half loss', Math.abs(L.ratingCredit({ rating: 940, qLevel: 4, correct: false, hintUsed: true, seconds: 6 }).delta) < Math.abs(L.ratingCredit({ rating: 940, qLevel: 4, correct: false, seconds: 6 }).delta));
+eq('too-fast correct earns zero rating credit', L.ratingCredit({ rating: 940, qLevel: 4, correct: true, seconds: 1 }).reason, 'too-fast');
+eq('far-too-easy correct earns zero (anti-farm)', L.ratingCredit({ rating: 1200, qLevel: 1, correct: true, seconds: 6 }).reason, 'too-easy');
+// Simulation: pure guesser (25%) answering at own level for 200 questions
+let gr = 940; const grand = L.seededRand(42);
+for (let i = 0; i < 200; i++) gr = L.applyRating(gr, L.ratingCredit({ rating: gr, qLevel: L.levelForRating(gr), correct: grand() < 0.25, seconds: 5, ratedCount: i }));
+console.log('Guesser simulation: rating', gr, 'level', L.levelForRating(gr));
+ok('guesser stays Level 1-2 after 200 questions', L.levelForRating(gr) <= 2);
+// Simulation: consistent 80% at own level rises
+let sr = 580;
+for (let i = 0; i < 200; i++) sr = L.applyRating(sr, L.ratingCredit({ rating: sr, qLevel: L.levelForRating(sr), correct: i % 5 !== 4, seconds: 6, ratedCount: i }));
+console.log('80%-at-level simulation: rating', sr, 'level', L.levelForRating(sr));
+ok('consistent 80% user rises at least 2 levels', L.levelForRating(sr) >= 4);
+// Simulation: farming Level 1 questions cannot pass Level 3 gate (needs 940)
+let fr = 580;
+for (let i = 0; i < 300; i++) fr = L.applyRating(fr, L.ratingCredit({ rating: fr, qLevel: 1, correct: true, seconds: 6, ratedCount: i }));
+console.log('L1-farmer simulation: rating', fr, 'level', L.levelForRating(fr));
+ok('farming L1 cannot reach Level 4 rating gate', fr < L.ratingBand(4).lo);
+// Evidence / confidence
+eq('provisional before 40 rated', L.evidenceFor({ ratedCount: 15, ratedBySkill: { Grammar: 15 } }).status, 'Provisional');
+eq('medium confidence at 40 rated / 4 skills', L.evidenceFor({ ratedCount: 40, ratedBySkill: { Grammar: 10, Vocabulary: 10, Listening: 10, Reading: 10 } }).confidence, 'Medium');
+eq('confirmed needs 100 rated + checkpoint', L.evidenceFor({ ratedCount: 120, ratedBySkill: { Grammar: 30, Vocabulary: 30, Listening: 30, Reading: 30 }, checkpoints: { 2: true } }).status, 'Confirmed');
+ok('100 rated without checkpoint is not confirmed', L.evidenceFor({ ratedCount: 120, ratedBySkill: { Grammar: 30, Vocabulary: 30, Listening: 30, Reading: 30 } }).status !== 'Confirmed');
+// Skill-balance gate
+const unbalanced = { rating: 1300, ratedCount: 80, ratedBySkill: { Grammar: 20, Vocabulary: 20, Listening: 20, Reading: 20 },
+  skillRatings: { Grammar: 1400, Vocabulary: 1350, Listening: 600, Reading: 1300 }, unlockedLevel: 5, premium: true, checkpoints: { 5: true } };
+eq('one weak core skill blocks level-up', L.canLevelUp(unbalanced).reason, 'balance');
+eq('weakest blocking skill named', L.skillBalance(unbalanced).blocking.skill, 'Listening');
+// Checkpoint exam thresholds
+const mkAnswers = n => Array.from({ length: 20 }, (_, i) => ({ skill: L.SKILLS[i % 4], correct: i < n }));
+ok('checkpoint 15/20 passes (75%)', L.checkpointResult(mkAnswers(15)).passed === true);
+ok('checkpoint 14/20 fails', L.checkpointResult(mkAnswers(14)).passed === false);
+ok('checkpoint per-skill breakdown', Object.keys(L.checkpointResult(mkAnswers(15)).bySkill).length === 4);
+const cp = L.selectCheckpoint(bank, { seenIds: [], unlockedLevel: 2 }, 3, 99);
+eq('checkpoint selects 20 questions', cp.length, 20);
+ok('checkpoint questions at/near target level', cp.every(q => q.level <= 3 && q.level >= 2));
+const cpFresh = L.selectCheckpoint(bank, { seenIds: cp.map(q => q.id), unlockedLevel: 2 }, 3, 7);
+ok('checkpoint retake uses fresh questions', cpFresh.every(q => !cp.some(x => x.id === q.id)));
+// Migration + at-risk
+ok('old save seeds conservative provisional rating', L.seedRating({ score: 5000, unlockedLevel: 6 }) <= L.ratingBand(3).lo + 40);
+const atRisk = L.trueLevel({ rating: 600, ratedCount: 80, ratedBySkill: { Grammar: 20, Vocabulary: 20, Listening: 20, Reading: 20 }, unlockedLevel: 4, premium: true });
+ok('sustained low rating shows at-risk, no instant demotion', atRisk.atRisk === true && atRisk.playableLevel === 2);
 
 // Elo + placement
 ok('elo rises on correct', L.eloUpdate(1100, 5, true) > 1100);
@@ -74,6 +134,12 @@ const freeBusiness = L.selectQuestions(bank, { ...state, premium: false }, { cou
 ok('free business mode still playable within cap', freeBusiness.length > 0 && freeBusiness.every(q => q.level <= 3));
 const premiumPicked = L.selectQuestions(bank, { ...state, premium: true, unlockedLevel: 6, skillRatings: { Grammar: 1700, Vocabulary: 1700, Listening: 1700, Reading: 1700, Idioms: 1700, Business: 1700, Conversation: 1700, Spelling: 1700, Prepositions: 1700, 'Sentence Building': 1700 } }, { count: 10, mode: 'daily', seed: 42, now: Date.now() });
 ok('premium session can draw above level 3', premiumPicked.some(q => q.level > 3));
+const freeBizOnly = L.selectQuestions(bank, { ...state, premium: false }, { count: 10, mode: 'business', seed: 11, now: Date.now() });
+ok('free business mode = real Business questions only, within cap', freeBizOnly.length === 10 && freeBizOnly.every(q => q.skill === 'Business' && q.level <= 3));
+const freeHk = L.selectQuestions(bank, { ...state, premium: false }, { count: 10, mode: 'hkfixer', seed: 5, now: Date.now() });
+ok('free HK Mistake Fixer mode playable within cap', freeHk.length === 10 && freeHk.every(q => q.skill === 'HK Mistake Fixer' && q.level <= 3));
+const freePv = L.selectQuestions(bank, { ...state, premium: false }, { count: 10, mode: 'phrasal', seed: 5, now: Date.now() });
+ok('free Phrasal Verb Power mode playable within cap', freePv.length === 10 && freePv.every(q => q.skill === 'Phrasal Verbs' && q.level <= 3));
 const listening = L.selectQuestions(bank, state, { count: 8, mode: 'listening', seed: 7, now: Date.now() });
 ok('listening mode only listening', listening.every(q => q.skill === 'Listening'));
 const dueMistake = { concept: { due: Date.now() - 1000, retired: false, questionIds: [bank[0].id] } };
@@ -103,7 +169,15 @@ eq('diamond tier', L.weeklyTier(2000).tier, 'Diamond');
 ok('achievement first100', L.unlockedAchievements({ score: 150, stats: { bySkill: {} } }).includes('first100'));
 
 // Question bank integrity
-ok('bank >= 300 questions', bank.length >= 300);
+ok('bank >= 500 questions', bank.length >= 500);
+ok('Business Level 1-3 >= 30 (free mode)', bank.filter(q => q.skill === 'Business' && q.level <= 3).length >= 30);
+ok('HK Mistake Fixer >= 60 questions', bank.filter(q => q.skill === 'HK Mistake Fixer').length >= 60);
+ok('HK Mistake Fixer plenty at free levels 1-3', bank.filter(q => q.skill === 'HK Mistake Fixer' && q.level <= 3).length >= 30);
+ok('HK Mistake Fixer spans levels 1-7', [1,2,3,4,5,6,7].every(lv => bank.some(q => q.skill === 'HK Mistake Fixer' && q.level === lv)));
+ok('HK Mistake Fixer explanations show wrong -> right', bank.filter(q => q.skill === 'HK Mistake Fixer').every(q => q.explanation.includes('❌') && q.explanation.includes('✅')));
+ok('Phrasal Verbs >= 40 questions', bank.filter(q => q.skill === 'Phrasal Verbs').length >= 40);
+ok('Phrasal Verbs plenty at free levels 1-3', bank.filter(q => q.skill === 'Phrasal Verbs' && q.level <= 3).length >= 15);
+ok('new skills in SKILLS profile list', L.SKILLS.includes('HK Mistake Fixer') && L.SKILLS.includes('Phrasal Verbs'));
 const bySkill = {}, byLevel = {};
 bank.forEach(q => { bySkill[q.skill] = (bySkill[q.skill] || 0) + 1; byLevel[q.level] = (byLevel[q.level] || 0) + 1; });
 console.log('Bank by skill:', bySkill);
