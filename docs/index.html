@@ -391,9 +391,14 @@ const MODES=[
  ['dailychallenge','📅','Daily Challenge','5 questions · 2 min · +50 bonus','#db2777'],
  ['speaking','🗣️','Speaking Shadowing (beta)','1 sentence · 1 min · practice only','#0891b2']
 ];
+function modeLevelLabel(mode){ const tl=L.trueLevel(S); const lv=tl.playableLevel; const cap=S.premium?10:L.FREE_LEVEL_CAP;
+  if(mode==='placement') return '🎯 Checks Levels 1–10';
+  if(mode==='review') return '📓 Your mistake levels';
+  const lo=Math.max(1,lv-1), hi=Math.min(cap,lv+1);
+  return '🐾 For your Level '+lv+' · questions Level '+(lo===hi?lo:lo+'–'+hi); }
 function renderModes(){ const card=m=>{ const access=L.modeAccess(m[0],S);
   const action=access.locked?'openPremiumModes()':m[0]==='placement'?'startPlacement()':m[0]==='speaking'?'startSpeaking()':`startSession('${m[0]}')`;
-  return `<section class="card mode" role="button" tabindex="0" aria-label="${m[2]}${access.locked?' Premium locked':''}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" onclick="${action}"><div class="big">${m[1]}</div><h3>${m[2]} ${access.locked?'<span class="premium-badge">🔒 Premium</span>':''}</h3><p class="sub">${m[3]}</p><span class="tag" style="background:${m[4]};color:#fff">${access.locked?'🔒 Premium':'Play →'}</span></section>`; };
+  return `<section class="card mode" role="button" tabindex="0" aria-label="${m[2]}${access.locked?' Premium locked':''}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" onclick="${action}"><div class="big">${m[1]}</div><h3>${m[2]} ${access.locked?'<span class="premium-badge">🔒 Premium</span>':''}</h3><p class="sub">${m[3]}</p><p class="mini"><b>${modeLevelLabel(m[0])}</b></p><span class="tag" style="background:${m[4]};color:#fff">${access.locked?'🔒 Premium':'Play →'}</span></section>`; };
   const featured=['placement','daily','review','hkfixer','phrasal','dailychallenge'];
   $('modeGrid').innerHTML=MODES.filter(m=>featured.includes(m[0])).map(card).join('');
   $('modeGridMore').innerHTML=MODES.filter(m=>!featured.includes(m[0])).map(card).join(''); }
@@ -409,7 +414,7 @@ function renderAllInner(){
   const db=$('dataBanner'); if(db){ const fix=S.levelFixNoticePending?'<div class="banner">🐾 <b>We fixed levels:</b> placement = your English estimate. Game starts at Level 1. Points and mistakes kept. <button class="btn small" onclick="dismissLevelFix()">Got it</button></div>':'';
     const stale=S.totalAnswered>=20&&(!S.lastExportAt||Date.now()-S.lastExportAt>7*86400000);
     db.innerHTML=fix+((stale&&!authUser)?'<div class="summit-msg">💾 <b>Your progress lives only in this browser.</b> Clearing browser data would erase your level, streak and mistakes. <button class="btn small blue" onclick="exportProgress()">⬇ Back up my progress</button> <button class="btn small ghost" onclick="downloadReminder()">📅 Daily reminder</button></div>':''); }
-  const pc=$('primaryCta'); if(pc){ pc.textContent='▶ Daily Quest · mixed questions · 5:00'; }
+  const pc=$('primaryCta'); if(pc){ pc.textContent='▶ Daily Quest · Level '+L.trueLevel(S).playableLevel+' · 5:00'; }
   $('soundBtn').textContent = S.sound ? '🔊' : '🔇';
   const sync=L.autoSyncUnlocked(S); if(sync.changed){ S.unlockedLevel=sync.unlockedLevel; save(); }
   const tl = L.trueLevel(S);
@@ -627,9 +632,10 @@ function renderQuestion(){
     session.buildPicked=[]; session.listenPlays=0; session.listenCostTotal=0; session.feedbackHtml=''; session.chosenIdx=undefined; }
   const total=session.mode==='placement'?15:session.queue.length;
   const done=session.mode==='placement'?session.answers.length:session.idx;
-  $('sessionTitle').textContent=session.title; $('sessionScore').textContent='⭐ '+(session.scoreDelta>=0?'+':'')+session.scoreDelta+' · 🔥 combo '+session.combo;
+  const qLevels=(session.queue||[]).map(x=>x.level); const levelRange=qLevels.length?(' · Level '+(Math.min(...qLevels)===Math.max(...qLevels)?Math.min(...qLevels):Math.min(...qLevels)+'–'+Math.max(...qLevels))+' questions'):'';
+  $('sessionTitle').textContent=session.title+levelRange; $('sessionScore').textContent='⭐ '+(session.scoreDelta>=0?'+':'')+session.scoreDelta+' · 🔥 combo '+session.combo;
   $('sessionProgress').style.width=(done/total*100)+'%'; updateSessionTimer();
-  let html=(session.mode==='daily'?'<div class="passage">⏱️ <b>Finish fast = bonus: +30 / +20 / +10</b><br><span class="mini">First Daily Quest today only. Time up? Finish for points, no time bonus.</span></div>':'')+`<div class="qmeta"><span class="tag">${esc(q.skill)}</span><span class="tag">Level ${q.level} · ${L.LEVELS[q.level-1].cefr}</span><span class="tag">Question ${done+1}/${total}</span><span class="tag">⭐ ${L.pointsLabel(q.level)}</span>${session.mode==='checkpoint'?'<span class="tag">🏁 No hints · pass '+L.checkpointSpec(session.checkpointTarget).passCount+'/'+L.checkpointSpec(session.checkpointTarget).count+'</span>':''}<span class="tag">${session.mode==='review'?'📓 Review repeat':(session.recycledIds||[]).includes(q.id)?'♻️ Seen before':'✨ Fresh'}</span></div>`;
+  let html=(session.mode==='daily'?'<div class="passage">⏱️ <b>Finish fast = bonus: +30 / +20 / +10</b><br><span class="mini">First Daily Quest today only. Time up? Finish for points, no time bonus.</span></div>':'')+`<div class="qmeta"><span class="tag">${esc(q.skill)}</span><span class="tag" style="background:var(--purple);color:#fff"><b>Level ${q.level} · ${L.LEVELS[q.level-1].cefr}</b></span><span class="tag">Question ${done+1}/${total}</span><span class="tag">⭐ ${L.pointsLabel(q.level)}</span>${session.mode==='checkpoint'?'<span class="tag">🏁 No hints · pass '+L.checkpointSpec(session.checkpointTarget).passCount+'/'+L.checkpointSpec(session.checkpointTarget).count+'</span>':''}<span class="tag">${session.mode==='review'?'📓 Review repeat':(session.recycledIds||[]).includes(q.id)?'♻️ Seen before':'✨ Fresh'}</span></div>`;
   if(q.passage) html+=`<div class="passage">${esc(q.passage)}</div>`;
   html+=`<div class="prompt">${esc(q.prompt)}</div>`;
   if(q.type==='listening'){ const ll=L.listeningReplayLabels(session.listenPlays||0,!!session.answered,q.level);
