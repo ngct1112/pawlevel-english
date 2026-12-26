@@ -15,6 +15,7 @@
 <meta property="og:url" content="https://ngct1112.github.io/pawlevel-english/">
 <meta name="twitter:card" content="summary"><meta name="twitter:title" content="PawLevel English"><meta name="twitter:description" content="Fix HK English mistakes. Master phrasal verbs. Find your true level.">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"PawLevel English","applicationCategory":"EducationalApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"HKD"},"description":"English learning for Hong Kong adults: HK mistake rectification, phrasal verbs, true-level rating."}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How does the PawLevel true level rating work?","acceptedAnswer":{"@type":"Answer","text":"Only first attempts count. Hints, repeats and too-fast answers earn no rating credit, easy-question farming stalls, and guessing pulls the rating down. Confirming a level needs 40 rated questions across 4 skills, balanced skills and a 20-question checkpoint at 75%."}},{"@type":"Question","name":"What is free and what is Premium?","acceptedAnswer":{"@type":"Answer","text":"Levels 1-3 are free forever. Premium unlocks Levels 4-10, planned HK$58/month or HK$398/year (about HK$33/month, save 43%). A free 7-day trial preview is available on this device; no payment is taken in this preview."}},{"@type":"Question","name":"Is my data private?","acceptedAnswer":{"@type":"Answer","text":"Progress is stored only in your browser on this device. There are no accounts yet and no tracking cookies. You can export or delete your data anytime."}}]}</script>
 <style>
 :root{--sky1:#7dd3fc;--sky2:#c4b5fd;--sky3:#fbcfe8;--ink:#1e1b4b;--muted:#45456b;--card:#ffffff;--card2:#fff7ed;--blue:#2563eb;--cape:#1d4ed8;--green:#22c55e;--greenD:#15803d;--amber:#f59e0b;--pink:#ec4899;--red:#ef4444;--purple:#8b5cf6;--radius:24px;--shadow:0 10px 0 rgba(30,27,75,.12),0 18px 36px rgba(30,27,75,.16)}
 body.dark{--sky1:#0f172a;--sky2:#312e81;--sky3:#581c87;--ink:#f8fafc;--muted:#cbd5e1;--card:#1e293b;--card2:#334155;--shadow:0 10px 0 rgba(0,0,0,.35),0 18px 36px rgba(0,0,0,.4)}
@@ -104,7 +105,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
 .kpi{font-size:2rem;font-weight:950;letter-spacing:-.03em}
 @media(max-width:720px){.hero{grid-template-columns:1fr}.levelcard{grid-template-columns:1fr;text-align:center;justify-items:center}.bottomnav button{padding:8px 8px;font-size:.78rem}.bar-row{grid-template-columns:104px 1fr 46px}}
 .hk-badge{display:inline-flex;align-items:center;justify-content:center;background:#dc2626;color:#fff;font-weight:950;font-size:.72em;letter-spacing:.04em;padding:2px 7px;border-radius:7px;vertical-align:middle;line-height:1.35}.hk-badge.big-hk{font-size:1.5rem;padding:10px 14px;border-radius:14px}
-:focus-visible{outline:4px solid #f59e0b;outline-offset:2px}.btn,.opt,.bottomnav button,.iconbtn{min-height:44px}details.morequests{margin-top:14px}details.morequests summary{cursor:pointer;font-weight:900;padding:14px;background:var(--card);border-radius:18px;box-shadow:var(--shadow)}.goalchip{border:3px solid rgba(100,116,139,.35);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 14px;font:inherit;font-weight:850;cursor:pointer;min-height:44px}.goalchip.on{background:var(--blue);color:#fff;border-color:var(--blue)}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+:focus-visible{outline:4px solid #f59e0b;outline-offset:2px}.btn,.opt,.bottomnav button,.iconbtn{min-height:44px}details.morequests{margin-top:14px}details.morequests summary{cursor:pointer;font-weight:900;padding:14px;background:var(--card);border-radius:18px;box-shadow:var(--shadow)}.goalchip{border:3px solid rgba(100,116,139,.35);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 14px;font:inherit;font-weight:850;cursor:pointer;min-height:44px}.goalchip.on{background:var(--blue);color:#fff;border-color:var(--blue)}.teaser-blur{filter:blur(5px);user-select:none;pointer-events:none}.banner{border-radius:20px;padding:16px;margin:16px 0;font-weight:800;background:linear-gradient(135deg,#dbeafe,#fce7f3);border:3px dashed var(--blue)}body.dark .banner{background:#1e3a5f}details.faq{margin:10px 0}details.faq summary{cursor:pointer;font-weight:900;padding:12px;background:var(--card2);border-radius:14px}details.faq p{padding:4px 12px}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
@@ -158,6 +159,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
     </section>
 
     <div id="dataBanner"></div>
+    <div id="growthBanner"></div>
     <section class="card" style="margin-top:16px">
       <div class="levelcard">
         <svg class="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(100,116,139,.25)" stroke-width="13"/><circle id="ringFg" cx="60" cy="60" r="50" fill="none" stroke="#22c55e" stroke-width="13" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" transform="rotate(-90 60 60)"/><text id="ringText" x="60" y="58" text-anchor="middle" font-size="24" font-weight="900" fill="currentColor">L1</text><text id="ringSub" x="60" y="78" text-anchor="middle" font-size="12" fill="currentColor">A1</text></svg>
@@ -173,6 +175,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
       </div>
     </section>
 
+    <section class="card" id="planCard" style="margin-top:16px"></section>
     <h2 style="margin-top:22px">🎮 Choose your quest</h2>
     <p class="mini">✨ <b>Fresh questions first</b> — normal quests never repeat a question you have seen until you have seen them all. Repeats live in 📓 Mistake Review, where they belong.</p>
     <div class="grid" id="modeGrid"></div><details class="morequests"><summary>More quests ▾ (Quick 5 · Weak-Spot · Listening · Business · Checkpoint…)</summary><div class="grid" id="modeGridMore"></div></details>
@@ -189,6 +192,15 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
       <section class="card"><h3>🎯 You can’t luck your way up</h3><p class="sub"><b>Paw Points show effort. Rating shows ability.</b> Only first attempts count toward your True Level Rating; hints and repeats earn no rating credit, easy-question farming stalls, and guessing mathematically pulls your rating down to your real level. Your island opens provisionally when your rating crosses into it; confirming it needs 40 rated questions across 4 skills + balanced skills + a 20-question checkpoint at 75%. Quests get harder as you climb: ~60% at your level, ~25% stretch (+1 level), ~15% review below.</p></section>
       <section class="card"><h3>🧠 Paw remembers every mistake</h3><p class="sub">Most apps give XP and forget. Paw <b>remembers every mistake</b>, groups it by concept in your Mistake Notebook, and re-tests you on day 1, 3 and 7 until you beat it twice — in Mistake Review only. Normal quests stay fresh: no repeats until you have seen every question. Plus a true level that needs rating, evidence, balance and a checkpoint — no fake XP.</p></section>
     </div>
+
+    <section class="card" style="margin-top:16px"><h2>❓ Frequently asked questions</h2>
+      <details class="faq"><summary>How does the true level rating work?</summary><p class="sub">Only <b>first attempts</b> count. Hints, repeats and too-fast answers earn no rating credit, farming easy questions stalls, and guessing mathematically pulls your rating down to your real level. Confirming a level needs 40 rated questions across 4 skills, balanced skills, and a 20-question checkpoint at 75%. Paw Points show effort; rating shows ability.</p></details>
+      <details class="faq"><summary>What is free, what is Premium, and what does it cost?</summary><p class="sub"><b>Free forever:</b> Levels 1–3, Daily Quest, HK Mistake Fixer + Phrasal Verb Power (Levels 1–3), Mistake Notebook, placement test, daily challenge. <b>Premium unlocks Levels 4–10</b> and the full libraries. Planned price: <b>HK$58/month</b> or <b>HK$398/year — about HK$33/month, save 43%</b>. This is a validation preview: no checkout, no payment taken. A free 7-day trial preview runs on this device, no card.</p></details>
+      <details class="faq"><summary>Can I cancel? What happens to my progress?</summary><p class="sub">There is no paid subscription yet, so there is nothing to cancel. When payments launch, cancelling will keep Levels 1–3 free and your points/rating banked — progress is never deleted for downgrading. Trial expiry already works this way.</p></details>
+      <details class="faq"><summary>Is my data private? (Privacy)</summary><p class="sub">Your progress, mistakes and waitlist entry are stored <b>only in this browser on this device</b> (localStorage). No accounts, no tracking cookies, no ads. Speech uses your browser’s built-in voices; shadowing recognition, where available, runs through your browser. Export or delete your data anytime from Progress / Premium. If a waitlist server is connected later, only the email you submit is sent.</p></details>
+      <details class="faq"><summary>Terms of use (plain English)</summary><p class="sub">PawLevel English is a learning aid, not an official CEFR exam and not a guarantee of exam or job outcomes. Level estimates cover vocabulary, grammar, listening and reading; speaking practice is beta with no rating credit. Content is original; please do not scrape or resell the question bank. Free features may evolve, but banked progress will not be deleted for downgrading.</p></details>
+      <details class="faq"><summary>Why do listening questions get faster?</summary><p class="sub">Speed scales with level: 0.85× at Levels 1–2 up to 1.25× at Levels 9–10, and passages get longer with closer traps. The 🐢 Slow button always plays 0.25× slower than your level speed.</p></details>
+    </section>
   </main>
 
   <!-- PLAY -->
@@ -212,6 +224,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
         <button class="btn pink" onclick="startSession('review')">🔁 Review due mistakes</button>
         <button class="btn ghost" id="simBtn" style="display:none" onclick="simulateTomorrow()">⏩ Simulate tomorrow (demo)</button>
       </div>
+      <div class="row" style="margin-top:10px"><button class="btn ghost small" onclick="enableReviewReminders()">🔔 Remind me about due reviews</button><span class="mini" id="notifState"></span></div>
       <div id="notebookList" style="margin-top:16px"></div>
     </section>
   </main>
@@ -226,6 +239,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
         <label>Daily goal (questions)</label>
         <select id="dailyGoalSel" onchange="setDailyGoal(this.value)"><option>5</option><option>10</option><option>20</option><option>30</option></select>
       </section>
+      <section class="card"><h3>🎯 Weekly goal</h3><div id="weeklyGoalBox"></div></section>
       <section class="card"><h3>🏅 Achievements</h3><div class="badgegrid" id="badgeGrid"></div></section>
     </div>
     <section class="card" style="margin-top:14px">
@@ -234,7 +248,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
         <button class="btn blue" onclick="downloadReportCard()">🖼️ Download weekly report card</button>
         <button class="btn ghost" onclick="exportProgress()">⬇ Export progress JSON</button>
         <label class="btn ghost" style="margin:0">⬆ Import JSON<input type="file" accept="application/json" hidden onchange="importProgress(event)"></label>
-        <button class="btn ghost" onclick="resetProgress()">🗑 Reset</button>
+        <button class="btn ghost" onclick="resetProgress()">🗑 Reset</button><button class="btn ghost" onclick="exportAnalytics()">📊 Export my activity log</button><button class="btn ghost" onclick="installApp()">📲 Install app</button>
       </div>
     </section>
   </main>
@@ -256,7 +270,10 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
       <div>
         <span class="tag">💎 Validation preview — no payment taken</span>
         <h1>PawLevel Premium</h1>
-        <p class="sub"><b>Free up to Level 3.</b> Premium (planned <b>HK$58/month</b> — less than one coffee a week — or <b>HK$398/year</b>) unlocks <b>Levels 4–10</b> — and every point you banked for free counts instantly. No progress is ever deleted.</p>
+        <p class="sub"><b>Free up to Level 3.</b> Premium unlocks <b>Levels 4–10</b> — and every point you banked for free counts instantly. No progress is ever deleted.</p>
+        <div class="row"><span class="tag">Monthly <b>HK$58/mo</b> — less than one coffee a week</span><span class="tag" style="background:#dcfce7">⭐ Annual <b>HK$398/yr ≈ HK$33/mo — save 43%</b></span></div>
+        <p class="mini">Price FAQ: annual = HK$398 ÷ 12 ≈ HK$33/month vs HK$58 monthly (HK$696/yr) — you save HK$298 a year. No payment is taken in this preview; joining the waitlist locks launch pricing interest only.</p>
+        <div id="premiumTeaser"></div>
         <table class="compare"><thead><tr><th></th><th>🌱 Free</th><th>💎 Premium</th></tr></thead><tbody>
           <tr><td><b>Levels</b></td><td>Levels 1–3 (A1–A2)</td><td>Levels 4–10 unlocked (A2+ → C2)</td></tr>
           <tr><td><b>Daily Quest</b></td><td>✅ Included</td><td>✅ Unlimited quests</td></tr>
@@ -281,6 +298,11 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
         <div class="row"><button class="btn ghost small" onclick="exportWaitlist()">⬇ Export waitlist</button><button class="btn ghost small" onclick="shareApp()">📤 Share PawLevel</button><button class="btn ghost small" onclick="deleteWaitlist()">🗑 Delete my waitlist data</button></div>
       </div>
     </section>
+    <section class="card" style="margin-top:16px"><h3>🤔 What is stopping you?</h3><p class="sub">One tap helps us build the right thing. Stored on this device (and sent only if a feedback server is connected).</p><div class="row" id="exitSurvey"></div><p class="mini" id="surveyState"></p></section>
+    <section class="card" style="margin-top:16px"><h3>💬 Tell Paw what to build next</h3>
+      <label>Your feedback</label><textarea id="feedbackText" rows="3" placeholder="e.g. More workplace listening, please…"></textarea>
+      <label>Rating (1–5, optional)</label><select id="feedbackRating"><option value="0">No rating</option><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select>
+      <button class="btn blue" style="margin-top:12px" onclick="submitFeedback()">Send feedback</button><p class="mini" id="feedbackState"></p></section>
   </main>
 </div>
 
@@ -299,12 +321,13 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
 'use strict';
 const L = window.PawLevelLogic, BANK = window.PawLevelBank.bank;
 const KEY = 'pawLevelEnglishV1';
+const WORKER_ENDPOINT = ''; // Ct: paste deployed Cloudflare Worker URL here (e.g. https://pawlevel-waitlist.<account>.workers.dev) to activate waitlist/feedback server. Empty = honest local-only fallback.
 const $ = id => document.getElementById(id);
 const todayStr = (offset=0) => { const d = new Date(Date.now() + offset*86400000); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }; // local date, not UTC (HK users roll over at HK midnight)
 function defaultState(){ return { score:0, weeklyScore:0, weekStart:todayStr(), unlockedLevel:1, checkpoints:{}, streak:0, lastDay:null, dailyGoal:10, todayCount:0, todayDate:todayStr(),
   skillRatings:{}, stats:{bySkill:{},byLevel:{}}, mistakes:{}, retiredMistakes:0, masteredConcepts:0, bestCombo:0, history:[], recentIds:[], achievements:[], waitlist:[],
   sound:true, dark:false, zh:true, premium:false, placement:null, offsetDays:0, totalAnswered:0, totalCorrect:0,
-  rating:490, ratedCount:0, ratedBySkill:{}, seenIds:[], checkpointResults:{}, goal:null, freezes:1, trialUsed:false, trialEndsAt:null, premiumPaid:false, lastExportAt:null, events:[], lessonSeen:{} }; }
+  rating:490, ratedCount:0, ratedBySkill:{}, seenIds:[], checkpointResults:{}, goal:null, freezes:1, trialUsed:false, trialEndsAt:null, premiumPaid:false, lastExportAt:null, events:[], lessonSeen:{}, questsCompleted:0, feedback:[], survey:[], referralUsed:false, dailyChallengeDone:null, weeklyGoal:500, challengeSeen:false }; }
 let S;
 try { const raw = JSON.parse(localStorage.getItem(KEY) || '{}'); S = Object.assign(defaultState(), raw);
   if (typeof raw.rating !== 'number') S.rating = L.seedRating(raw); // old save: conservative provisional seed
@@ -327,7 +350,7 @@ function beep(freq,dur=0.12,type='sine',delay=0){ if(!S.sound) return; try{ audi
 function soundGood(){ beep(660,.12); beep(880,.14,'sine',.1); beep(1320,.18,'sine',.22); }
 function soundBad(){ beep(220,.2,'triangle'); beep(174,.25,'triangle',.14); }
 function confetti(){ const emojis=['🎉','⭐','🎊','💙','🏆','🌈']; for(let i=0;i<36;i++){ const s=document.createElement('span'); s.className='confetti'; s.textContent=emojis[i%emojis.length]; s.style.left=Math.random()*100+'vw'; s.style.fontSize=(16+Math.random()*22)+'px'; s.style.animationDuration=(1.6+Math.random()*1.6)+'s'; document.body.appendChild(s); setTimeout(()=>s.remove(),3400);} }
-function speak(text){ try{ const u=new SpeechSynthesisUtterance(text); u.lang='en-GB'; u.rate=.92; speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){ toast('Speech not supported in this browser'); } }
+function speak(text,rate){ try{ const u=new SpeechSynthesisUtterance(text); u.lang='en-GB'; u.rate=rate||.92; speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){ toast('Speech not supported in this browser'); } }
 
 /* navigation */
 function safeRender(label,fn){ try{ fn(); }catch(e){ console.error('[PawLevel] render failed:',label,e); } }
@@ -346,11 +369,13 @@ const MODES=[
  ['checkpoint','🏰','Level Checkpoint','20 fresh questions · no hints · 75% to pass','var(--blue)'],
  ['listening','🎧','Listening Sprint','Hear it, understand it','var(--cyan,#06b6d4)'],
  ['business','💼','Business English','Emails, meetings, interviews','#0f766e'],
- ['placement','🧭','Placement Test','15 adaptive questions · find your level','#b45309']
+ ['placement','🧭','Placement Test','15 adaptive questions · find your level','#b45309'],
+ ['dailychallenge','📅','Daily Challenge','Same 5 questions for everyone today · +50 bonus','#db2777'],
+ ['speaking','🗣️','Speaking Shadowing (beta)','Listen, repeat, get a match score · no rating credit','#0891b2']
 ];
 function renderModes(){ const cpTarget=L.checkpointTargetLevel(S); const card=m=>{ const isCp=m[0]==='checkpoint';
   const sub=isCp?('20 fresh questions · Level '+cpTarget+' sample · no hints · 75% to pass'+(!S.premium&&cpTarget>L.FREE_LEVEL_CAP?' · free proof, playing L'+cpTarget+' is Premium':'')):m[3];
-  return `<section class="card mode" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" onclick="${m[0]==='placement'?'startPlacement()':`startSession('${m[0]}')`}"><div class="big">${m[1]}</div><h3>${m[2]}</h3><p class="sub">${sub}</p><span class="tag" style="background:${m[4]};color:#fff">Play →</span></section>`; }; const featured=['daily','hkfixer','phrasal','review']; $('modeGrid').innerHTML=MODES.filter(m=>featured.includes(m[0])).map(card).join(''); $('modeGridMore').innerHTML=MODES.filter(m=>!featured.includes(m[0])).map(card).join(''); }
+  return `<section class="card mode" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" onclick="${m[0]==='placement'?'startPlacement()':m[0]==='speaking'?'startSpeaking()':`startSession('${m[0]}')`}"><div class="big">${m[1]}</div><h3>${m[2]}</h3><p class="sub">${sub}</p><span class="tag" style="background:${m[4]};color:#fff">Play →</span></section>`; }; const featured=['daily','hkfixer','phrasal','review','dailychallenge']; $('modeGrid').innerHTML=MODES.filter(m=>featured.includes(m[0])).map(card).join(''); $('modeGridMore').innerHTML=MODES.filter(m=>!featured.includes(m[0])).map(card).join(''); }
 
 function renderAll(){ safeRender('renderAllInner',renderAllInner); }
 function renderAllInner(){
@@ -410,6 +435,7 @@ function renderAllInner(){
     return `<div class="island" onclick="islandTap(${isl.level})" role="button" tabindex="0" onkeydown="if(event.key==='Enter')islandTap(${isl.level})" aria-label="Level ${isl.level} ${isl.name} ${isl.label}"><div class="node ${isl.locked?'locked':''} ${isl.current?'current':''}" style="background:${l.color}">${nodeIcon}</div>
     <div class="island-label">Level ${isl.level} · ${isl.name} ${isl.state==='premium'?'<span class="premium-badge">🔒 Premium</span>':''}<small>${isl.label} · ${isl.title} · CEFR ${isl.cefr} · rating ${band.lo}+</small><small>${esc(isl.reason)}</small></div></div>`;
   }).join('');
+  safeRender('renderGrowth',renderGrowth); safeRender('renderPlan',renderPlan);
   safeRender('renderModes',renderModes); safeRender('renderNotebook',renderNotebook);
   safeRender('renderProgress',renderProgress); safeRender('renderLeague',renderLeague);
   safeRender('renderPremium',renderPremium);
@@ -429,6 +455,8 @@ function renderPremium(){
   const btn=$('premiumPreviewBtn'), st=$('premiumPreviewState');
   const ts=L.trialStatus(S,Date.now());
   if(btn) btn.textContent=ts.active?'🎁 Premium trial active — '+ts.daysLeft+' day(s) left':(S.trialUsed?'💎 Trial used — join the waitlist for launch':'🎁 Start free 7-day Premium trial (no card)');
+  const teaser=$('premiumTeaser'); if(teaser&&!teaser.innerHTML){ const t=L.premiumTeaser(BANK); if(t) teaser.innerHTML='<p class="mini"><b>👀 Peek at Premium (Level '+t.level+' '+esc(t.skill)+'):</b></p><div class="passage"><b>'+esc(t.prompt)+'</b><div class="teaser-blur">'+t.options.map(o=>'<div>• '+esc(o)+'</div>').join('')+'</div><span class="mini">Options blurred — unlock Levels 4–10 with the free trial to play it. Honest teaser, no fake content.</span></div>'; }
+  const sv=$('exitSurvey'); if(sv&&!sv.innerHTML){ sv.innerHTML=L.EXIT_SURVEY_OPTIONS.map(o=>'<button class="goalchip" onclick="submitSurvey(\''+esc(o)+'\')">'+esc(o)+'</button>').join(''); }
   if(st) st.textContent=ts.active?'💎 Premium trial active on this device ('+ts.daysLeft+' day(s) left, no payment taken). Levels 4–10 unlocked.':'🌱 Free plan active: Levels 1–3. One free 7-day trial per device; no card, no account.';
 }
 function togglePremiumPreview(){
@@ -439,10 +467,11 @@ function togglePremiumPreview(){
   S=Object.assign(S,r.state); track('trial_start'); save(); confetti(); soundGood();
   toast('🎁 7-day Premium trial started — Levels 4–10 unlocked, no card taken!'); renderAll();
 }
+function challengeUrl(){ const tl=L.trueLevel(S); return 'https://ngct1112.github.io/pawlevel-english/?'+L.buildChallengeParams(tl.level,S.score)+'&ref=friend'; }
 function shareApp(){
-  const url='https://ngct1112.github.io/pawlevel-english/?ref=share';
-  const text='🐾 PawLevel English — fix HK English mistakes (discuss about ❌ → discuss ✅), master phrasal verbs, find your true level. Free up to Level 3: '+url;
-  track('share_click'); save();
+  const url=challengeUrl();
+  const text='🐾 I reached True Level '+L.trueLevel(S).level+' ('+S.score.toLocaleString()+' Paw Points) on PawLevel English — fix HK mistakes, master phrasal verbs. Beat my level! Free up to Level 3: '+url;
+  track('challenge_share'); track('share_click'); save();
   if(navigator.share){ navigator.share({title:'PawLevel English',text,url}).catch(()=>{}); }
   else if(navigator.clipboard){ navigator.clipboard.writeText(text).then(()=>toast('📤 Share text copied — paste it to a friend!')); }
   else toast(url);
@@ -512,9 +541,9 @@ function queuePlacementNext(){
 }
 function startSession(mode){
   const cpTarget=mode==='checkpoint'?L.checkpointTargetLevel(S):null; // free L3 -> Level 4 sample proof; playing L4 quests stays Premium
-  const counts={daily:10,quick:5,weak:10,review:10,checkpoint:20,listening:8,business:10,hkfixer:10,phrasal:10};
-  const titles={daily:'🌅 Daily Quest',quick:'⚡ Quick 5',weak:'🎯 Weak-Spot Training',review:'📓 Mistake Review',checkpoint:'🏰 Level '+(cpTarget||'')+' Checkpoint',listening:'🎧 Listening Sprint',business:'💼 Business English',hkfixer:'🔧 HK Mistake Fixer',phrasal:'🚀 Phrasal Verb Power'};
-  const sel=L.selectSession(BANK,{skillRatings:S.skillRatings,stats:S.stats,mistakes:S.mistakes,recentIds:S.recentIds,seenIds:S.seenIds,rating:S.rating,unlockedLevel:S.unlockedLevel,premium:!!S.premium},{count:counts[mode]||10,mode,seed:Math.floor(Math.random()*1e9),now:nowMs()});
+  const counts={daily:10,quick:5,weak:10,review:10,checkpoint:20,listening:8,business:10,hkfixer:10,phrasal:10,dailychallenge:5};
+  const titles={daily:'🌅 Daily Quest',quick:'⚡ Quick 5',weak:'🎯 Weak-Spot Training',review:'📓 Mistake Review',checkpoint:'🏰 Level '+(cpTarget||'')+' Checkpoint',listening:'🎧 Listening Sprint',business:'💼 Business English',hkfixer:'🔧 HK Mistake Fixer',phrasal:'🚀 Phrasal Verb Power',dailychallenge:'📅 Daily Challenge — same for everyone'};
+  const sel=mode==='dailychallenge'?{questions:L.dailyChallenge(BANK,todayStr(S.offsetDays),5),freshCount:5,recycledCount:0,recycledIds:[]}:L.selectSession(BANK,{skillRatings:S.skillRatings,stats:S.stats,mistakes:S.mistakes,recentIds:S.recentIds,seenIds:S.seenIds,rating:S.rating,unlockedLevel:S.unlockedLevel,premium:!!S.premium},{count:counts[mode]||10,mode,seed:Math.floor(Math.random()*1e9),now:nowMs()});
   const queue=sel.questions;
   if(mode==='review'&&!queue.length){ toast('🎉 No due mistakes — try Daily Quest!'); return; }
   session={mode,title:titles[mode]||'Quest',queue,idx:0,answers:[],scoreDelta:0,combo:0,correctCount:0,started:Date.now(),current:queue[0],checkpointTarget:cpTarget,freshCount:sel.freshCount,recycledCount:sel.recycledCount,recycledIds:sel.recycledIds||[]};
@@ -539,7 +568,7 @@ function renderQuestion(){
   let html=`<div class="qmeta"><span class="tag">${esc(q.skill)}</span><span class="tag">Level ${q.level} · ${L.LEVELS[q.level-1].cefr}</span><span class="tag">Question ${done+1}/${total}</span><span class="tag">${session.mode==='checkpoint'?'🏰 Checkpoint exam · no hints · 75% to pass':'⏱️ fast bonus ≤8s'}</span><span class="tag">${session.mode==='review'?'📓 Mistake Review — repeats on purpose':(session.recycledIds||[]).includes(q.id)?'♻️ recycled oldest — fresh pool finished':'✨ fresh question'}</span></div>`;
   if(q.passage) html+=`<div class="passage">${esc(q.passage)}</div>`;
   html+=`<div class="prompt">${esc(q.prompt)}</div>`;
-  if(q.type==='listening') html+=`<div class="row" style="margin-top:14px"><button class="btn blue" onclick="speakCurrent()">🔊 Play sentence</button><button class="btn ghost" onclick="speakCurrentSlow()">🐢 Slow</button></div>`;
+  if(q.type==='listening') html+=`<div class="row" style="margin-top:14px"><span class="tag">${L.listeningRateLabel(q.level)}</span><button class="btn blue" onclick="speakCurrent()">🔊 Play</button><button class="btn ghost" onclick="speakCurrentSlow()">🐢 Slow (${L.listeningSlowRate(q.level).toFixed(2)}×)</button></div><p class="mini">Listening gets faster and longer as levels rise: 0.85× (L1–2) → 1.25× (L9–10).</p>`;
   if(q.type==='build'){
     html+=`<div class="answerline" id="answerLine"><span class="mini">Tap words below…</span></div><div class="wordbank">${q.words.map((w,i)=>`<button class="word" id="word-${i}" onclick="pickWord(${i},'${esc(w).replace(/'/g,"\\'")}')">${esc(w)}</button>`).join('')}</div>
     <div class="row"><button class="btn ghost small" onclick="clearBuild()">↩ Clear</button><button class="btn small" onclick="submitBuild()">Check ✓</button></div>`;
@@ -552,8 +581,8 @@ function renderQuestion(){
   $('questionArea').innerHTML=html;
   if(q.type==='listening') setTimeout(speakCurrent,350);
 }
-function speakCurrent(){ if(session&&session.current) speak(session.current.audioText||session.current.example); }
-function speakCurrentSlow(){ if(!session||!session.current) return; try{ const u=new SpeechSynthesisUtterance(session.current.audioText); u.lang='en-GB'; u.rate=.65; speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){} }
+function speakCurrent(){ if(session&&session.current) speak(session.current.audioText||session.current.example, L.listeningRate(session.current.level)); }
+function speakCurrentSlow(){ if(!session||!session.current) return; speak(session.current.audioText||session.current.example, L.listeningSlowRate(session.current.level)); }
 function toggleZh(){ S.zh=!S.zh; save(); renderQuestion(); }
 function useHint(){ if(!session||session.answered||session.mode==='checkpoint') return; session.hintUsed=true; $('hintBox').innerHTML='<div class="passage">💡 '+esc(session.current.hint||'Think about the whole sentence.')+'</div>'; beep(520,.1); }
 function pickWord(i,w){ if(session.answered) return; session.buildPicked.push(w); $('word-'+i).classList.add('used');
@@ -649,7 +678,8 @@ function finishPlacement(){
     <h2>${aboveFreeCap?'Your English looks like Level '+lv.level+'!':'You are Level '+lv.level+' · '+lv.name}</h2><p class="sub">${aboveFreeCap?lv.icon+' '+lv.name+' · ':''}CEFR approx <b>${lv.cefr}</b> · rating ${est.rating} · Provisional — confidence grows with rated evidence</p>
     <p class="sub">${esc(lv.canDo)}</p>
     ${aboveFreeCap?'<p class="sub">🏔️ Honest result, no fake downgrade: your true level is above the free summit. Your free journey plays <b>Levels 1–3</b>, your points are banked, and <b>Premium unlocks your true-level islands (Levels 4–10)</b>.</p>':'<p class="mini">Provisional estimate. Confirm it with 40+ rated first attempts across 4 skills, balanced skills, and a 20-question checkpoint at 75%. You can’t luck your way up — guessing pulls rating down.</p>'}
-    <div class="row" style="justify-content:center"><button class="btn" onclick="startSession('daily')">▶ Start Daily Quest</button>${aboveFreeCap?'<button class="btn pink" onclick="togglePremiumPreview()">🎁 Start free 7-day trial at my true level</button>':''}<button class="btn ghost" onclick="showView('home')">🏠 Home</button></div></div>`;
+    ${planCardHtml()}
+    <div class="row" style="justify-content:center"><button class="btn" onclick="startSession('daily')">▶ Start Daily Quest</button>${L.trialOfferEligible(S,'placement')?'<button class="btn pink" onclick="togglePremiumPreview()">🎁 Start free 7-day Premium trial</button>':''}<button class="btn blue" onclick="shareApp()">⚔️ Challenge a friend</button><button class="btn ghost" onclick="showView('home')">🏠 Home</button></div></div>`;
   $('sessionProgress').style.width='100%'; session=null; renderAll();
 }
 function finishSession(){
@@ -668,11 +698,18 @@ function finishSession(){
     save();
   }
   if(session.mode!=='checkpoint'&&session.mode!=='review'&&session.recycledCount>0) extra+='<p class="mini">♻️ '+session.recycledCount+' recycled oldest question(s) — you have seen every fresh question in this quest. Repeats earn Paw Points only.</p>';
+  const firstReward=L.firstQuestReward(S); const wasCheckpointPass=session.mode==='checkpoint'&&extra.includes('checkpoint passed');
+  if(session.mode==='dailychallenge'){ const dc=L.completeDailyChallenge(S,todayStr(S.offsetDays)); S=Object.assign(S,dc.state); if(dc.bonus){ track('daily_challenge_complete'); extra+='<p class="sub">📅 <b>Daily Challenge complete: +'+dc.bonus+' bonus Paw Points!</b> Same questions for everyone today — challenge a friend to beat your score.</p>'; } else extra+='<p class="mini">📅 Daily Challenge bonus already claimed today — come back tomorrow for a new set.</p>'; }
+  if(firstReward>0){ S.score+=firstReward; S.weeklyScore+=firstReward; track('first_quest_reward'); extra+='<p class="sub">🎁 <b>First quest complete: +'+firstReward+' bonus Paw Points!</b> Your Mistake Notebook is now watching — Paw will bring back anything you missed.</p>'+planCardHtml(); }
+  S.questsCompleted=(S.questsCompleted||0)+1; save();
   confetti(); soundGood();
   $('questionArea').innerHTML=`<div style="text-align:center;padding:12px"><div style="font-size:4rem">${acc>=80?'🏆':acc>=50?'🌟':'💪'}</div>
     <h2>Quest complete!</h2><p class="sub"><b>${correct}/${total}</b> correct (${acc}%) · <b>${session.scoreDelta>=0?'+':''}${session.scoreDelta} Paw Points</b></p>${extra}
     <p class="mini">🎯 True Level ${L.trueLevel(S).level} · rating ${S.rating} (${L.trueLevel(S).status}) · ⭐ ${S.score.toLocaleString()} Paw Points · 🔥 ${S.streak}-day streak</p>
     <div class="row" style="justify-content:center"><button class="btn" onclick="startSession('daily')">▶ Another quest</button>
+    ${wasCheckpointPass?'<button class="btn amber" onclick="downloadCertificate()">🏅 Download certificate</button>':''}
+    ${(firstReward>0&&L.trialOfferEligible(S,'first-quest'))||(wasCheckpointPass&&L.trialOfferEligible(S,'checkpoint-pass'))?'<button class="btn pink" onclick="togglePremiumPreview()">🎁 Try Premium free for 7 days</button>':''}
+    <button class="btn blue" onclick="shareApp()">⚔️ Challenge a friend</button>
     <button class="btn pink" onclick="showView('notebook')">📓 Mistake Notebook</button><button class="btn ghost" onclick="showView('home')">🏠 Home</button></div></div>`;
   $('sessionProgress').style.width='100%'; session=null; renderAll();
 }
@@ -682,15 +719,22 @@ function download(name,content,type){ const a=document.createElement('a'); a.hre
 function exportProgress(){ S.lastExportAt=Date.now(); track('export_progress'); save(); download('pawlevel-english-progress.json',JSON.stringify(S,null,2)); toast('Progress exported ⬇'); }
 function importProgress(ev){ const f=ev.target.files[0]; if(!f)return; f.text().then(t=>{ try{ const raw=JSON.parse(t); S=Object.assign(defaultState(),raw); if(typeof raw.rating!=='number') S.rating=L.seedRating(raw); save(); renderAll(); toast('Progress imported ✅'); }catch(e){ toast('Import failed — invalid file'); } }); }
 function resetProgress(){ if(confirm('Reset all progress on this device?')){ S=defaultState(); save(); renderAll(); toast('Fresh start 🌱'); } }
-function joinWaitlist(){ const email=$('waitEmail').value.trim(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ toast('Please enter a valid email'); return; }
-  S.waitlist.push({email,level:$('waitLevel').value,date:todayStr()}); track('waitlist_join'); save(); confetti(); toast('🎉 Waitlist saved on this device. Thank you!'); $('waitEmail').value=''; }
+async function submitToWorker(payload){ if(!WORKER_ENDPOINT) return {ok:false,reason:'no-endpoint'};
+  try{ const r=await fetch(WORKER_ENDPOINT.replace(/\/$/,'')+'/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const d=await r.json().catch(()=>({})); return {ok:r.ok&&d.ok,reason:d.error||r.status}; }catch(e){ return {ok:false,reason:'network'}; } }
+async function joinWaitlist(){ const v=L.validateWaitlist($('waitEmail').value,$('waitLevel').value);
+  if(!v.ok){ toast('Please enter a valid email'); return; }
+  S.waitlist.push({email:v.payload.email,level:v.payload.level,date:todayStr()}); track('waitlist_join'); save();
+  const sent=await submitToWorker(v.payload);
+  confetti(); toast(sent.ok?'🎉 Waitlist joined — see you at launch!':'🎉 Waitlist saved on this device (no server connected yet). Thank you!'); $('waitEmail').value=''; }
 function exportWaitlist(){ download('pawlevel-english-waitlist.json',JSON.stringify(S.waitlist,null,2)); }
-function downloadReportCard(){
+function downloadCertificate(){ track('certificate_download'); save(); downloadReportCard('🏅 Level Checkpoint Certificate'); }
+function downloadReportCard(certTitle){
   const c=document.createElement('canvas'); c.width=1080; c.height=1350; const x=c.getContext('2d');
   const g=x.createLinearGradient(0,0,0,1350); g.addColorStop(0,'#7dd3fc'); g.addColorStop(.6,'#c4b5fd'); g.addColorStop(1,'#fbcfe8'); x.fillStyle=g; x.fillRect(0,0,1080,1350);
   x.fillStyle='#fff'; x.beginPath(); x.roundRect(60,60,960,1230,48); x.fill();
   const tl=L.trueLevel(S), eff=tl.info, tier=L.weeklyTier(S.weeklyScore);
-  x.fillStyle='#1e1b4b'; x.textAlign='center'; x.font='900 64px system-ui'; x.fillText('🐶 PawLevel English',540,180);
+  x.fillStyle='#1e1b4b'; x.textAlign='center'; x.font='900 64px system-ui'; x.fillText(certTitle||'🐶 PawLevel English',540,180); if(certTitle){ x.font='700 40px system-ui'; x.fillStyle='#5b5b7a'; x.fillText('Checkpoint passed — proof, not luck. '+todayStr(),540,240); x.fillStyle='#1e1b4b'; }
   x.font='900 120px system-ui'; x.fillText(eff.icon,540,360);
   x.font='900 72px system-ui'; x.fillText('Level '+eff.level+' · '+eff.name,540,480);
   x.font='700 44px system-ui'; x.fillStyle='#5b5b7a'; x.fillText('CEFR approx '+eff.cefr+' · '+tl.status+' · confidence '+tl.confidence,540,550);
@@ -707,8 +751,90 @@ function downloadReportCard(){
   const a=document.createElement('a'); a.href=c.toDataURL('image/png'); a.download='pawlevel-english-report.png'; a.click(); toast('Report card downloaded 🖼️');
 }
 
+
+/* ===== Growth / retention / conversion ===== */
+let deferredInstall=null;
+if(typeof window!=='undefined'&&window.addEventListener) window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferredInstall=e; });
+function installApp(){ track('install_click'); save();
+  if(deferredInstall){ deferredInstall.prompt(); deferredInstall.userChoice.then(()=>{ track('install_prompt_shown'); save(); }); }
+  else toast('📲 Install: browser menu → Add to Home Screen (iOS: Share → Add to Home Screen). PawLevel works offline after first load.'); }
+function enableReviewReminders(){ track('notification_optin_click'); save();
+  const el=$('notifState');
+  if(typeof Notification==='undefined'){ if(el)el.textContent='Notifications not supported in this browser — use the 📅 daily reminder calendar file instead.'; toast('🔔 Notifications not supported here — try the calendar reminder'); return; }
+  Notification.requestPermission().then(p=>{ track('notification_permission_'+p); save();
+    if(el)el.textContent=p==='granted'?'✅ Reminders on for this browser. Honest limit: without a server, Paw can only remind you while the app/browser allows it — no push yet.':'Reminders not enabled ('+p+'). You can still use the 📅 calendar reminder.';
+    if(p==='granted'){ const due=Object.values(S.mistakes||{}).filter(m=>!m.retired&&m.due<=nowMs()).length;
+      try{ new Notification('🐶 PawLevel English',{body:due?due+' mistake(s) due for review — 5 minutes to beat them!':'Daily quest time — fresh questions are waiting!'}); }catch(e){} }
+  }).catch(()=>toast('🔔 Could not request notification permission')); }
+function planCardHtml(){ const plan=L.personalisedPlan(S);
+  return '<div class="passage" style="text-align:left"><b>🗺️ Your personalised 7-day plan</b> · goal: <b>'+esc(plan.goal)+'</b> · weakest skill: <b>'+esc(plan.weakest.skill)+(plan.weakest.level?' (L'+plan.weakest.level+')':'')+'</b><br><span class="mini">'+esc(plan.weekly)+'</span>'+plan.days.map(d=>'<div class="mini">• '+esc(d)+'</div>').join('')+'</div>'; }
+function renderPlan(){ const el=$('planCard'); if(el){ const plan=L.personalisedPlan(S); const wg=L.weeklyGoalProgress(S.weeklyScore,S.weeklyGoal);
+    el.innerHTML='<h3>🗺️ Your path: '+esc(plan.goal)+'</h3><p class="sub">Focus: <b>'+plan.focus.map(esc).join(' · ')+'</b> · weakest skill: <b>'+esc(plan.weakest.skill)+'</b></p><p class="mini">'+esc(plan.weekly)+'</p>'
+      +'<div class="row"><span class="tag">📅 Daily Challenge: same 5 for everyone · +50 bonus '+(S.dailyChallengeDone===todayStr(S.offsetDays)?'✅ done today':'')+'</span><button class="btn small pink" onclick="startSession(\'dailychallenge\')">📅 Play today’s challenge</button>'
+      +'<button class="btn small ghost" onclick="shareApp()">⚔️ Challenge a friend</button><button class="btn small ghost" onclick="installApp()">📲 Install app</button></div>'
+      +'<p class="mini" style="margin-top:10px">🎯 Weekly goal: <b>'+wg.score+'/'+wg.goal+' pts ('+wg.pct+'%)</b>'+(wg.remaining?' · '+wg.remaining+' to go':' · smashed! 🏆')+'</p><div class="progress"><i style="width:'+wg.pct+'%"></i></div>'
+      +'<details class="faq"><summary>See my 7-day plan</summary>'+plan.days.map(d=>'<p class="mini">• '+esc(d)+'</p>').join('')+'</details>'; }
+  const wb=$('weeklyGoalBox'); if(wb){ const wg2=L.weeklyGoalProgress(S.weeklyScore,S.weeklyGoal);
+    wb.innerHTML='<div class="kpi">'+wg2.pct+'%</div><p class="sub">'+wg2.score+' / '+wg2.goal+' weekly Paw Points'+(wg2.remaining?' · '+wg2.remaining+' to go':' · goal smashed 🏆')+'</p><div class="progress"><i style="width:'+wg2.pct+'%"></i></div>'; } }
+let landingChallenge=null, landingWinback=null, landingReferral=null;
+function renderGrowth(){ const el=$('growthBanner'); if(!el) return; const parts=[];
+  if(landingChallenge) parts.push('<div class="banner">⚔️ <b>Your friend reached Level '+landingChallenge.level+' ('+landingChallenge.score.toLocaleString()+' Paw Points) — beat it!</b><br><span class="mini">Find your true level, then climb past them. Free up to Level 3.</span><div class="row" style="margin-top:8px"><button class="btn small" onclick="startPlacement()">🎯 Find my level</button></div></div>');
+  if(landingReferral) parts.push('<div class="banner">🎁 <b>Friend bonus applied: +'+landingReferral.days+' Premium trial days!</b> Levels 4–10 are unlocked on this device. No card, no payment.</div>');
+  const ts=L.trialStatus(S,Date.now());
+  if(ts.active&&ts.trial) parts.push('<div class="banner">💎 <b>Premium trial: '+ts.daysLeft+' day(s) left.</b> Play Levels 4–10 now — when it ends they lock again, but points and rating stay banked. Annual is HK$398/yr ≈ HK$33/mo (save 43%).</div>');
+  else if(S.trialUsed&&!S.premiumPaid&&!ts.active) parts.push('<div class="banner">🏔️ <b>Your trial ended — welcome back to the free summit.</b> Levels 1–3 stay free, your rating is banked, and Premium (HK$398/yr ≈ HK$33/mo) reopens Levels 4–10 at launch. <button class="btn small pink" onclick="showView(\'premium\')">💎 See Premium</button></div>');
+  if(landingWinback&&landingWinback.show&&S.totalAnswered>0) parts.push('<div class="banner">🐶 <b>Paw missed you — '+landingWinback.away+' days away!</b> Your streak freeze and Mistake Notebook kept your place. One 5-minute quest restarts the climb. <button class="btn small" onclick="primaryAction()">▶ Restart with a quest</button></div>');
+  el.innerHTML=parts.join(''); }
+async function submitFeedback(){ const v=L.validateFeedback($('feedbackText').value,$('feedbackRating').value);
+  if(!v.ok){ toast('Please write a little more feedback'); return; }
+  S.feedback=(S.feedback||[]).concat({...v.payload,date:todayStr()}); track('feedback_submit'); save();
+  const sent=await submitToWorker(v.payload);
+  $('feedbackState').textContent=sent.ok?'✅ Feedback sent — thank you!':'✅ Feedback saved on this device (no server connected yet) — thank you!';
+  $('feedbackText').value=''; toast('💬 Feedback saved. Thank you!'); }
+async function submitSurvey(option){ S.survey=(S.survey||[]).concat({option,date:todayStr()}); track('exit_survey_'+option.toLowerCase().replace(/[^a-z]+/g,'_')); save();
+  const sent=await submitToWorker({type:'survey',text:option,rating:0});
+  $('surveyState').textContent='✅ Noted: “'+option+'”'+(sent.ok?' — sent, thank you!':' — saved on this device, thank you!'); toast('🤔 Thanks — that helps Paw build the right thing'); }
+function exportAnalytics(){ track('analytics_export'); save();
+  download('pawlevel-english-activity.json',JSON.stringify({exportedAt:new Date().toISOString(),note:'On-device funnel events only. No server, no tracking cookies.',events:S.events||[],feedback:S.feedback||[],survey:S.survey||[]},null,2));
+  toast('📊 Activity log exported'); }
+
+/* ===== Speaking shadowing (beta) ===== */
+let shadow=null;
+function startSpeaking(){ const tl=L.trueLevel(S); const level=Math.min(tl.level,S.premium?10:L.FREE_LEVEL_CAP);
+  shadow={level,sentence:L.shadowSentence(level),transcript:'',score:null};
+  track('speaking_start'); save(); showView('play'); renderSpeaking(); }
+function renderSpeaking(){ if(!shadow) return;
+  $('sessionTitle').textContent='🗣️ Speaking Shadowing (beta)'; $('sessionScore').textContent='⭐ no rating credit';
+  $('sessionProgress').style.width='50%';
+  const supported=typeof window!=='undefined'&&(window.SpeechRecognition||window.webkitSpeechRecognition);
+  $('questionArea').innerHTML='<div class="qmeta"><span class="tag">Level '+shadow.level+'</span><span class="tag">'+L.listeningRateLabel(shadow.level)+'</span><span class="tag">🧪 Beta — practice only, no rating credit</span></div>'
+    +'<p class="sub">Listen, then repeat the sentence out loud. Paw compares your words and shows a match score.</p>'
+    +'<div class="passage" style="font-size:1.2rem;font-weight:800">“'+esc(shadow.sentence)+'”</div>'
+    +'<div class="row"><button class="btn blue" onclick="speak(shadow.sentence,L.listeningRate(shadow.level))">🔊 Hear it</button>'
+    +(supported?'<button class="btn pink" onclick="recordShadow()">🎙️ Record my voice</button>':'<span class="tag">🎙️ Speech recognition not supported in this browser — try Chrome, or read aloud and self-check</span>')
+    +'<button class="btn ghost" onclick="nextShadow()">Next sentence →</button><button class="btn ghost" onclick="showView(\'home\')">🏠 Home</button></div>'
+    +'<div id="shadowResult" style="margin-top:14px">'+(shadow.score?shadowResultHtml():'')+'</div>'; }
+function shadowResultHtml(){ const sc=shadow.score;
+  return '<div class="feedback show '+(sc.pct>=80?'good':'bad')+'"><b>Match score: '+sc.pct+'%</b> ('+sc.matched+'/'+sc.total+' words)'+(sc.missing.length?'<div>Missing/unclear: <b>'+sc.missing.map(esc).join(', ')+'</b> — listen again and shadow slowly.</div>':'<div>🎉 Every word matched — beautiful!</div>')+'<div class="mini">You said: “'+esc(shadow.transcript)+'” · Beta practice only — speaking does not change your True Level yet.</div></div>'; }
+function recordShadow(){ const Rec=window.SpeechRecognition||window.webkitSpeechRecognition; if(!Rec){ toast('🎙️ Speech recognition not supported in this browser'); return; }
+  try{ const r=new Rec(); r.lang='en-GB'; r.interimResults=false; r.maxAlternatives=1;
+    toast('🎙️ Listening… speak now');
+    r.onresult=e=>{ shadow.transcript=e.results[0][0].transcript; shadow.score=L.shadowingScore(shadow.sentence,shadow.transcript);
+      track('speaking_scored'); save(); const el=$('shadowResult'); if(el)el.innerHTML=shadowResultHtml(); };
+    r.onerror=()=>toast('🎙️ Could not hear that — check microphone permission and try again');
+    r.start(); }catch(e){ toast('🎙️ Speech recognition unavailable here'); } }
+function nextShadow(){ if(!shadow) return; shadow.level=shadow.level>=10?1:shadow.level+1; if(!S.premium&&shadow.level>L.FREE_LEVEL_CAP)shadow.level=1;
+  shadow.sentence=L.shadowSentence(shadow.level); shadow.transcript=''; shadow.score=null; renderSpeaking(); }
+
 $('soundBtn').onclick=()=>{ S.sound=!S.sound; save(); renderAll(); if(S.sound)beep(880,.12); };
 $('darkBtn').onclick=()=>{ S.dark=!S.dark; save(); renderAll(); };
+try{ const _qs=typeof location!=='undefined'?location.search:'';
+  landingChallenge=L.parseChallenge(_qs);
+  const _ref=new URLSearchParams(_qs).get('ref');
+  if(_ref){ const rb=L.applyReferralBonus(S,_ref,Date.now()); if(rb.applied){ S=Object.assign(S,rb.state); landingReferral=rb; track('referral_bonus_applied'); save(); } }
+  if(landingChallenge&&!S.challengeSeen){ S.challengeSeen=true; track('challenge_landing'); save(); }
+  landingWinback=L.winbackInfo(S.lastDay,todayStr(S.offsetDays));
+}catch(e){ console.error('[PawLevel] landing init',e); }
 renderAll();
 </script>
 </body>

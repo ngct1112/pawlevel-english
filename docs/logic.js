@@ -563,7 +563,7 @@
   function startTrial(state, now) {
     const s = Object.assign({}, state || {});
     if (s.trialUsed) return { state: s, started: false, reason: 'trial-already-used' };
-    s.trialUsed = true; s.trialEndsAt = (now || Date.now()) + TRIAL_DAYS * 86400000; s.premium = true;
+    s.trialUsed = true; s.trialEndsAt = Math.max(s.trialEndsAt || 0, (now || Date.now()) + TRIAL_DAYS * 86400000); s.premium = true;
     return { state: s, started: true, endsAt: s.trialEndsAt };
   }
   function expireTrial(state, now) {
@@ -605,5 +605,132 @@
   };
   function lessonFor(mode) { return LESSONS[mode] || null; }
 
-  return { TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
+  /* ===== Listening speed scales with level ===== */
+  function listeningRate(level) { const l = Math.max(1, Math.min(10, level || 1)); return l <= 2 ? 0.85 : l <= 4 ? 0.95 : l <= 6 ? 1.05 : l <= 8 ? 1.15 : 1.25; }
+  function listeningSlowRate(level) { return Math.max(0.6, Math.round((listeningRate(level) - 0.25) * 100) / 100); }
+  function listeningRateLabel(level) { const r = listeningRate(level); const word = r <= 0.85 ? 'slow & clear' : r <= 0.95 ? 'gentle pace' : r <= 1.05 ? 'natural pace' : r <= 1.15 ? 'fast native' : 'very fast'; return '🎧 ' + r.toFixed(2) + '× ' + word; }
+
+  /* ===== Pricing / conversion ===== */
+  const PRICING = { monthly: 58, annual: 398, currency: 'HK$' };
+  function annualMonthly() { return Math.round(PRICING.annual / 12); } // HK$33/mo
+  function annualSavingPct() { return Math.round((1 - PRICING.annual / (PRICING.monthly * 12)) * 100); } // 43%
+  function trialOfferEligible(state, moment) {
+    const moments = ['placement', 'first-quest', 'checkpoint-pass', 'free-summit'];
+    return moments.includes(moment) && !(state && state.trialUsed) && !(state && state.premiumPaid) && !trialStatus(state || {}, Date.now()).active;
+  }
+  function firstQuestReward(state) { return (state && (state.questsCompleted || 0) > 0) ? 0 : 50; }
+
+  /* ===== Personalised plan + goal paths ===== */
+  const GOAL_PATHS = {
+    'Workplace': { focus: ['Business', 'HK Mistake Fixer', 'Phrasal Verbs'], weekly: 'Mon Business emails · Wed HK traps · Fri phrasal verbs for meetings' },
+    'Daily life': { focus: ['Conversation', 'Phrasal Verbs', 'Listening'], weekly: 'Mon conversation · Wed listening at your level speed · Fri phrasal verbs for daily life' },
+    'Exam': { focus: ['Grammar', 'Reading', 'Vocabulary'], weekly: 'Mon grammar accuracy · Wed reading detail · Fri checkpoint practice' },
+    'Travel': { focus: ['Conversation', 'Listening', 'Vocabulary'], weekly: 'Mon travel conversation · Wed listening announcements · Fri useful vocabulary' }
+  };
+  function goalPath(goal) { return GOAL_PATHS[goal] || { focus: ['HK Mistake Fixer', 'Phrasal Verbs', 'Listening'], weekly: 'Mon HK traps · Wed phrasal verbs · Fri listening' }; }
+  function weakestSkill(state) {
+    const ratings = (state && state.skillRatings) || {}, bySkill = (state && state.ratedBySkill) || {};
+    let weakest = null;
+    for (const sk of CORE_SKILLS) { if (ratings[sk] === undefined) continue;
+      if (!weakest || ratings[sk] < weakest.rating) weakest = { skill: sk, rating: ratings[sk], level: levelForRating(ratings[sk]), rated: bySkill[sk] || 0 }; }
+    if (weakest) return weakest;
+    const stats = (state && state.stats && state.stats.bySkill) || {};
+    for (const sk of CORE_SKILLS) { const st = stats[sk]; if (!st || st.seen < 3) continue;
+      const acc = st.correct / st.seen; if (!weakest || acc < weakest.acc) weakest = { skill: sk, acc, rating: null, level: null, rated: 0 }; }
+    return weakest || { skill: 'HK Mistake Fixer', rating: null, level: null, rated: 0 };
+  }
+  function personalisedPlan(state) {
+    const goal = (state && state.goal) || 'Workplace'; const path = goalPath(goal); const weak = weakestSkill(state || {});
+    const tl = trueLevel(state || {});
+    const days = [
+      'Day 1: Daily Quest (10 fresh) + review any due mistakes',
+      'Day 2: ' + path.focus[0] + ' quest — your ' + goal.toLowerCase() + ' focus',
+      'Day 3: Weak-spot training on ' + weak.skill + (weak.level ? ' (your weakest, L' + weak.level + ')' : ''),
+      'Day 4: Listening Sprint at ' + listeningRate(tl.level).toFixed(2) + '× — speed rises with your level',
+      'Day 5: ' + path.focus[1] + ' quest + Mistake Review',
+      'Day 6: ' + path.focus[2] + ' quest, stretch questions +1 level',
+      'Day 7: Checkpoint practice + share your result with a friend'
+    ];
+    return { goal, focus: path.focus, weekly: path.weekly, weakest: weak, level: tl.level, days };
+  }
+
+  /* ===== Growth: challenge links + referral ===== */
+  function buildChallengeParams(level, score) { return 'challenge=1&lvl=' + Math.max(1, Math.min(10, level || 1)) + '&score=' + Math.max(0, Math.round(score || 0)); }
+  function parseChallenge(search) {
+    const p = new URLSearchParams(String(search || '').replace(/^\?/, ''));
+    if (p.get('challenge') !== '1') return null;
+    const lvl = Math.max(1, Math.min(10, parseInt(p.get('lvl') || '1', 10) || 1));
+    const score = Math.max(0, parseInt(p.get('score') || '0', 10) || 0);
+    return { level: lvl, score, ref: p.get('ref') || null };
+  }
+  const REFERRAL_BONUS_DAYS = 3;
+  function applyReferralBonus(state, ref, now) {
+    const s = Object.assign({}, state || {}); const t = now || Date.now();
+    if (!ref || s.referralUsed) return { state: s, applied: false };
+    s.referralUsed = true; s.premium = true;
+    const base = Math.max(t, s.trialEndsAt || 0);
+    s.trialEndsAt = base + REFERRAL_BONUS_DAYS * 86400000;
+    return { state: s, applied: true, days: REFERRAL_BONUS_DAYS, endsAt: s.trialEndsAt };
+  }
+
+  /* ===== Retention: daily challenge, winback, weekly goal ===== */
+  function dailyChallengeSeed(dateStr) { let h = 2166136261; const s = 'pawlevel-' + dateStr; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function dailyChallenge(bank, dateStr, count) {
+    // Same 5 questions for everyone on a date (free levels, so nobody is paywalled out of the shared challenge).
+    const pool = bank.filter(q => q.level <= FREE_LEVEL_CAP && q.type !== 'build');
+    const rand = seededRand(dailyChallengeSeed(dateStr));
+    const shuffled = pool.map(q => ({ q, r: rand() })).sort((a, b) => a.r - b.r).map(x => x.q);
+    const picked = [], skills = {};
+    for (const q of shuffled) { if (picked.length >= (count || 5)) break; if ((skills[q.skill] || 0) >= 2) continue; picked.push(q); skills[q.skill] = (skills[q.skill] || 0) + 1; }
+    return picked;
+  }
+  const DAILY_CHALLENGE_BONUS = 50;
+  function completeDailyChallenge(state, dateStr) {
+    const s = Object.assign({}, state || {});
+    if (s.dailyChallengeDone === dateStr) return { state: s, bonus: 0, alreadyDone: true };
+    s.dailyChallengeDone = dateStr; s.score = (s.score || 0) + DAILY_CHALLENGE_BONUS; s.weeklyScore = (s.weeklyScore || 0) + DAILY_CHALLENGE_BONUS;
+    return { state: s, bonus: DAILY_CHALLENGE_BONUS, alreadyDone: false };
+  }
+  function winbackInfo(lastDayStr, todayStr) {
+    if (!lastDayStr || !todayStr) return { away: 0, show: false };
+    const away = Math.round((new Date(todayStr + 'T00:00:00Z') - new Date(lastDayStr + 'T00:00:00Z')) / 86400000);
+    return { away, show: away >= 3 };
+  }
+  function weeklyGoalProgress(weeklyScore, goal) { const g = goal || 500; return { goal: g, score: weeklyScore || 0, pct: Math.min(100, Math.round((weeklyScore || 0) / g * 100)), remaining: Math.max(0, g - (weeklyScore || 0)) }; }
+
+  /* ===== Feedback / waitlist validation (shared front-end + worker-ready) ===== */
+  const EXIT_SURVEY_OPTIONS = ['Price too high', 'Need speaking practice', 'Need accounts / sync', 'Free level is enough', 'Questions too easy', 'Questions too hard', 'Just browsing'];
+  function validateWaitlist(email, level) {
+    const e = String(email || '').trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) || e.length > 254) return { ok: false, error: 'invalid_email' };
+    return { ok: true, payload: { type: 'waitlist', email: e.toLowerCase(), level: String(level || '').slice(0, 60) } };
+  }
+  function validateFeedback(text, rating) {
+    const t = String(text || '').trim();
+    if (t.length < 3) return { ok: false, error: 'too_short' };
+    return { ok: true, payload: { type: 'feedback', text: t.slice(0, 2000), rating: Math.max(0, Math.min(5, parseInt(rating || 0, 10) || 0)) } };
+  }
+
+  /* ===== Speaking shadowing (beta, no rating credit) ===== */
+  function shadowingScore(target, transcript) {
+    const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9' ]/g, ' ').split(/\s+/).filter(Boolean);
+    const t = norm(target), heard = norm(transcript);
+    if (!t.length) return { pct: 0, matched: 0, total: 0, missing: [] };
+    const bag = {}; heard.forEach(w => { bag[w] = (bag[w] || 0) + 1; });
+    let matched = 0; const missing = [];
+    t.forEach(w => { if (bag[w] > 0) { bag[w]--; matched++; } else missing.push(w); });
+    return { pct: Math.round(matched / t.length * 100), matched, total: t.length, missing };
+  }
+  const SHADOW_SENTENCES = {
+    1: 'I would like a cup of tea, please.', 2: 'Could you tell me the way to the station?',
+    3: 'We need to book the tickets in advance.', 4: 'The meeting has been moved to Friday afternoon.',
+    5: 'I will follow up with the client tomorrow morning.', 6: 'Despite the rain, the outdoor concert continued as planned.',
+    7: 'She came up with a practical solution to the problem.', 8: 'The figures suggest a gradual recovery in the market.',
+    9: 'His remarks were deliberately ambiguous, which confused everyone.', 10: 'Originality lies in recombining influences with clear intent.'
+  };
+  function shadowSentence(level) { return SHADOW_SENTENCES[Math.max(1, Math.min(10, level || 1))]; }
+  function premiumTeaser(bank) { const q = bank.find(x => x.level === 5 && x.skill === 'HK Mistake Fixer') || bank.find(x => x.level === 5); return q ? { level: q.level, skill: q.skill, prompt: q.prompt, options: q.options } : null; }
+
+
+  return { listeningRate, listeningSlowRate, listeningRateLabel, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
 });
