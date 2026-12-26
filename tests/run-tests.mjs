@@ -323,9 +323,9 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('checkpoint exhausted: 5 fresh + 15 oldest recycled, meta honest', cpEx.questions.length === 20 && cpEx.freshCount === 5 && cpEx.recycledCount === 15 &&
     JSON.stringify([...cpEx.recycledIds].sort()) === JSON.stringify(cpTiny.slice(0, 15).map(q => q.id).sort()));
   // Placement avoids seen when a fresh alternative exists; else least-recently-seen
-  const near = bank.filter(q => q.type !== 'build' && Math.abs(q.level - 3) <= 1);
+  const near = bank.filter(q => q.type !== 'build' && q.level === 3 && q.skill !== 'Sentence Building');
   const onlyFresh = near[near.length - 1];
-  const pl = L.selectPlacementQuestion(bank, { seenIds: near.filter(q => q.id !== onlyFresh.id).map(q => q.id) }, { level: 3, excludeIds: [], seed: 8 });
+  const pl = L.selectPlacementQuestion(bank, { seenIds: near.filter(q => q.id !== onlyFresh.id).map(q => q.id) }, { level: 3, excludeIds: [], seed: 8, answers: [] });
   eq('placement picks the one unseen near-level question', pl.id, onlyFresh.id);
   const plOld = L.selectPlacementQuestion(tiny.map(q => ({ ...q, level: 3 })), { seenIds: tiny.map(q => q.id) }, { level: 3, excludeIds: [], seed: 8 });
   eq('placement all-seen falls back to least-recently-seen', plOld.id, 't0');
@@ -360,7 +360,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('map renders from islandStates + How to climb copy', html.includes('L.islandStates(S)') && html.includes('How to climb to Level') && html.includes('stretch (+1 level)'));
   ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
   const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
-  ok('service worker cache bumped to pawlevel-v9', sw.includes("pawlevel-v9"));
+  ok('service worker cache bumped to pawlevel-v10', sw.includes("pawlevel-v10"));
   const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
   const errors = [];
   class El {
@@ -438,7 +438,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   vm.runInContext("S.rating=850;S.ratedCount=20;S.ratedBySkill={Grammar:10,Vocabulary:10};S.unlockedLevel=1;S.premium=false;S.checkpoints={};renderAll();", sandbox);
   const mapHtml = els.levelMap.innerHTML;
   ok('UI map: L2 reached + L3 You are here, not locked', mapHtml.includes('Level 2') && mapHtml.includes('✅ Reached') && mapHtml.includes('📍 You are here'));
-  ok('UI How to climb exact remaining', els.levelNext.textContent.includes('How to climb to Level 4') && els.levelNext.textContent.includes('+90 rating points') && els.levelNext.textContent.includes('20 more rated questions (20/40)'));
+  ok('UI How to climb exact remaining', els.levelNext.textContent.includes('How to climb to Level 4') && els.levelNext.textContent.includes('+90 level points') && els.levelNext.textContent.includes('20 more rated questions (20/40)'));
   ok('UI auto-sync claimed island to 3', vm.runInContext("S.unlockedLevel", sandbox) === 3);
   sandbox.startSession('checkpoint');
   ok('UI free checkpoint is Level 4 sample with question', els.sessionTitle.textContent.includes('Level 4') && hasQuestion());
@@ -509,7 +509,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   const fs2 = require('node:fs');
   const html2 = fs2.readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
   ok('UI: listening speed label + slow rate', html2.includes('listeningRateLabel') && html2.includes('listeningSlowRate'));
-  ok('UI: challenge/plan/daily/speaking/faq', ['Challenge a friend','personalised 7-day plan','Daily Challenge','Speaking Shadowing','Frequently asked questions','Privacy','Terms of use'].every(t => html2.includes(t)));
+  ok('UI: challenge/plan/daily/speaking/faq', ['Challenge a friend','personalised 7-day plan','Daily Challenge','Speaking Shadowing','❓ Questions','Privacy','Terms of use'].every(t => html2.includes(t)));
   ok('UI: annual anchoring HK$33 save 43%', html2.includes('HK$33/mo') && html2.includes('save 43%'));
   ok('UI: worker endpoint config empty default', html2.includes("const WORKER_ENDPOINT = ''"));
   ok('UI: FAQ JSON-LD', html2.includes('FAQPage'));
@@ -587,7 +587,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   const ratingBefore = run('S.rating');
   run('session.qStart=Date.now()-6000;');
   sb.answerMCQ(run('session.current.answer'));
-  ok('UI 2 extra replays correct: feedback shows 25% discount calc', els3.feedback.innerHTML.includes('25% — extra replay discount; normally +') && els3.feedback.innerHTML.includes('rating') );
+  ok('UI 2 extra replays correct: feedback shows 25% discount calc', els3.feedback.innerHTML.includes('→ 25% replay discount') && els3.feedback.innerHTML.includes('Level score') );
   ok('UI 2 extra replays correct: rating gain discounted not zero', run('S.rating') > ratingBefore);
   ok('UI discounted points granted (score 90 + discounted grant)', run('S.score') > 90 && run('S.score') < 90 + 25);
   ok('UI feedback free-review button', els3.feedback.innerHTML.includes('Listen again (free review)') && els3.listenPlayBtn.textContent.includes('free review'));
@@ -894,6 +894,81 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   vmA.runInContext("syncStatus='offline';renderAccount();", sbA);
   ok('UI account: offline sync status', elsA.accountCard.innerHTML.includes('Offline — will sync'));
   eq('UI account smoke zero render errors', errsA.length, 0);
+}
+
+
+// ===== Placement redesign + simple wording =====
+{
+  const placed = bank.filter(q => q.placement);
+  ok('placement bank: 60+ new L4-L10 questions', placed.length >= 60 && placed.every(q => q.level >= 4 && q.level <= 10));
+  ok('placement bank: every level L4-L10 covered', [4,5,6,7,8,9,10].every(lv => placed.some(q => q.level === lv)));
+  ok('placement bank: HK + phrasal + grammar + listening + reading', ['HK Mistake Fixer','Phrasal Verbs','Grammar','Listening','Reading'].every(sk => placed.filter(q => q.skill === sk).length >= 6));
+  ok('placement bank: zh/explanation/example/hint/concept', placed.every(q => q.zh && q.explanation && q.example && q.hint && q.concept));
+  eq('placement starts at Level 5', L.nextPlacementLevel([]), 5);
+  eq('staircase: correct +2 early', L.nextPlacementLevel([{level:5,correct:true,skill:'Grammar'}]), 7);
+  eq('staircase: wrong -2 early', L.nextPlacementLevel([{level:5,correct:false,skill:'Grammar'}]), 3);
+  const late = Array.from({length:8},(_,i)=>({level:6,correct:i%2===0,skill:'Grammar'}));
+  eq('staircase: +1 to converge late', L.nextPlacementLevel([...late,{level:6,correct:true,skill:'Grammar'}]), 7);
+  // Persona simulations: accuracy by distance from true level.
+  const sim = (trueLevel, seed) => {
+    let s = seed; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    const ans = [];
+    for (let i = 0; i < 15; i++) {
+      const lv = L.nextPlacementLevel(ans); const d = lv - trueLevel;
+      const p = d <= -2 ? 0.90 : d === -1 ? 0.85 : d === 0 ? 0.65 : d === 1 ? 0.40 : 0.25;
+      ans.push({ level: lv, correct: rnd() < p, skill: 'Grammar' });
+    }
+    return { est: L.placementEstimate(ans), levels: ans.map(a => a.level), correct: ans.filter(a => a.correct).length };
+  };
+  const medians = [];
+  for (const t of [2, 4, 6, 8]) {
+    const rs = Array.from({ length: 400 }, (_, i) => sim(t, (i + 1) * 7919 + t));
+    const levels = rs.map(r => r.est.level).sort((a, b) => a - b);
+    const median = levels[200]; medians.push(median);
+    const within1 = rs.filter(r => Math.abs(r.est.level - t) <= 1).length / 4;
+    const avgL7 = rs.reduce((a, r) => a + r.levels.filter(l => l >= 7).length, 0) / 400;
+    const avgLow = rs.reduce((a, r) => a + r.levels.filter(l => l <= 4).length, 0) / 400;
+    console.log(`  placement sim true L${t}: median L${median}, within1 ${within1}%, avg correct ${(rs.reduce((a,r)=>a+r.correct,0)/400).toFixed(1)}/15, L7+ ${avgL7.toFixed(1)}, <=L4 ${avgLow.toFixed(1)}`);
+    ok(`placement persona true L${t}: median within 1`, Math.abs(median - t) <= 1);
+    ok(`placement persona true L${t}: >=85% within 1 level`, within1 >= 85);
+    if (t === 8) ok('strong persona sees >=4 questions L7+', avgL7 >= 4);
+    if (t === 2) ok('weak persona mostly <=L4', avgLow >= 9);
+  }
+  ok('placement medians separated L2<L4<L6<L8', medians[0] < medians[1] && medians[1] < medians[2] && medians[2] < medians[3]);
+  const path = correct => { const ans = []; for (let i = 0; i < 15; i++) ans.push({ level: L.nextPlacementLevel(ans), correct, skill: 'Grammar' }); return ans; };
+  const allC = path(true), allW = path(false);
+  ok('all-correct reaches L9-10 questions + high estimate', Math.max(...allC.map(a => a.level)) >= 9 && L.placementEstimate(allC).level >= 9);
+  ok('all-wrong falls to L1-2 questions + low estimate', Math.min(...allW.map(a => a.level)) <= 2 && L.placementEstimate(allW).level <= 2);
+  // Skill balance through real selection
+  const ans = [], ids = [];
+  for (let i = 0; i < 15; i++) {
+    const q = L.selectPlacementQuestion(bank, { seenIds: [] },
+      { level: L.nextPlacementLevel(ans), excludeIds: ids, answers: ans, seed: i * 31 + 7 });
+    ids.push(q.id); ans.push({ level: q.level, correct: i % 2 === 0, skill: q.skill });
+  }
+  const counts = {}; ans.forEach(a => counts[a.skill] = (counts[a.skill] || 0) + 1);
+  ok('placement skill balance: no skill >4 of 15', Math.max(...Object.values(counts)) <= 4);
+  ok('placement covers >=6 skills', Object.keys(counts).length >= 6);
+  ok('placement prefers tagged questions at L5+', (() => {
+    const q = L.selectPlacementQuestion(bank, { seenIds: [] }, { level: 6, excludeIds: [], answers: [], seed: 3 });
+    return q.placement === true;
+  })());
+  // Points in plain words
+  eq('points label easy', L.pointsLabel(2), 'Correct = +10 pts');
+  eq('points label medium', L.pointsLabel(5), 'Correct = +15 pts');
+  eq('points label hard', L.pointsLabel(9), 'Correct = +25 pts');
+  ok('points rules card copy', L.POINTS_RULES.join(' ').includes('Easy +10') && L.POINTS_RULES.join(' ').includes('Wrong: −3'));
+  // Copy length: quest cards + hero stay short
+  const fsW = require('node:fs');
+  const htmlW = fsW.readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
+  const modeSubs = [...htmlW.matchAll(/\['[a-z]+','[^']*','[^']*','([^']*)'/g)].map(m => m[1]);
+  ok('quest cards: one short line each (<=48 chars)', modeSubs.length >= 10 && modeSubs.every(x => x.length <= 48));
+  ok('quest cards show questions + minutes', modeSubs.filter(x => /questions? · \d+ min|sentence · 1 min|mistakes/.test(x)).length >= 10);
+  ok('points card on home', htmlW.includes('✅ Correct: Easy') && htmlW.includes('❌ Wrong:') && htmlW.includes('💡 Hint:'));
+  ok('points tag before answering', htmlW.includes('L.pointsLabel(q.level)'));
+  ok('placement result simple selling copy', ['Your level: Level','You can:','Next:','Weakest:','Free:</b> Levels 1–3','Premium:</b> train at your level','Estimate from 15 questions. Play more to confirm.'].every(x => htmlW.includes(x)));
+  ok('hero short: know your real level', htmlW.includes('First, know your real level.'));
+  ok('details How it works present', (htmlW.match(/How it works/g) || []).length >= 2);
 }
 
 
