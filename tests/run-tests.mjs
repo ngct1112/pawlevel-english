@@ -360,7 +360,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('map renders from islandStates + How to climb copy', html.includes('L.islandStates(S)') && html.includes('How to climb to Level') && html.includes('stretch (+1 level)'));
   ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
   const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
-  ok('service worker cache bumped to pawlevel-v6', sw.includes("pawlevel-v6"));
+  ok('service worker cache bumped to pawlevel-v7', sw.includes("pawlevel-v7"));
   const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
   const errors = [];
   class El {
@@ -517,6 +517,83 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   const wl = fs2.readFileSync(new URL('../worker/waitlist.js', import.meta.url), 'utf8');
   ok('worker waitlist: validation/cors/rate/storage', ['invalid_email','Access-Control-Allow-Origin','rate_limited','WAITLIST_KV','env.DB'].every(t => wl.includes(t)));
 }
+
+// ===== Listening replay rule: first listen + 1 free replay, then -5 =====
+{
+  eq('replay cost sequence 0,0,-5,-5', [0,1,2,3].map(p => L.replayCost(p)).join(','), '0,0,-5,-5');
+  eq('replay free after answering', L.replayCost(5, true), 0);
+  eq('extra replays used', L.extraReplaysUsed(2) + L.extraReplaysUsed(4), 2);
+  ok('rating eligible up to 2 plays only', L.listeningRatingEligible(2) && !L.listeningRatingEligible(3));
+  ok('replay info: first/free/extra', L.listeningReplayInfo(0).isFirstListen && L.listeningReplayInfo(1).freeReplayLeft && L.listeningReplayInfo(2).extraReplay);
+  ok('labels: 1 free left then -5 pts', L.listeningReplayLabels(1, false, 3).play.includes('1 free left') && L.listeningReplayLabels(2, false, 3).play.includes('−5 pts') && L.listeningReplayLabels(2, false, 3).slow.includes('−5 pts'));
+  ok('labels: free review after answering', L.listeningReplayLabels(4, true, 3).play === '🔁 Listen again (free review)');
+  eq('extra replay correct: no rating gain', L.ratingCredit({ rating: 850, qLevel: 3, correct: true, seconds: 6, listeningPlays: 3 }).reason, 'extra-replay');
+  eq('extra replay correct delta 0', L.ratingCredit({ rating: 850, qLevel: 3, correct: true, seconds: 6, extraReplays: 1 }).delta, 0);
+  ok('extra replay wrong: rating loss still applies', L.ratingCredit({ rating: 850, qLevel: 3, correct: false, seconds: 6, listeningPlays: 4 }).delta < 0);
+  ok('2 plays correct still gains rating', L.ratingCredit({ rating: 850, qLevel: 3, correct: true, seconds: 6, listeningPlays: 2 }).delta > 0);
+
+  // UI simulation: click play buttons, check labels/score/rating/free review
+  const fs3 = require('node:fs'); const vm3 = require('node:vm');
+  const html3 = fs3.readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
+  const inline3 = html3.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
+  class El3 { constructor(id){ this.id=id||''; this.innerHTML=''; this.textContent=''; this.value=''; this.style={}; this.dataset={}; this.disabled=false; this.children=[];
+      const set=new Set(); this.classList={add:c=>set.add(c),remove:c=>set.delete(c),toggle:(c,f)=>{if(f===undefined?!set.has(c):f)set.add(c);else set.delete(c);},contains:c=>set.has(c)}; }
+    appendChild(c){ this.children.push(c); return c; } remove(){} }
+  const els3={}; const views3=['home','play','notebook','progress','league','premium'].map(v=>{const e=new El3('view-'+v); els3['view-'+v]=e; return e;});
+  const nav3=['home','notebook','progress','league','premium'].map(v=>{const e=new El3(); e.dataset.view=v; return e;});
+  const store3={}; const errs3=[];
+  const sb={ console:{log:()=>{},error:(...a)=>errs3.push(a.join(' '))},
+    document:{ body:new El3('body'), getElementById:id=>els3[id]||(els3[id]=new El3(id)),
+      querySelectorAll:sel=>sel==='.view'?views3:sel==='.bottomnav button'?nav3:[], createElement:()=>new El3() },
+    localStorage:{ getItem:k=>store3[k]??null, setItem:(k,v)=>{store3[k]=v;} },
+    navigator:{}, location:{protocol:'file:',search:'',href:'file:///index.html'},
+    speechSynthesis:{cancel(){},speak(){}}, SpeechSynthesisUtterance:class{constructor(t){this.text=t;}},
+    confirm:()=>true, setTimeout, clearTimeout, URL, URLSearchParams, Blob };
+  sb.window=sb; sb.self=sb; sb.scrollTo=()=>{};
+  vm3.createContext(sb);
+  vm3.runInContext(fs3.readFileSync(new URL('../docs/logic.js', import.meta.url),'utf8'), sb);
+  vm3.runInContext(fs3.readFileSync(new URL('../docs/questions.js', import.meta.url),'utf8'), sb);
+  vm3.runInContext(inline3, sb);
+  const run = code => vm3.runInContext(code, sb);
+  run('S.score=100;S.weeklyScore=100;S.rating=850;save();');
+  sb.startSession('listening');
+  if (!els3.questionArea.innerHTML.includes('listenPlayBtn')) sb.renderQuestion();
+  ok('UI listening: first listen free + rule line', els3.questionArea.innerHTML.includes('first listen free') && els3.questionArea.innerHTML.includes('First listen + 1 free replay. Extra replays −5 pts.'));
+  sb.speakCurrent(); // first listen (manual, autoplay timer not fired)
+  ok('UI after 1st play: 1 free replay left, no deduction', els3.listenPlayBtn.textContent.includes('1 free left') && run('S.score') === 100 && run('session.listenPlays') === 1);
+  sb.speakCurrentSlow(); // free replay via slow
+  ok('UI slow counts as free replay, next is -5', els3.listenPlayBtn.textContent.includes('−5 pts') && els3.listenSlowBtn.textContent.includes('−5 pts') && run('S.score') === 100 && run('session.listenPlays') === 2);
+  sb.toggleZh(); sb.toggleZh(); // re-render must not reset count or charge
+  ok('UI toggleZh keeps play count + label', run('session.listenPlays') === 2 && els3.questionArea.innerHTML.includes('Replay (−5 pts)') && run('S.score') === 100);
+  sb.speakCurrent(); // extra replay -5
+  ok('UI extra replay deducts 5 + session delta', run('S.score') === 95 && run('session.scoreDelta') === -5 && run('session.listenPlays') === 3);
+  sb.speakCurrentSlow(); // another extra -5
+  ok('UI second extra replay deducts 5 more', run('S.score') === 90 && run('session.scoreDelta') === -10);
+  const ratingBefore = run('S.rating');
+  run('session.qStart=Date.now()-6000;');
+  sb.answerMCQ(run('session.current.answer'));
+  ok('UI extra replay correct: feedback explains no rating gain', els3.feedback.innerHTML.includes('extra replay: no rating gain') && run('S.rating') === ratingBefore);
+  ok('UI feedback free-review button', els3.feedback.innerHTML.includes('Listen again (free review)') && els3.listenPlayBtn.textContent.includes('free review'));
+  const scoreAfterAnswer = run('S.score');
+  sb.speakCurrent(); sb.speakCurrentSlow();
+  ok('UI replay after answering is free', run('S.score') === scoreAfterAnswer && run('session.listenPlays') === 4);
+  // floor at 0
+  run('S.score=3;S.weeklyScore=3;save();');
+  sb.startSession('listening');
+  if (!els3.questionArea.innerHTML.includes('listenPlayBtn')) sb.renderQuestion();
+  sb.speakCurrent(); sb.speakCurrent(); sb.speakCurrent();
+  ok('UI extra replay floors score at 0', run('S.score') === 0 && run('session.scoreDelta') === -3);
+  sb.speakCurrent();
+  ok('UI extra replay at 0 stays 0', run('S.score') === 0 && run('session.scoreDelta') === -3);
+  // checkpoint listening follows same rule
+  run('S.score=50;save();');
+  sb.startSession('checkpoint');
+  run("session.current=PawLevelBank.bank.find(q=>q.type==='listening');session.queue[session.idx]=session.current;renderQuestion();");
+  sb.speakCurrent(); sb.speakCurrent(); sb.speakCurrent();
+  ok('UI checkpoint listening extra replay -5', run('S.score') === 45 && run('session.listenPlays') === 3);
+  eq('UI replay simulation zero render errors', errs3.length, 0);
+}
+
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
