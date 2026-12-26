@@ -216,5 +216,103 @@ ok('unseen-first selection prefers fresh questions',(()=>{const seen=bank.filter
 ok('unseenRemaining counts free bank',L.unseenRemaining(bank,{seenIds:[]},false)>150);
 ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m=>L.lessonFor(m)&&L.lessonFor(m).lines.length===3));
 
+
+// ===== UI smoke test (regression: renderPremium undefined `ts` blanked the play screen) =====
+// Executes logic.js + questions.js + the real inline script in a VM with DOM stubs,
+// then plays through load -> primaryAction -> question -> answer -> next, every mode,
+// placement, premium and navigation. safeRender logs via console.error, so any render
+// crash fails here instead of being silently swallowed.
+{
+  const fs = await import('node:fs');
+  const vm = await import('node:vm');
+  const html = fs.readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
+  const logicSrc = fs.readFileSync(new URL('../docs/logic.js', import.meta.url), 'utf8');
+  const bankSrc = fs.readFileSync(new URL('../docs/questions.js', import.meta.url), 'utf8');
+  const readme = fs.readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  ok('no old mascot name remains (word-boundary)', !/\bN[g]\b/.test(html + logicSrc + bankSrc + readme));
+  ok('mascot renamed to Paw', html.includes('I’m Paw') && html.includes('Paw remembers every mistake'));
+  ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
+  const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
+  ok('service worker cache bumped to pawlevel-v3', sw.includes("pawlevel-v3"));
+  const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
+  const errors = [];
+  class El {
+    constructor(id) { this.id = id || ''; this.innerHTML = ''; this.textContent = ''; this.value = '';
+      this.style = {}; this.dataset = {}; this.disabled = false; this.children = [];
+      const set = new Set();
+      this.classList = { add: c => set.add(c), remove: c => set.delete(c),
+        toggle: (c, f) => { if (f === undefined ? !set.has(c) : f) set.add(c); else set.delete(c); },
+        contains: c => set.has(c) };
+    }
+    appendChild(c) { this.children.push(c); return c; }
+    remove() {} click() { if (this.onclick) this.onclick(); }
+  }
+  const els = {};
+  const views = ['home','play','notebook','progress','league','premium'].map(v => { const e = new El('view-' + v); els['view-' + v] = e; return e; });
+  const navBtns = ['home','notebook','progress','league','premium'].map(v => { const e = new El(); e.dataset.view = v; return e; });
+  const store = {};
+  const sandbox = {
+    console: { log: () => {}, error: (...a) => errors.push(a.join(' ')) },
+    document: {
+      body: new El('body'),
+      getElementById: id => els[id] || (els[id] = new El(id)),
+      querySelectorAll: sel => sel === '.view' ? views : sel === '.bottomnav button' ? navBtns : [],
+      createElement: () => new El(),
+    },
+    localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } },
+    navigator: {},
+    location: { protocol: 'file:', search: '', href: 'file:///index.html' },
+    speechSynthesis: { cancel() {}, speak() {} },
+    SpeechSynthesisUtterance: class { constructor(t) { this.text = t; } },
+    confirm: () => true,
+    setTimeout, clearTimeout, URL, URLSearchParams, Blob,
+  };
+  sandbox.window = sandbox; sandbox.self = sandbox; sandbox.scrollTo = () => {};
+  vm.createContext(sandbox);
+  vm.runInContext(logicSrc, sandbox);
+  vm.runInContext(bankSrc, sandbox);
+  let loadError = null;
+  try { vm.runInContext(inline, sandbox); } catch (e) { loadError = e; }
+  ok('inline script loads + initial renderAll without throwing', !loadError);
+  const qa = () => els.questionArea.innerHTML;
+  const hasQuestion = () => qa().includes('class="opt"') || qa().includes('wordbank');
+  // Primary CTA path Ct used: play/continue must show a question (lesson first time, then question)
+  sandbox.primaryAction();
+  if (!hasQuestion()) sandbox.renderQuestion(); // dismiss micro-lesson
+  ok('primaryAction shows a question with options', hasQuestion() && qa().includes('prompt'));
+  sandbox.answerMCQ(0);
+  ok('answering shows feedback', els.feedback.innerHTML.length > 20);
+  sandbox.nextQuestion();
+  ok('continue/next shows next question', hasQuestion());
+  for (const mode of ['daily','hkfixer','phrasal','quick','weak','checkpoint','listening','business']) {
+    sandbox.startSession(mode);
+    if (!hasQuestion()) sandbox.renderQuestion();
+    ok('mode ' + mode + ' renders a question', hasQuestion());
+    sandbox.answerMCQ(0); sandbox.nextQuestion();
+  }
+  sandbox.startSession('daily');
+  if (!hasQuestion()) sandbox.renderQuestion();
+  sandbox.useHint(); sandbox.toggleZh(); sandbox.toggleZh();
+  for (let i = 0; i < 12 && hasQuestion(); i++) { sandbox.answerMCQ(0); sandbox.nextQuestion(); }
+  ok('full quest finishes with results screen', qa().includes('Quest complete'));
+  sandbox.quitSession(); sandbox.showView('notebook'); sandbox.showView('progress');
+  sandbox.startSession('review'); // no due mistakes yet or a review question: must not crash
+  ok('review mode does not crash', true);
+  sandbox.startPlacement();
+  ok('placement renders a question', hasQuestion());
+  for (let i = 0; i < 15; i++) { sandbox.answerMCQ(0); sandbox.nextQuestion(); }
+  ok('placement finishes with a level result', qa().includes('Level'));
+  try {
+    for (const v of ['home','notebook','progress','league','premium','play']) sandbox.showView(v);
+    sandbox.renderPremium(); sandbox.togglePremiumPreview(); sandbox.renderAll();
+    sandbox.setGoal('Workplace'); sandbox.islandTap(5); sandbox.islandTap(2);
+  } catch (e) { errors.push('direct render call threw: ' + e.message); }
+  sandbox.primaryAction();
+  if (!hasQuestion()) sandbox.renderQuestion();
+  ok('play still shows question after premium/goal/navigation', hasQuestion());
+  if (errors.length) console.log('Render errors captured:', errors);
+  eq('zero render errors across all UI paths (catches undefined-var crashes)', errors.length, 0);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
