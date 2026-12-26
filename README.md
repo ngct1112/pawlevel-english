@@ -119,7 +119,7 @@ Cloudflare Worker (opt.)   worker/worker.js — future AI writing feedback endpo
 ## Tests
 
 ```bash
-node tests/run-tests.mjs   # 131 tests
+node tests/run-tests.mjs   # 147 tests
 ```
 
 Covers True Level Rating (band mapping, guessing-floor expected score, hard-gain/easy-loss magnitudes, repeat/hint/too-fast/too-easy zero credit, guesser + 80%-user + L1-farmer simulations, evidence/confidence, skill-balance gate, checkpoint 15/20 pass vs 14/20 fail + fresh-question retakes, old-save migration, at-risk recalibration), Paw Points scoring (+/−/floor/combo/fast/hint), free-cap model (free score 5,000 → Level 3, Premium → higher, Levels 4–10 locked free / unlocked Premium, free questions capped ≤L3, placement estimate uncapped, old-save migration), rating/evidence/balance/checkpoint level gates + anti-farming, Elo, placement estimation/adaptation, adaptive selection (daily mix, listening-only, due-review priority), SRS retire/relapse, streak logic, tiers/achievements, and full question-bank integrity (counts by skill/level, 4 unique options, valid answers, build-question consistency, explanation/zh/example present, no duplicate prompts). Syntax-checked: `logic.js`, `questions.js`, inline app script, `worker.js`. Served locally: index/logic/questions all HTTP 200. Secret scan clean. No headless-browser click-through was run — UI logic is covered via shared-logic tests + syntax checks.
@@ -145,3 +145,22 @@ Accounts + cross-device sync (D1) · real weekly leagues with anti-cheat · spee
 - `worker/worker.js` — optional AI feedback endpoint (wired, not active)
 - `tests/run-tests.mjs` — 131 automated tests
 - `README.md` — this file
+
+## PM audit (10-year PM lens) — judgement, fixes, remaining roadmap
+
+Scores /10 before fixes: value prop 7 · first minute 4 · learning efficacy 6 · retention 5 · monetisation 3 · trust 6 · UX polish 6 · growth 2 · technical readiness 5. Verdict: a sharp HK wedge wrapped in too many choices, with a paywall that a free toggle bypassed and progress that could silently vanish with browser data. Not yet a business; now a credible validation instrument.
+
+Fixed in this pass (P0/P1):
+- **First minute:** one dynamic primary CTA (new user = 2-minute HK Mistake check; returning = due reviews / today's quest), goal onboarding chips (Workplace/Daily life/Exam/Travel) steering quest choice, 4 featured modes + "More quests" collapsed (was 10 equal cards + 3 hero CTAs).
+- **Teach before test:** 30-second micro-lessons before first HK Mistake Fixer / Phrasal Verb / Business quest.
+- **Monetisation integrity:** infinite Premium preview toggle replaced by a one-time free 7-day trial (no card), expiry re-locks Levels 4–10 while points/rating stay banked; high-placement users are offered the trial at their true level. Price anchored ("less than one coffee a week").
+- **Data-loss protection:** persistent-storage request, backup banner after 20 answers / 7 days without export, export timestamp, calendar reminder (.ics) download.
+- **Trust/anti-cheat:** "Simulate tomorrow" hidden unless `?demo=1`; placement retakes only nudge an established rating (no rating gaming); plain-language confidence explanation; CEFR disclaimer kept visible.
+- **Bugs:** weekly score now actually resets each Monday (it never did); dates use local time not UTC (HK midnight); unseen-first question selection so content lasts and rating credit stays available; fresh-questions-remaining shown.
+- **Retention:** streak freeze (banked, auto-used after one missed day), due-review primary CTA, daily-goal progress in CTA.
+- **Growth:** Web Share / copy-link share with ref parameter, OG/Twitter/JSON-LD meta, canonical URL.
+- **PWA/offline:** manifest + service worker (network-first, cache fallback) + icon; installable, works offline after first load.
+- **Accessibility:** focus-visible rings, 44px tap targets, aria-live feedback/toast, keyboard-operable mode cards and islands, prefers-reduced-motion, darker muted text contrast.
+- **Waitlist honesty:** copy now states there is no server and Ng cannot email from the on-device list; share + delete-my-data actions added. Local-only analytics event log (capped, on-device) for funnel counts.
+
+Still NOT done (needs accounts/backend/money/real users — honestly labelled in-app): accounts + cross-device sync, real payments, real waitlist backend/email, push reminders, speaking/writing assessment, real leagues/anti-cheat, teacher calibration of question difficulty, content depth beyond 524 questions (free slice exhausts in ~3 weeks of daily play), A/B testing infrastructure. Next validation step is distribution to HK learners and watching Day-7 return + trial starts, not more features.
