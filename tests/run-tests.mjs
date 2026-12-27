@@ -369,7 +369,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('map renders from islandStates + game copy', html.includes('L.islandStates(S)') && html.includes('Next step to Level') && html.includes('Everyone starts at Level 1'));
   ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
   const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
-  ok('service worker cache bumped to pawlevel-v22', sw.includes("pawlevel-v22"));
+  ok('service worker cache bumped to pawlevel-v23', sw.includes("pawlevel-v23"));
   const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
   const errors = [];
   class El {
@@ -573,21 +573,41 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   rec = mockRecs[mockRecs.length - 1];
   sandbox.nextAccent();
   ok('UI accent next aborts recording', rec.aborted === true && vm.runInContext('accentSession.listening', sandbox) === false && qa().includes('Sentence 2 of 5'));
-  // Accent coach UI: focus card before, 3 scores + coach + weak-word loop after.
+  // Accent method (Ct + ELSA/BoldVoice): record first, tips AFTER only,
+  // detailed cards only for mismatched words, mastery retry, sound profile.
   sandbox.startSpeaking(); sandbox.startAccentSession();
   vm.runInContext("accentSession.queue=[Object.assign({},accentSession.queue[0],{text:'Think about it and tell me tomorrow.',focus:'th',focusLabel:'th sound',sound:'th',tip:'Put your tongue between your teeth',zh:'th tip',mouth:'Tongue tip between your teeth, blow air out.',mouthZh:'mouth zh',ukUsDiff:'Same in UK and US for this sound.',keyWords:[{word:'think',respell:'THINGK',ipaUK:'θɪŋk',ipaUS:'θɪŋk'}],minimalPair:{pair:['think','sink'],pairWords:['think','sink'],pairAccents:['uk','uk']},stress:[{word:'Think',stressed:true},{word:'about',stressed:false}]})];accentSession.idx=0;renderAccent();", sandbox);
-  ok('UI accent focus card: mouth, key word IPA, pair, stress',
-    qa().includes('Focus sound: th') && qa().includes('Mouth:') && qa().includes('THINGK') && qa().includes('think') && qa().includes('sink') && qa().includes('THINK'));
+  ok('UI accent BEFORE record: clean screen, no tips/focus/key words/pair',
+    qa().includes('THINK') && qa().includes('Listen') && qa().includes('Slow') && qa().includes('Record') &&
+    !qa().includes('Focus sound') && !qa().includes('Mouth:') && !qa().includes('THINGK') &&
+    !qa().includes('Sound pair') && !qa().includes('th tip') && !qa().includes('Tongue tip'));
   sandbox.recordAccent(); rec = mockRecs[mockRecs.length - 1];
   rec.onresult({ resultIndex: 0, results: [recResult('sink about it and tell me tomorrow', true)] });
-  ok('UI accent result: 3 scores + Paw coach + weak drill',
+  ok('UI accent AFTER record: 3 scores + coach + mismatch card only for think',
     qa().includes('Words heard') && qa().includes('Clear sounds') && qa().includes('Accent focus') &&
-    qa().includes('Paw coach') && qa().includes('Likely th') && qa().includes('Weak-word drill') && qa().includes('Play model'));
+    qa().includes('Paw coach') && qa().includes('Words to fix (1)') && qa().includes('Likely th') &&
+    qa().includes('<mark>TH</mark>INGK') && qa().includes('<mark>θ</mark>') && qa().includes('Mouth:') &&
+    qa().includes('Sound pair') && qa().includes('Hear word slow') && qa().includes('Drill this word') &&
+    qa().includes('Play model') && qa().includes('about ✓') && !qa().includes('❌ “about”'));
+  ok('UI accent mastery: retry suggested under 85, Next anyway available',
+    qa().includes('Retry to master') && qa().includes('85%+') && qa().includes('Retry sentence') && qa().includes('anyway →'));
+  ok('UI accent sound profile recorded from attempt',
+    vm.runInContext('S.accent.sounds.th && S.accent.sounds.th.attempts', sandbox) >= 1);
+  sandbox.selectWeakWord('think');
+  ok('UI accent drill panel opens from mismatch card', qa().includes('Drill: “think”') && qa().includes('Say just this word'));
   sandbox.recordAccent('think'); rec = mockRecs[mockRecs.length - 1];
   rec.onresult({ resultIndex: 0, results: [recResult('think', true)] });
   ok('UI accent weak-word mini score + retry sentence',
     qa().includes('Word score: 100%') && qa().includes('retry the full sentence') &&
     vm.runInContext('accentSession.currentResult.score.pct', sandbox) < 100);
+  sandbox.recordAccent(); rec = mockRecs[mockRecs.length - 1];
+  rec.onresult({ resultIndex: 0, results: [recResult('think about it and tell me tomorrow', true)] });
+  ok('UI accent Mastered at focus 100, Next is primary path',
+    qa().includes('Mastered ✓') && qa().includes('See summary →') && !qa().includes('Retry to master'));
+  vm.runInContext("S.accent.sessions=1;S.accent.sounds={th:{attempts:2,total:40,best:30,last:20,updatedAt:1},final:{attempts:1,total:40,best:40,last:40,updatedAt:1}};", sandbox);
+  sandbox.startSpeaking();
+  ok('UI accent entry shows personal focus sounds after first session',
+    qa().includes('Your focus sounds:') && qa().includes('th sound') && qa().includes('final sounds'));
   if (errors.length) console.log('Render errors captured:', errors);
   eq('zero render errors across all UI paths (catches undefined-var crashes)', errors.length, 0);
 }
@@ -695,6 +715,28 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
     L.accentDiagnosis(carSent.text,'the carr is near the park','uk',carSent).issues.some(i=>i.type==='r-uk'));
   ok('accent diagnosis perfect: no issue, coach keeps sound',
     L.accentDiagnosis(carSent.text,carSent.text,'uk',carSent).mainIssue===null);
+  // Record-first method: mismatch cards, mastery, personal sound profile.
+  ok('accent mismatch card: highlighted wrong sound + mouth + pair + IPA variant',
+    dTh.issues.length===1 && dTh.issues[0].target==='think' && dTh.issues[0].soundKey==='th' &&
+    dTh.issues[0].respellParts.some(x=>x.hot&&x.text==='TH') && dTh.issues[0].ipaParts.some(x=>x.hot&&x.text==='θ') &&
+    dTh.issues[0].mouth.includes('Tongue') && dTh.issues[0].minimalPair.pair.join('/')==='think/sink' && dTh.mastered===false && dTh.masteryThreshold===85);
+  ok('accent mastery at focus >=85', L.accentDiagnosis(carSent.text,carSent.text,'uk',carSent).mastered===true && L.ACCENT_MASTERY_FOCUS===85);
+  let profState={};
+  profState=L.recordAccentAttempt(profState,'accent-3-3','uk',60,'2026-12-28',{focus:'th',focusScore:20,updatedAt:1000}).state;
+  profState=L.recordAccentAttempt(profState,'accent-1-5','uk',70,'2026-12-28',{focus:'final',focusScore:40,updatedAt:1001}).state;
+  profState=L.recordAccentAttempt(profState,'accent-1-2','uk',95,'2026-12-28',{focus:'r',focusScore:95,updatedAt:1002}).state;
+  ok('accent sound profile: weakest first, mastered excluded from focus sounds',
+    L.accentSoundProfile(profState).map(g=>g.focus).join(',')==='th,final,r' &&
+    L.accentFocusSounds(profState,2).map(g=>g.focus).join(',')==='th,final' &&
+    L.accentSoundProfile(profState)[0].average===20 && L.accentSoundProfile(profState)[0].attempts===1);
+  const biased=L.selectAccentSentences(3,'uk',5,7,profState);
+  ok('accent next session biased: at least 2 of 5 from weak sounds',
+    biased.length===5 && biased.filter(x=>['th','final'].includes(x.focus)).length>=2);
+  const profMerged=L.mergeProgress(profState,
+    {accent:{choice:'uk',sounds:{th:{attempts:9,total:810,best:95,last:95,updatedAt:500},vw:{attempts:2,total:100,best:60,last:40,updatedAt:2000}}},updatedAt:3000});
+  ok('accent profile merge: newer per sound wins, new sounds union',
+    profMerged.accent.sounds.th.attempts===1 && profMerged.accent.sounds.vw.attempts===2 &&
+    L.accentSoundProfile(profMerged).some(g=>g.focus==='vw'));
   const sum2 = L.accentSummary([
     {focus:'th',focusLabel:'th sound',best:60,focusScore:40,text:'Think about it.'},
     {focus:'r',focusLabel:'r sound',best:95,focusScore:90,text:'The car is near.'},
@@ -1318,7 +1360,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('UX: 48px targets + aria-current nav', htmlT.includes('min-height:48px') && htmlT.includes("aria-current"));
   ok('UX: answer state icon+word, quit confirms', htmlT.includes('✓ Correct') && htmlT.includes('✕ Your answer') && htmlT.includes('Quit this quest?'));
   ok('UX: home order hero>level>quests>map>points>account>questions', (()=>{const i=x=>htmlT.indexOf(x);return i('id="primaryCta"')<i('id="levelTitle"')&&i('id="levelTitle"')<i('Choose your quest')&&i('Choose your quest')<i('Your 10 game levels')&&i('Your 10 game levels')<i('How points work')&&i('How points work')<i('id="accountCard"')&&i('id="accountCard"')<i('<h2>Questions</h2>');})());
-  ok('UI: accent training entry UK/US + retry + fallback', ['Accent Training','UK accent','US accent','Choose your accent','Slow relisten','Try again','Accuracy = words the phone heard clearly','cannot hear your voice','I said it','Practice again'].every(x=>htmlT.includes(x)));
+  ok('UI: accent training entry UK/US + retry + fallback', ['Accent Training','UK accent','US accent','Choose your accent','🐢 Slow','Record first','Accuracy = words the phone heard clearly','cannot hear your voice','I said it','Practice again'].every(x=>htmlT.includes(x)));
   ok('UI: placement unlocks nothing in code', htmlT.includes('Placement unlocks nothing') && !htmlT.includes('blendPlacement(S.rating'));
 }
 
