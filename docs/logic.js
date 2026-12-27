@@ -1041,6 +1041,8 @@
   /* ===== Accent Training (UK / US, Premium, no game-level rating) =====
      Accuracy = words the phone heard clearly. A guide, not an exam.
      Points only: +5 when a sentence first reaches 75%+ on a day (max 25/day). */
+  const ACCENT_MASTERY_FOCUS = 85; // retry suggested until Accent focus >= 85
+  const num = v => (typeof v === 'number' && isFinite(v) ? v : 0);
   const ACCENTS = {
     uk: { id: 'uk', label: 'UK accent', badge: 'UK', lang: 'en-GB',
       blurb: 'British sounds: car sounds like “cah” — no hard r at the end.' },
@@ -1208,12 +1210,45 @@
       homeDrill: f.drill, keyWords: accentKeyWords(sentence),
       minimalPair: accentMinimalPair(sentence, a.id), stress: accentStressTokens(sentence) });
   }
-  function selectAccentSentences(level, accent, count, seed) {
+  // Personal sound profile: per-focus attempts + focus-score totals, persisted
+  // in accent.sounds and merged across devices. Weakest sounds bias the next
+  // session (ELSA/BoldVoice-style record -> diagnose -> drill -> retry loop).
+  function accentSoundProfile(stateOrAccent) {
+    const accent = stateOrAccent && stateOrAccent.accent ? stateOrAccent.accent : stateOrAccent;
+    const sounds = (accent && accent.sounds) || {};
+    return Object.entries(sounds)
+      .filter(([k, v]) => ACCENT_FOCUS[k] && v && num(v.attempts) > 0)
+      .map(([focus, v]) => ({ focus, label: ACCENT_FOCUS[focus].label, sound: ACCENT_FOCUS[focus].sound,
+        attempts: num(v.attempts), average: Math.round(num(v.total) / Math.max(1, num(v.attempts))),
+        best: num(v.best), last: typeof v.last === 'number' ? v.last : null }))
+      .sort((a, b) => a.average - b.average || b.attempts - a.attempts);
+  }
+  function accentFocusSounds(stateOrAccent, limit) {
+    return accentSoundProfile(stateOrAccent).filter(g => g.average < ACCENT_MASTERY_FOCUS).slice(0, limit || 2);
+  }
+  function selectAccentSentences(level, accent, count, seed, profile) {
     const lv = Math.max(1, Math.min(10, level || 1)), n = count || 5;
     const rand = seededRand(seed || 1);
-    const pool = ACCENT_SENTENCES.map(s => ({ s, k: Math.abs(s.level - lv), r: rand() }))
-      .sort((x, y) => x.k - y.k || x.r - y.r).slice(0, n).map(x => x.s);
-    return pool.map(s => accentSentenceView(s, accent));
+    const ranked = ACCENT_SENTENCES.map(s => ({ s, k: Math.abs(s.level - lv), r: rand() }))
+      .sort((x, y) => x.k - y.k || x.r - y.r);
+    // Weak sounds first: at least 2 of 5 from the user's weakest sounds when
+    // the bank has them (nearest level first), then fill by level closeness.
+    const weak = accentFocusSounds(profile, 2).map(g => g.focus);
+    const picked = [], used = new Set();
+    if (weak.length && n >= 2) {
+      const want = Math.min(2, n);
+      for (const x of ranked) {
+        if (picked.length >= want) break;
+        if (weak.includes(x.s.focus) && !used.has(x.s.id)) { picked.push(x); used.add(x.s.id); }
+      }
+    }
+    for (const x of ranked) {
+      if (picked.length >= n) break;
+      if (!used.has(x.s.id)) { picked.push(x); used.add(x.s.id); }
+    }
+    // Mix weak-sound drills through the session instead of front-loading.
+    picked.sort((x, y) => x.r - y.r);
+    return picked.map(x => accentSentenceView(x.s, accent));
   }
   const ACCENT_CONTRACTIONS = { "i'm":'i am', "you're":'you are', "he's":'he is', "she's":'she is',
     "it's":'it is', "we're":'we are', "they're":'they are', "i've":'i have', "we've":'we have',
@@ -1269,15 +1304,26 @@
       unclear: words.filter(w => w.status === 'wrong' || w.status === 'missing').map(w => w.target) };
   }
   function emptyAccentState(choice) {
-    return { choice: choice === 'us' ? 'us' : 'uk', best: {}, first: {}, attempts: {}, awarded: {}, sessions: 0, tasterDate: null };
+    return { choice: choice === 'us' ? 'us' : 'uk', best: {}, first: {}, attempts: {}, awarded: {}, sessions: 0, tasterDate: null, sounds: {} };
   }
   // Pure: returns {state, points, best, first, attempts, improvement}
-  function recordAccentAttempt(state, sentenceId, accent, pct, dateStr) {
+  function recordAccentAttempt(state, sentenceId, accent, pct, dateStr, profile) {
     const prev = (state && state.accent) || emptyAccentState(accent);
     const a = { choice: accent === 'us' ? 'us' : 'uk',
       best: Object.assign({}, prev.best), first: Object.assign({}, prev.first),
       attempts: Object.assign({}, prev.attempts), awarded: Object.assign({}, prev.awarded),
-      sessions: prev.sessions || 0, tasterDate: prev.tasterDate || null };
+      sessions: prev.sessions || 0, tasterDate: prev.tasterDate || null,
+      sounds: JSON.parse(JSON.stringify(prev.sounds || {})) };
+    // Personal sound profile: this attempt's focus-sound score.
+    if (profile && ACCENT_FOCUS[profile.focus] && typeof profile.focusScore === 'number') {
+      const cur = a.sounds[profile.focus] || { attempts: 0, total: 0, best: 0, last: null, updatedAt: 0 };
+      cur.attempts = num(cur.attempts) + 1;
+      cur.total = num(cur.total) + profile.focusScore;
+      cur.best = Math.max(num(cur.best), profile.focusScore);
+      cur.last = profile.focusScore;
+      cur.updatedAt = typeof profile.updatedAt === 'number' ? profile.updatedAt : Date.now();
+      a.sounds[profile.focus] = cur;
+    }
     const key = a.choice + ':' + sentenceId;
     if (a.first[key] === undefined) a.first[key] = pct;
     a.attempts[key] = (a.attempts[key] || 0) + 1;
@@ -1315,6 +1361,59 @@
     if (focus === 'linking') return { type:'linking', label:'Check linking: heard “' + h + '”, target “' + t + '”', fix:'Join “' + t + '” to the next word, no stop.' };
     return { type:'unclear', label:'Heard “' + h + '”, target “' + t + '”', fix:'Listen slow, then say “' + t + '” alone.' };
   }
+  function accentWordInfo(word) {
+    const w = String(word || '').toLowerCase();
+    const info = ACCENT_WORD_INFO[w] || [w.toUpperCase(), w, w];
+    return { word: w, respell: info[0], ipaUK: info[1], ipaUS: info[2] || info[1] };
+  }
+  // Split respelling/IPA into parts with the wrong sound marked hot, so the
+  // after-record card can highlight exactly what to fix (ELSA-style).
+  function accentMarkParts(text, needles) {
+    const str = String(text || '');
+    for (const needle of needles || []) {
+      if (!needle) continue;
+      const i = str.toLowerCase().indexOf(String(needle).toLowerCase());
+      if (i >= 0) return [{ text: str.slice(0, i), hot: false },
+        { text: str.slice(i, i + String(needle).length), hot: true },
+        { text: str.slice(i + String(needle).length), hot: false }].filter(p => p.text);
+    }
+    return [{ text: str, hot: false }];
+  }
+  function accentIssueSound(type, sentenceFocus) {
+    if (type === 'r-us' || type === 'r-uk') return 'r';
+    if (ACCENT_FOCUS[type]) return type;
+    return ACCENT_FOCUS[sentenceFocus] ? sentenceFocus : 'final';
+  }
+  function accentIssueCard(word, issue, accent, sentence) {
+    const soundKey = accentIssueSound(issue.type, sentence && sentence.focus);
+    const f = ACCENT_FOCUS[soundKey];
+    const info = accentWordInfo(word.target);
+    const ipa = accent === 'us' ? info.ipaUS : info.ipaUK;
+    const respell = info.respell.includes('/') ? info.respell.split('/')[accent === 'us' ? 1 : 0].trim() : info.respell;
+    const needles = {
+      th: { r: ['TH'], i: ['θ', 'ð'] }, vw: { r: ['V', 'W'], i: ['v', 'w'] },
+      r: { r: ['R'], i: ['r', 'ə', 'ɑː', 'ɜː'] }, bath: { r: ['AH', 'A'], i: ['ɑː', 'æ'] },
+      t: { r: ['T', 'D'], i: ['t', 'd'] }, lr: { r: ['L', 'R'], i: ['l', 'r'] },
+      vowel: { r: ['EE', 'EA', 'I', 'A', 'E', 'O'], i: ['iː', 'ɪ', 'e', 'æ'] },
+      stress: { r: [], i: [] }, linking: { r: [], i: [] }, final: { r: [], i: [] }
+    }[soundKey] || { r: [], i: [] };
+    let respellParts = accentMarkParts(respell, needles.r);
+    let ipaParts = accentMarkParts(ipa, needles.i);
+    if (soundKey === 'final' || issue.type === 'missing') { // hot = last sound / whole word
+      const hotLast = parts => { const joined = parts.map(p => p.text).join('');
+        return joined.length > 1 ? [{ text: joined.slice(0, -1), hot: false }, { text: joined.slice(-1), hot: true }] : [{ text: joined, hot: true }]; };
+      respellParts = issue.type === 'missing' ? [{ text: respell, hot: true }] : hotLast(respellParts);
+      ipaParts = issue.type === 'missing' ? [{ text: ipa, hot: true }] : hotLast(ipaParts);
+    }
+    if (soundKey === 'stress') { // respelling already shouts the strong part
+      respellParts = respell.split('-').map((seg, i, arr) => ({ text: seg + (i < arr.length - 1 ? '-' : ''), hot: seg === seg.toUpperCase() && /[A-Z]/.test(seg) }));
+    }
+    return { soundKey, sound: f.sound, soundLabel: f.label, mouth: f.mouth, mouthZh: f.mouthZh,
+      tip: f[accent === 'us' ? 'us' : 'uk'], zh: f.zh,
+      ukUsDiff: f.uk === f.us ? 'Same in UK and US for this sound.' : ('UK vs US: ' + f.uk + ' ' + f.us),
+      respell, ipa, ipaUK: info.ipaUK, ipaUS: info.ipaUS, respellParts, ipaParts,
+      minimalPair: { pair: f.pair, pairWords: f.pairWords, pairAccents: f.pairAccents || [accent || 'uk', accent || 'uk'] } };
+  }
   function accentDiagnosis(target, heard, accent, sentence) {
     const sent = sentence || { text: target, focus: 'final' };
     const view = accentSentenceView(sent, accent || 'uk');
@@ -1327,8 +1426,9 @@
     const focusPool = focusWords.length ? focusWords : score.words;
     const accentFocus = focusPool.length ? Math.round(focusPool.reduce((a,w)=>a+earnedOf(w),0) / focusPool.length * 100) : 0;
     const issues = score.words.filter(w => w.status !== 'correct')
-      .map(w => Object.assign({ target: w.target, heard: w.heard, status: w.status, isFocus: keySet.has(w.target) },
-        accentConfusion(w.target, w.heard, view.accent, sent.focus) || {}));
+      .map(w => { const issue = accentConfusion(w.target, w.heard, view.accent, sent.focus) || {};
+        return Object.assign({ target: w.target, heard: w.heard, status: w.status, isFocus: keySet.has(w.target) },
+          issue, accentIssueCard(w, issue, view.accent, sent)); });
     const mainIssue = issues.find(i => i.isFocus) || issues[0] || null;
     const goodWord = (focusWords.find(w => w.status === 'correct') || score.words.find(w => w.status === 'correct') || {}).target;
     const good = goodWord ? 'Good: “' + goodWord + '” was clear.' : 'Good effort — the phone heard part of the sentence.';
@@ -1337,6 +1437,7 @@
       ? good + ' One main fix: ' + mainIssue.label + '. ' + mainIssue.fix + ' Drill: say “' + drillWord + '” alone 3 times, then the full sentence.'
       : good + ' No main fix this time — every word was heard. Keep this ' + view.label + ' sound and try the next sentence.';
     return { scores: { wordsHeard, clearSounds, accentFocus }, pct: score.pct, band: score.band,
+      mastered: accentFocus >= ACCENT_MASTERY_FOCUS, masteryThreshold: ACCENT_MASTERY_FOCUS,
       words: score.words, extra: score.extra, issues, mainIssue, coach, good, drillWord,
       weakWords: issues.map(i => i.target), focusLabel: view.focusLabel, sound: view.sound,
       note: 'Phone recognition guide, not a phoneme exam. “Likely” means the heard word suggests this sound.' };
@@ -1536,6 +1637,15 @@
           Object.entries(src.awarded || {}).forEach(([k, v]) => {
             if (!merged.awarded[k] || String(v) > String(merged.awarded[k])) merged.awarded[k] = v;
           });
+          // Sound profile: newer record per sound wins (idempotent re-sync);
+          // tie -> more attempts wins.
+          Object.entries(src.sounds || {}).forEach(([k, v]) => {
+            if (!ACCENT_FOCUS[k] || !v) return;
+            const cur = merged.sounds[k];
+            if (!cur || num(v.updatedAt) > num(cur.updatedAt) ||
+                (num(v.updatedAt) === num(cur.updatedAt) && num(v.attempts) > num(cur.attempts)))
+              merged.sounds[k] = JSON.parse(JSON.stringify(v));
+          });
         });
         out.accent = merged;
       }
@@ -1558,5 +1668,5 @@
     return out;
   }
 
-  return { mergeProgress, GAME_START_RATING, LEVEL_MODEL_VERSION, placementRecord, applyPlacement, placementOf, migrateLevelModel, gameLevel, checkpointSpec, DAILY_MIX_SKILLS, FREE_MODES, PREMIUM_MODES, modeAccess, isModeLocked, DAILY_QUEST_SECONDS, dailyTimeBonus, formatCountdown, completeDailyQuestTimer, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, ACCENTS, ACCENT_FOCUS, ACCENT_SENTENCES, accentInfo, accentSentenceView, selectAccentSentences, accentWords, wordAlignment, accentBand, accentScore, accentDiagnosis, accentConfusion, accentKeyWords, accentStressTokens, accentMinimalPair, emptyAccentState, recordAccentAttempt, accentSummary, accentAccess, ACCENT_PREMIUM_SENTENCES, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, PLACEMENT_QUESTIONS, PLACEMENT_START_LEVEL, PLACEMENT_PRIOR_RATING, PLACEMENT_PRIOR_SD, PLACEMENT_SKILL_GROUPS, pointsForLevel, pointsLabel, POINTS_RULES, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
+  return { mergeProgress, GAME_START_RATING, LEVEL_MODEL_VERSION, placementRecord, applyPlacement, placementOf, migrateLevelModel, gameLevel, checkpointSpec, DAILY_MIX_SKILLS, FREE_MODES, PREMIUM_MODES, modeAccess, isModeLocked, DAILY_QUEST_SECONDS, dailyTimeBonus, formatCountdown, completeDailyQuestTimer, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, ACCENTS, ACCENT_FOCUS, ACCENT_SENTENCES, accentInfo, accentSentenceView, selectAccentSentences, accentWords, wordAlignment, accentBand, accentScore, accentDiagnosis, accentConfusion, accentWordInfo, accentMarkParts, accentSoundProfile, accentFocusSounds, ACCENT_MASTERY_FOCUS, accentKeyWords, accentStressTokens, accentMinimalPair, emptyAccentState, recordAccentAttempt, accentSummary, accentAccess, ACCENT_PREMIUM_SENTENCES, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, PLACEMENT_QUESTIONS, PLACEMENT_START_LEVEL, PLACEMENT_PRIOR_RATING, PLACEMENT_PRIOR_SD, PLACEMENT_SKILL_GROUPS, pointsForLevel, pointsLabel, POINTS_RULES, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
 });

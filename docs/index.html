@@ -126,6 +126,11 @@ button.aword{font:inherit;cursor:pointer;min-height:48px}
 .accent-coach{border-left:6px solid var(--green);padding:10px 12px;margin:12px 0;background:var(--card2);border-radius:12px}
 .bar{height:10px;border-radius:999px;background:var(--line);overflow:hidden}.bar span{display:block;height:100%;background:var(--green);border-radius:999px}
 .stress-word{font-weight:950;text-decoration:underline;text-underline-offset:4px}
+.accent-miss{border:3px solid #d97706;border-radius:18px;padding:14px;margin:12px 0;background:var(--card);text-align:left}
+.accent-miss mark{background:#fde68a;color:#7c2d12;border-radius:6px;padding:0 3px;font-weight:950}
+body.dark .accent-miss mark{background:#92400e;color:#fef3c7}
+.accent-mastered{border:3px solid var(--green);border-radius:16px;padding:12px;margin:12px 0;background:#dcfce7;color:#14532d;font-weight:950}
+body.dark .accent-mastered{background:#14532d;color:#dcfce7}
 </style>
 </head>
 <body>
@@ -369,7 +374,7 @@ const todayStr = (offset=0) => { const d = new Date(Date.now() + offset*86400000
 function defaultState(){ return { score:0, weeklyScore:0, weekStart:todayStr(), unlockedLevel:1, checkpoints:{}, streak:0, lastDay:null, dailyGoal:10, todayCount:0, todayDate:todayStr(),
   skillRatings:{}, stats:{bySkill:{},byLevel:{}}, mistakes:{}, retiredMistakes:0, masteredConcepts:0, bestCombo:0, history:[], recentIds:[], achievements:[], waitlist:[],
   sound:true, dark:false, zh:true, premium:false, placement:null, placementLevel:null, placementCefr:null, placementDate:null, levelModelVersion:2, levelFixNoticePending:false, dailyQuestBonusDate:null, lastDailyTimeBonus:0, offsetDays:0, totalAnswered:0, totalCorrect:0,
-  rating:490, ratedCount:0, ratedBySkill:{}, seenIds:[], checkpointResults:{}, goal:null, freezes:1, trialUsed:false, trialEndsAt:null, premiumPaid:false, lastExportAt:null, events:[], lessonSeen:{}, questsCompleted:0, feedback:[], survey:[], referralUsed:false, dailyChallengeDone:null, accent:{choice:'uk',best:{},first:{},attempts:{},awarded:{},sessions:0,tasterDate:null}, weeklyGoal:500, challengeSeen:false, updatedAt:null }; }
+  rating:490, ratedCount:0, ratedBySkill:{}, seenIds:[], checkpointResults:{}, goal:null, freezes:1, trialUsed:false, trialEndsAt:null, premiumPaid:false, lastExportAt:null, events:[], lessonSeen:{}, questsCompleted:0, feedback:[], survey:[], referralUsed:false, dailyChallengeDone:null, accent:{choice:'uk',best:{},first:{},attempts:{},awarded:{},sessions:0,tasterDate:null,sounds:{}}, weeklyGoal:500, challengeSeen:false, updatedAt:null }; }
 let S;
 try { const raw = JSON.parse(localStorage.getItem(KEY) || '{}'); S = Object.assign(defaultState(), raw);
   if (typeof raw.rating !== 'number') S.rating = L.seedRating(raw); // game starts Level 1; placement never seeds it
@@ -1129,9 +1134,14 @@ function renderAccentEntry(){ const tl=L.trueLevel(S); const aa=L.accentAccess(S
   const choice=accentChoice();
   $('sessionTitle').textContent='🗣️ Accent Training'; $('sessionScore').textContent='⭐ +5 points at 75%+';
   $('sessionProgress').style.width='0%'; updateSessionTimer();
-  const status='<p class="sub"><b>Premium: unlimited training.</b> 5 sentences for your <b>Level '+level+'</b>.</p>';
+  const focusSounds=L.accentFocusSounds(S,2);
+  const profileHtml=((S.accent&&S.accent.sessions)>0||L.accentSoundProfile(S).length)
+    ? (focusSounds.length
+      ? '<p class="sub">🎯 <b>Your focus sounds: '+focusSounds.map(g=>esc(g.label)).join(', ')+'</b> — this session includes extra practice for them.</p>'
+      : '<p class="sub">🎯 Your sounds are looking strong — keep them sharp.</p>') : '';
+  const status='<p class="sub"><b>Premium: unlimited training.</b> 5 sentences for your <b>Level '+level+'</b>.</p>'+profileHtml;
   const action='<button class="btn block" onclick="startAccentSession()">▶ Start '+(choice==='uk'?'UK':'US')+' training</button>';
-  $('questionArea').innerHTML='<p class="sub"><b>Choose your accent.</b> Learn the sound, listen, speak, get Paw coach feedback. Relisten and try again — as many times as you like.</p>'
+  $('questionArea').innerHTML='<p class="sub"><b>Choose your accent.</b> Record first — tips come after, only for words that need work.</p>'
     +'<div class="accent-choice" role="group" aria-label="Choose accent">'
     +'<button type="button" class="'+(choice==='uk'?'on':'')+'" aria-pressed="'+(choice==='uk')+'" onclick="chooseAccent(\'uk\')"><span class="accent-badge">UK</span><br>UK accent<br><span class="mini">car = “cah”, no hard r</span></button>'
     +'<button type="button" class="'+(choice==='us'?'on':'')+'" aria-pressed="'+(choice==='us')+'" onclick="chooseAccent(\'us\')"><span class="accent-badge">US</span><br>US accent<br><span class="mini">car — hear the r</span></button></div>'
@@ -1144,7 +1154,7 @@ function startAccentSession(){ const aa=L.accentAccess(S,todayStr(S.offsetDays))
   const tl=L.trueLevel(S); const level=Math.min(tl.displayLevel,10);
   const accent=accentChoice();
   abortAccentRecording();
-  accentSession={accent,level,queue:L.selectAccentSentences(level,accent,aa.sentences,Math.floor(Math.random()*1e9)),
+  accentSession={accent,level,queue:L.selectAccentSentences(level,accent,aa.sentences,Math.floor(Math.random()*1e9),S),
     idx:0,results:[],points:0,currentResult:null,transcript:'',listening:false,stopping:false,message:'',listenSeconds:0,listenDeadline:0,saidIt:false,weakWord:null,wordResult:null,recordWord:null,bestFocusScore:null};
   track('accent_start_'+accent); save(); renderAccent(); }
 function accentCurrent(){ return accentSession.queue[accentSession.idx]; }
@@ -1162,6 +1172,10 @@ function speakAccent(slow){ if(!accentSession) return; speakAccentText(accentCur
 function speakAccentWord(word,slow){ speakAccentText(word,slow!==false); }
 function speakAccentPair(i){ const q=accentCurrent(); const mp=q.minimalPair;
   speakAccentText(mp.pairWords[i],false,mp.pairAccents[i]); }
+function speakAccentIssuePair(issueIdx,pairIdx){ const r=accentSession&&accentSession.currentResult;
+  const issue=r&&r.diagnosis.issues[issueIdx]; if(!issue) return;
+  const mp=issue.minimalPair; speakAccentText(mp.pairWords[pairIdx],false,mp.pairAccents[pairIdx]); }
+function accentMarked(parts){ return (parts||[]).map(p=>p.hot?'<mark>'+esc(p.text)+'</mark>':esc(p.text)).join(''); }
 function selectWeakWord(word){ if(!accentSession) return; accentSession.weakWord=word; accentSession.wordResult=null; renderAccent(); }
 function startVoiceCapture(){ // own-voice playback, parallel where supported; never blocks scoring
   try{ if(typeof MediaRecorder==='undefined'||typeof navigator==='undefined'||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) return;
@@ -1189,19 +1203,13 @@ function renderAccent(){ if(!accentSession) return; const q=accentCurrent(); if(
   $('sessionScore').textContent='⭐ +'+accentSession.points+' points';
   $('sessionProgress').style.width=(accentSession.idx/accentSession.queue.length*100)+'%'; updateSessionTimer();
   const stressHtml=q.stress.map(t=>t.stressed?'<span class="stress-word">'+esc(t.word.toUpperCase())+'</span>':esc(t.word)).join(' ');
-  const keyHtml=q.keyWords.map(k=>'<button type="button" class="accent-key" '+(accentSession.listening?'disabled ':'')+'onclick="speakAccentWord(\''+esc(k.word)+'\')">🔊 '+esc(k.word)+' · '+esc(k.respell)+'<br><span class="mini">/'+esc(accentSession.accent==='uk'?k.ipaUK:k.ipaUS)+'/</span></button>').join('');
-  const pairHtml=q.minimalPair.pair.map((label,i)=>'<button type="button" class="accent-key" '+(accentSession.listening?'disabled ':'')+'onclick="speakAccentPair('+i+')">🔊 '+esc(label)+'</button>').join(' vs ');
-  let h='<div class="qmeta"><span class="tag"><b>Level '+q.level+'</b></span><span class="tag">Sentence '+(accentSession.idx+1)+' of '+accentSession.queue.length+'</span><span class="tag">'+esc(q.focusLabel)+'</span></div>'
-    +'<p class="sub">1. Learn the sound. &nbsp; 2. Listen. &nbsp; 3. Speak. &nbsp; 4. Fix one thing.</p>'
-    +'<div class="passage" style="font-size:1.25rem">“'+stressHtml+'”<div class="mini">BIG underlined words = strong stress. Say them louder.</div></div>'
-    +'<div class="accent-focus"><b>🎯 Focus sound: '+esc(q.sound)+'</b><br>'+esc(q.tip)
-    +'<br><span class="mini">'+esc(q.zh)+'</span>'
-    +'<br><b>👄 Mouth:</b> '+esc(q.mouth)+'<br><span class="mini">'+esc(q.mouthZh)+'</span>'
-    +'<br><span class="mini">'+esc(q.ukUsDiff)+'</span>'
-    +'<div style="margin-top:8px"><b>Key words — tap to hear:</b><br>'+keyHtml+'</div>'
-    +'<div style="margin-top:8px"><b>Sound pair — tap both:</b><br>'+pairHtml+'</div></div>'
+  // Record first (Ct + ELSA/BoldVoice method): before recording the screen is
+  // clean — sentence, Listen/Slow, Record. All tips wait until after, and
+  // then only for mismatched words.
+  let h='<div class="qmeta"><span class="tag"><b>Level '+q.level+'</b></span><span class="tag">Sentence '+(accentSession.idx+1)+' of '+accentSession.queue.length+'</span></div>'
+    +'<div class="passage" style="font-size:1.25rem">“'+stressHtml+'”</div>'
     +'<div class="row"><button class="btn blue" '+(accentSession.listening?'disabled ':'')+'onclick="speakAccent(false)">🔊 Listen</button>'
-    +'<button class="btn ghost" '+(accentSession.listening?'disabled ':'')+'onclick="speakAccent(true)">🐢 Slow relisten</button></div>';
+    +'<button class="btn ghost" '+(accentSession.listening?'disabled ':'')+'onclick="speakAccent(true)">🐢 Slow</button></div>';
   if(!supported){
     h+='<div class="feedback show" style="margin-top:14px"><b>🎙️ This browser cannot hear your voice.</b><div>Listen, repeat out loud, then tap “I said it”. No score here — we will not fake one. Chrome usually works for scoring.</div></div>'
       +(accentSession.saidIt
@@ -1216,26 +1224,40 @@ function renderAccent(){ if(!accentSession) return; const q=accentCurrent(); if(
         ? '<div class="row" style="margin-top:12px"><button class="btn danger block" disabled>⏹ Stopping…</button></div>'
         : '<div class="row" style="margin-top:12px"><button class="btn danger block" onclick="stopAccentRecording()">⏹ Stop</button></div>');
   } else if(accentSession.currentResult){
+    const mastered=(accentSession.bestFocusScore||0)>=L.ACCENT_MASTERY_FOCUS;
+    const nextLabel=accentSession.idx+1>=accentSession.queue.length?'See summary →':'Next sentence →';
     h+=accentResultHtml()
       +'<div class="row" style="margin-top:12px"><button class="btn blue" onclick="speakAccent(false)">🔊 Relisten</button>'
-      +'<button class="btn ghost" onclick="recordAccent()">🎙️ Try again</button>'
-      +'<button class="btn" onclick="nextAccent()">'+(accentSession.idx+1>=accentSession.queue.length?'See summary →':'Next sentence →')+'</button></div>';
+      +(mastered
+        ? '<button class="btn ghost" onclick="recordAccent()">🎙️ Try again</button><button class="btn" onclick="nextAccent()">'+nextLabel+'</button>'
+        : '<button class="btn" onclick="recordAccent()">🎙️ Retry sentence</button><button class="btn ghost" onclick="nextAccent()">'+nextLabel.replace(' →',' anyway →')+'</button>')
+      +'</div>';
   } else {
     if(accentSession.message) h+='<div class="feedback show bad" style="margin-top:14px"><b>'+esc(accentSession.message)+'</b></div>';
-    h+='<div class="row" style="margin-top:12px"><button class="btn" onclick="recordAccent()">🎙️ '+(accentSession.message?'Try again':'Speak now')+'</button></div>'
+    h+='<div class="row" style="margin-top:12px"><button class="btn" onclick="recordAccent()">🎙️ '+(accentSession.message?'Try again':'Record')+'</button></div>'
       +'<p class="mini">Speak, then tap the big red Stop. It also stops by itself after a few seconds. Your phone will ask for microphone permission the first time.</p>';
   }
   h+='<div class="row" style="margin-top:10px"><button class="btn ghost" onclick="showView(\'home\')">🏠 Home</button></div>';
   $('questionArea').innerHTML=h; }
 function accentResultHtml(){ const r=accentSession.currentResult; if(!r) return '';
   const d=r.diagnosis;
-  const chips=r.score.words.map(w=>{ const weak=w.status!=='correct';
-    return '<button type="button" class="aword '+w.status+'" '+(weak?'onclick="selectWeakWord(\''+esc(w.target)+'\')" title="Tap to drill this word"':'disabled')+'>'+esc(w.target)
-    +(w.status==='correct'?' ✓':w.heard?' → heard “'+esc(w.heard)+'”':' → not heard')+(weak?' 👆 drill':'')+'</button>'; }).join('');
-  const issues=d.issues.length?'<div><b>What to fix:</b><ul>'+d.issues.map(i=>'<li>'+esc(i.label)+'. '+esc(i.fix)+'</li>').join('')+'</ul></div>':'<div>✅ No sound issues heard this time.</div>';
+  const mastered=(accentSession.bestFocusScore||0)>=L.ACCENT_MASTERY_FOCUS;
+  // Correct words: green chips only, no tips. Mismatched words: detailed cards.
+  const chips=r.score.words.map(w=>'<span class="aword '+w.status+'">'+esc(w.target)+(w.status==='correct'?' ✓':'')+'</span>').join('');
+  const missCards=d.issues.map((i,idx)=>{
+    const pairHtml=i.minimalPair.pair.map((label,pi)=>'<button type="button" class="accent-key" onclick="speakAccentIssuePair('+idx+','+pi+')">🔊 '+esc(label)+'</button>').join(' vs ');
+    return '<div class="accent-miss"><b>❌ “'+esc(i.target)+'”</b> → heard '+(i.heard?'“'+esc(i.heard)+'”':'<i>not heard</i>')
+      +'<br><span class="mini">'+esc(i.label)+'</span>'
+      +'<br>Sound: <b>'+accentMarked(i.respellParts)+'</b> · /'+accentMarked(i.ipaParts)+'/ <span class="mini">('+(accentSession.accent==='uk'?'UK':'US')+')</span>'
+      +'<br><b>👄 Mouth:</b> '+esc(i.mouth)+'<br><span class="mini">'+esc(i.mouthZh)+'</span>'
+      +'<br>'+esc(i.tip)+'<br><span class="mini">'+esc(i.zh)+' '+esc(i.ukUsDiff)+'</span>'
+      +'<div style="margin-top:8px"><b>Sound pair — tap both:</b><br>'+pairHtml+'</div>'
+      +'<div class="row" style="margin-top:8px"><button class="btn blue" onclick="speakAccentWord(\''+esc(i.target)+'\',true)">🔊 Hear word slow</button>'
+      +'<button class="btn" onclick="selectWeakWord(\''+esc(i.target)+'\')">🔁 Drill this word</button></div></div>';
+  }).join('');
   let weak='';
   if(accentSession.weakWord){ const ww=accentSession.weakWord;
-    weak='<div class="accent-focus"><b>🔁 Weak-word drill: “'+esc(ww)+'”</b>'
+    weak='<div class="accent-focus"><b>🔁 Drill: “'+esc(ww)+'”</b>'
       +'<div class="row" style="margin-top:8px"><button class="btn blue" onclick="speakAccentWord(\''+esc(ww)+'\',true)">🔊 Hear it slow</button>'
       +'<button class="btn" onclick="recordAccent(\''+esc(ww)+'\')">🎙️ Say just this word</button></div>'
       +(accentSession.wordResult?'<div style="margin-top:8px"><b>Word score: '+accentSession.wordResult.pct+'%</b> · heard “'+esc(accentSession.wordResult.heard)+'”. '+(accentSession.wordResult.pct>=75?'Good — now retry the full sentence below.':'Listen slow and try the word again.')+'</div>':'')
@@ -1246,12 +1268,15 @@ function accentResultHtml(){ const r=accentSession.currentResult; if(!r) return 
     +'<div class="accent-score"><b>'+d.scores.wordsHeard+'%</b>Words heard</div>'
     +'<div class="accent-score"><b>'+d.scores.clearSounds+'%</b>Clear sounds</div>'
     +'<div class="accent-score"><b>'+d.scores.accentFocus+'%</b>Accent focus<br><span class="mini">'+esc(d.sound)+'</span></div></div>'
+    +(mastered
+      ? '<div class="accent-mastered">Mastered ✓ Accent focus '+(accentSession.bestFocusScore||d.scores.accentFocus)+'% — nice '+(accentSession.accent==='uk'?'UK':'US')+' sound. Next sentence when ready.</div>'
+      : '<p class="sub">🎯 Retry to master: aim <b>Accent focus '+L.ACCENT_MASTERY_FOCUS+'%+</b> (best so far '+(accentSession.bestFocusScore||d.scores.accentFocus)+'%). You can also tap Next anyway.</p>')
     +'<div class="accent-coach"><b>🐾 Paw coach:</b> '+esc(d.coach)+'</div>'
-    +issues
+    +(d.issues.length?'<div><b>Words to fix ('+d.issues.length+'):</b></div>'+missCards:'<div>✅ Every word matched — no tips needed.</div>')
     +(r.attempts>1?'<div>Best: '+r.best+'% · '+(r.improvement>0?'+'+r.improvement+'% from first try':'first try '+r.first+'%')+' · '+r.attempts+' tries</div>':'')
     +(r.points?'<div>⭐ +'+r.points+' Paw Points</div>':'')
     +'<div style="margin-top:8px">'+chips+'</div>'
-    +'<div class="mini">Tap a red/amber word to drill it. You said: “'+esc(accentSession.transcript)+'”. '+esc(d.note)+'</div>'
+    +'<div class="mini">You said: “'+esc(accentSession.transcript)+'”. '+esc(d.note)+'</div>'
     +'<div class="row" style="margin-top:10px"><button class="btn blue" onclick="speakAccent(false)">▶ Play model</button>'
     +(accentVoiceUrl?'<button class="btn ghost" onclick="playMyVoice()">▶ Play my voice</button>':'<span class="mini">Own-voice playback not available on this browser.</span>')
     +'</div>'+weak+'</div>'; }
@@ -1280,10 +1305,10 @@ function finishAccentListening(attemptId,reason,errorCode){
     const score=L.accentScore(q.text,heard);
     const diagnosis=L.accentDiagnosis(q.text,heard,accentSession.accent,q);
     accentSession.bestFocusScore=Math.max(accentSession.bestFocusScore||0,diagnosis.scores.accentFocus);
-    const rec=L.recordAccentAttempt(S,q.id,accentSession.accent,score.pct,todayStr(S.offsetDays));
+    const rec=L.recordAccentAttempt(S,q.id,accentSession.accent,score.pct,todayStr(S.offsetDays),{focus:q.focus,focusScore:diagnosis.scores.accentFocus,updatedAt:Date.now()});
     S=Object.assign(S,rec.state);
     if(rec.points){ S.score+=rec.points; S.weeklyScore=(S.weeklyScore||0)+rec.points; accentSession.points+=rec.points; }
-    accentSession.currentResult={score,diagnosis,best:rec.best,first:rec.first,attempts:rec.attempts,improvement:rec.improvement,points:rec.points}; accentSession.weakWord=diagnosis.drillWord&&diagnosis.issues.length?diagnosis.drillWord:null; accentSession.wordResult=null;
+    accentSession.currentResult={score,diagnosis,best:rec.best,first:rec.first,attempts:rec.attempts,improvement:rec.improvement,points:rec.points}; accentSession.weakWord=null; accentSession.wordResult=null;
     accentSession.message=''; track('accent_scored'); save();
   } else {
     if(!accentSession.recordWord) accentSession.currentResult=null;
@@ -1363,6 +1388,7 @@ function renderAccentSummary(){ abortAccentRecording(); const info=L.accentInfo(
         +(sum.bestSentence?'<p class="sub">🏆 Best: “'+esc(sum.bestSentence)+'”</p>':'')
         +'<div class="accent-focus"><b>Sound by sound</b>'+sum.bySound.map(g=>'<div style="margin-top:8px">'+esc(g.label)+' — <b>'+g.average+'%</b><div class="bar"><span style="width:'+g.average+'%"></span></div></div>').join('')+'</div>'
         +'<p class="sub">Practice most: <b>'+esc(sum.weakestFocus||'')+'</b>'+(sum.homeDrill?'<br>🏠 Home drill: '+esc(sum.homeDrill):'')+'</p>'
+        +(L.accentSoundProfile(S).length?'<div class="accent-focus"><b>🎯 Your sound profile</b>'+L.accentSoundProfile(S).map(g=>'<div style="margin-top:8px">'+esc(g.label)+' — <b>'+g.average+'%</b> <span class="mini">('+g.attempts+' tries)</span><div class="bar"><span style="width:'+g.average+'%"></span></div></div>').join('')+'<div class="mini" style="margin-top:8px">Next session includes extra practice for your weakest sounds.</div></div>':'')
       : '<p class="sub">You listened and shadowed '+accentSession.queue.length+' sentences. No score on this browser — try Chrome for accuracy scoring.</p>')
     +'<p class="sub">⭐ Points earned: <b>+'+accentSession.points+'</b>. Accuracy is a guide, not an exam. It does not change your game level.</p>'
     +'<div class="row"><button class="btn" onclick="startAccentSession()">🔁 Practice again</button>'
