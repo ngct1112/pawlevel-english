@@ -107,6 +107,16 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
 .account-avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;border:3px solid var(--blue);background:var(--card2)}.account-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.g-badge{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#fff;color:#4285f4;font-weight:950;border:2px solid #e2e8f0}
 .hk-badge{display:inline-flex;align-items:center;justify-content:center;background:#dc2626;color:#fff;font-weight:950;font-size:.72em;letter-spacing:.04em;padding:2px 7px;border-radius:7px;vertical-align:middle;line-height:1.35}.hk-badge.big-hk{font-size:1.5rem;padding:10px 14px;border-radius:14px}
 :focus-visible{outline:3px solid var(--blue);outline-offset:3px}.btn,.opt,.bottomnav button,.iconbtn,.goalchip{min-height:48px}details.morequests{margin-top:14px}details.morequests summary{cursor:pointer;font-weight:900;padding:14px;background:var(--card);border-radius:18px;box-shadow:var(--shadow)}.goalchip{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 16px;font:inherit;font-weight:850;cursor:pointer;min-height:48px}.goalchip.on{background:var(--blue);color:#fff;border-color:var(--blue)}.teaser-blur{filter:blur(5px);user-select:none;pointer-events:none}.banner{border-radius:20px;padding:16px;margin:16px 0;font-weight:800;background:#dbeafe;color:#172554;border:2px solid var(--blue)}body.dark .banner{background:#172554;color:#dbeafe}details.faq{margin:10px 0}details.faq summary{cursor:pointer;font-weight:900;padding:14px;background:var(--card2);border:1px solid var(--line);border-radius:14px;min-height:48px}details.faq p{padding:4px 12px}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+.aword{display:inline-block;margin:3px;padding:6px 10px;border-radius:999px;font-weight:900;border:2px solid var(--line);background:var(--card2)}
+.aword.correct{background:#dcfce7;border-color:#15803d;color:#14532d}.aword.close{background:#fef3c7;border-color:#d97706;color:#92400e}
+.aword.wrong,.aword.missing{background:#fee2e2;border-color:#b91c1c;color:#7f1d1d}
+body.dark .aword.correct{background:#14532d;color:#dcfce7}body.dark .aword.close{background:#451a03;color:#fde68a}body.dark .aword.wrong,body.dark .aword.missing{background:#450a0a;color:#fecaca}
+.accent-choice{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.accent-choice button{font:inherit;font-weight:900;border:3px solid var(--line);background:var(--card);color:var(--ink);border-radius:18px;padding:18px 10px;min-height:76px;cursor:pointer}
+.accent-choice button.on{border-color:var(--green);background:#dcfce7;color:#14532d}
+body.dark .accent-choice button.on{background:#14532d;color:#dcfce7}
+.accent-badge{display:inline-block;background:var(--blue);color:#fff;border-radius:8px;padding:2px 8px;font-weight:900}
 </style>
 </head>
 <body>
@@ -201,7 +211,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
       <details class="faq"><summary>What is the Level-up test?</summary><p class="sub">A short exam to open the next level. Not a daily mode.</p></details>
       <details class="faq"><summary>Can I cancel?</summary><p class="sub">No paid plan yet. Later: cancel anytime. Free Level check + Daily Quest and your progress stay.</p></details>
       <details class="faq"><summary>Privacy</summary><p class="sub">Guest: progress stays on this device. Google sign-in: we store your Google email, name, profile picture and learning progress to sync. No ads. Delete your account anytime.</p></details>
-      <details class="faq"><summary>Terms of use</summary><p class="sub">A learning aid, not an official exam. Speaking is beta. Please do not copy the question bank.</p></details>
+      <details class="faq"><summary>Terms of use</summary><p class="sub">A learning aid, not an official exam. Accent Training accuracy is a guide, not an exam. Please do not copy the question bank.</p></details>
       <details class="faq"><summary>Listening: speed and replays?</summary><p class="sub">Faster at higher levels: 0.85× → 1.25×. First listen + 1 free replay. Extra replay: −5 pts, score 50% / 25% / 10%. After answering: free.</p></details>
     </section>
   </main>
@@ -284,10 +294,10 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
           <tr><td><b>Daily Quest</b></td><td>✅ Free · 5:00 timer bonus</td><td>✅ Included</td></tr>
           <tr><td><b>Level check</b></td><td>✅ English estimate</td><td>✅ English estimate</td></tr>
           <tr><td><b>Mistake Review</b></td><td>🔒 Locked</td><td>✅ Review your mistakes</td></tr>
-          <tr><td><b>Everything else</b></td><td>🔒 Locked</td><td>✅ Quick, Weak-Spot, Listening, Business, Daily Challenge, Speaking</td></tr>
+          <tr><td><b>Everything else</b></td><td>🔒 Locked</td><td>✅ Quick, Weak-Spot, Listening, Business, Daily Challenge, Accent Training</td></tr>
           <tr><td><b>🔧 HK Mistake Fixer</b></td><td>Free taste in Daily Quest</td><td>✅ Full mode</td></tr>
           <tr><td><b>🚀 Phrasal Verb Power</b></td><td>Free taste in Daily Quest</td><td>✅ Full mode</td></tr>
-          <tr><td><b>AI speaking &amp; writing</b></td><td>—</td><td>🗺️ Roadmap</td></tr>
+          <tr><td><b>AI writing feedback</b></td><td>—</td><td>🗺️ Roadmap</td></tr>
           <tr><td><b>Real leagues</b></td><td>Preview tiers</td><td>🗺️ With accounts</td></tr>
         </tbody></table></div>
         <p class="mini">Free 7-day trial. No card. Then everything else locks again. Progress stays.</p>
@@ -345,7 +355,7 @@ const todayStr = (offset=0) => { const d = new Date(Date.now() + offset*86400000
 function defaultState(){ return { score:0, weeklyScore:0, weekStart:todayStr(), unlockedLevel:1, checkpoints:{}, streak:0, lastDay:null, dailyGoal:10, todayCount:0, todayDate:todayStr(),
   skillRatings:{}, stats:{bySkill:{},byLevel:{}}, mistakes:{}, retiredMistakes:0, masteredConcepts:0, bestCombo:0, history:[], recentIds:[], achievements:[], waitlist:[],
   sound:true, dark:false, zh:true, premium:false, placement:null, placementLevel:null, placementCefr:null, placementDate:null, levelModelVersion:2, levelFixNoticePending:false, dailyQuestBonusDate:null, lastDailyTimeBonus:0, offsetDays:0, totalAnswered:0, totalCorrect:0,
-  rating:490, ratedCount:0, ratedBySkill:{}, seenIds:[], checkpointResults:{}, goal:null, freezes:1, trialUsed:false, trialEndsAt:null, premiumPaid:false, lastExportAt:null, events:[], lessonSeen:{}, questsCompleted:0, feedback:[], survey:[], referralUsed:false, dailyChallengeDone:null, weeklyGoal:500, challengeSeen:false, updatedAt:null }; }
+  rating:490, ratedCount:0, ratedBySkill:{}, seenIds:[], checkpointResults:{}, goal:null, freezes:1, trialUsed:false, trialEndsAt:null, premiumPaid:false, lastExportAt:null, events:[], lessonSeen:{}, questsCompleted:0, feedback:[], survey:[], referralUsed:false, dailyChallengeDone:null, accent:{choice:'uk',best:{},first:{},attempts:{},awarded:{},sessions:0}, weeklyGoal:500, challengeSeen:false, updatedAt:null }; }
 let S;
 try { const raw = JSON.parse(localStorage.getItem(KEY) || '{}'); S = Object.assign(defaultState(), raw);
   if (typeof raw.rating !== 'number') S.rating = L.seedRating(raw); // game starts Level 1; placement never seeds it
@@ -390,11 +400,12 @@ const MODES=[
  ['listening','🎧','Listening Sprint','8 questions · 3 min · speed by level'],
  ['business','💼','Business English','10 questions · 3 min · emails and meetings'],
  ['dailychallenge','📅','Daily Challenge','5 questions · 2 min · +50 bonus pts'],
- ['speaking','🗣️','Speaking Shadowing (beta)','1 sentence · 1 min · practice only']
+ ['speaking','🗣️','Accent Training','5 sentences · UK or US · speak + retry']
 ];
 function modeLevelLabel(mode){ const tl=L.trueLevel(S); const lv=tl.playableLevel; const cap=S.premium?10:L.FREE_LEVEL_CAP;
   if(mode==='placement') return 'Checks Levels 1–10 · unlocks nothing';
   if(mode==='review') return 'Your saved mistake levels';
+  if(mode==='speaking') return 'For your Level '+lv+' · 5 sentences · UK or US';
   const lo=Math.max(1,lv-1), hi=Math.min(cap,lv+1);
   return 'For your Level '+lv+' · questions Level '+(lo===hi?lo:lo+'–'+hi); }
 function renderModes(){ const card=m=>{ const access=L.modeAccess(m[0],S);
@@ -1081,33 +1092,123 @@ function exportAnalytics(){ track('analytics_export'); save();
   download('pawlevel-english-activity.json',JSON.stringify({exportedAt:new Date().toISOString(),note:'On-device funnel events only. No server, no tracking cookies.',events:S.events||[],feedback:S.feedback||[],survey:S.survey||[]},null,2));
   toast('📊 Activity log exported'); }
 
-/* ===== Speaking shadowing (beta) ===== */
-let shadow=null;
-function startSpeaking(){ if(L.isModeLocked('speaking',S)){ openPremiumModes(); return; } const tl=L.trueLevel(S); const level=Math.min(tl.displayLevel,S.premium?10:L.FREE_LEVEL_CAP);
-  shadow={level,sentence:L.shadowSentence(level),transcript:'',score:null};
-  track('speaking_start'); save(); showView('play'); renderSpeaking(); }
-function renderSpeaking(){ if(!shadow) return;
-  $('sessionTitle').textContent='🗣️ Speaking Shadowing (beta)'; $('sessionScore').textContent='⭐ no game-score credit';
-  $('sessionProgress').style.width='50%';
+/* ===== Accent Training: UK / US, listen -> speak -> accuracy -> retry ===== */
+let accentSession=null, accentRec=null;
+function accentChoice(){ return (S.accent&&S.accent.choice)==='us'?'us':'uk'; }
+function startSpeaking(){ if(L.isModeLocked('speaking',S)){ openPremiumModes(); return; }
+  accentSession=null; track('accent_open'); save(); showView('play'); renderAccentEntry(); }
+function chooseAccent(a){ S.accent=Object.assign(L.emptyAccentState(a),S.accent||{},{choice:a});
+  track('accent_choice_'+a); save(); renderAccentEntry(); }
+function renderAccentEntry(){ const tl=L.trueLevel(S); const level=Math.min(tl.displayLevel,S.premium?10:L.FREE_LEVEL_CAP);
+  const choice=accentChoice();
+  $('sessionTitle').textContent='🗣️ Accent Training'; $('sessionScore').textContent='⭐ +5 points at 75%+';
+  $('sessionProgress').style.width='0%'; updateSessionTimer();
+  $('questionArea').innerHTML='<p class="sub"><b>Choose your accent.</b> Listen, speak, see your accuracy. Relisten and try again — as many times as you like.</p>'
+    +'<div class="accent-choice" role="group" aria-label="Choose accent">'
+    +'<button type="button" class="'+(choice==='uk'?'on':'')+'" aria-pressed="'+(choice==='uk')+'" onclick="chooseAccent(\'uk\')"><span class="accent-badge">UK</span><br>UK accent<br><span class="mini">car = “cah”, no hard r</span></button>'
+    +'<button type="button" class="'+(choice==='us'?'on':'')+'" aria-pressed="'+(choice==='us')+'" onclick="chooseAccent(\'us\')"><span class="accent-badge">US</span><br>US accent<br><span class="mini">car — hear the r</span></button></div>'
+    +'<p class="sub">5 sentences for your <b>Level '+level+'</b>. Accuracy = words the phone heard clearly. A guide, not an exam. It does not change your game level.</p>'
+    +'<button class="btn block" onclick="startAccentSession()">▶ Start '+(choice==='uk'?'UK':'US')+' training</button>'
+    +'<div class="row" style="margin-top:10px"><button class="btn ghost" onclick="showView(\'home\')">🏠 Home</button></div>'; }
+function startAccentSession(){ const tl=L.trueLevel(S); const level=Math.min(tl.displayLevel,S.premium?10:L.FREE_LEVEL_CAP);
+  const accent=accentChoice();
+  accentSession={accent,level,queue:L.selectAccentSentences(level,accent,5,Math.floor(Math.random()*1e9)),
+    idx:0,results:[],points:0,currentResult:null,transcript:'',listening:false,saidIt:false};
+  track('accent_start_'+accent); save(); renderAccent(); }
+function accentCurrent(){ return accentSession.queue[accentSession.idx]; }
+function speakAccent(slow){ if(!accentSession) return; const q=accentCurrent(); const info=L.accentInfo(accentSession.accent);
+  try{ if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined') throw new Error('no tts');
+    const u=new SpeechSynthesisUtterance(q.text); u.lang=info.lang; u.rate=slow?0.62:0.92;
+    const voices=speechSynthesis.getVoices?speechSynthesis.getVoices():[];
+    const voice=voices.find(v=>v.lang&&v.lang.toLowerCase().replace('_','-')===info.lang.toLowerCase())
+      ||voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith(info.lang.slice(0,2)));
+    if(voice)u.voice=voice;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }catch(e){ toast('Speech not supported in this browser'); } }
+function renderAccent(){ if(!accentSession) return; const q=accentCurrent(); if(!q){ renderAccentSummary(); return; }
+  const info=L.accentInfo(accentSession.accent);
   const supported=typeof window!=='undefined'&&(window.SpeechRecognition||window.webkitSpeechRecognition);
-  $('questionArea').innerHTML='<div class="qmeta"><span class="tag">Level '+shadow.level+'</span><span class="tag">'+L.listeningRateLabel(shadow.level)+'</span><span class="tag">🧪 Beta — practice only, no game-score credit</span></div>'
-    +'<p class="sub">Listen, then repeat the sentence out loud. Paw compares your words and shows a match score.</p>'
-    +'<div class="passage" style="font-size:1.2rem;font-weight:800">“'+esc(shadow.sentence)+'”</div>'
-    +'<div class="row"><button class="btn blue" onclick="speak(shadow.sentence,L.listeningRate(shadow.level))">🔊 Hear it</button>'
-    +(supported?'<button class="btn pink" onclick="recordShadow()">🎙️ Record my voice</button>':'<span class="tag">🎙️ Speech recognition not supported in this browser — try Chrome, or read aloud and self-check</span>')
-    +'<button class="btn ghost" onclick="nextShadow()">Next sentence →</button><button class="btn ghost" onclick="showView(\'home\')">🏠 Home</button></div>'
-    +'<div id="shadowResult" style="margin-top:14px">'+(shadow.score?shadowResultHtml():'')+'</div>'; }
-function shadowResultHtml(){ const sc=shadow.score;
-  return '<div class="feedback show '+(sc.pct>=80?'good':'bad')+'"><b>Match score: '+sc.pct+'%</b> ('+sc.matched+'/'+sc.total+' words)'+(sc.missing.length?'<div>Missing/unclear: <b>'+sc.missing.map(esc).join(', ')+'</b> — listen again and shadow slowly.</div>':'<div>🎉 Every word matched — beautiful!</div>')+'<div class="mini">You said: “'+esc(shadow.transcript)+'” · Beta practice only — speaking does not change your game level yet.</div></div>'; }
-function recordShadow(){ const Rec=window.SpeechRecognition||window.webkitSpeechRecognition; if(!Rec){ toast('🎙️ Speech recognition not supported in this browser'); return; }
-  try{ const r=new Rec(); r.lang='en-GB'; r.interimResults=false; r.maxAlternatives=1;
-    toast('🎙️ Listening… speak now');
-    r.onresult=e=>{ shadow.transcript=e.results[0][0].transcript; shadow.score=L.shadowingScore(shadow.sentence,shadow.transcript);
-      track('speaking_scored'); save(); const el=$('shadowResult'); if(el)el.innerHTML=shadowResultHtml(); };
-    r.onerror=()=>toast('🎙️ Could not hear that — check microphone permission and try again');
-    r.start(); }catch(e){ toast('🎙️ Speech recognition unavailable here'); } }
-function nextShadow(){ if(!shadow) return; shadow.level=shadow.level>=10?1:shadow.level+1; if(!S.premium&&shadow.level>L.FREE_LEVEL_CAP)shadow.level=1;
-  shadow.sentence=L.shadowSentence(shadow.level); shadow.transcript=''; shadow.score=null; renderSpeaking(); }
+  $('sessionTitle').textContent='🗣️ Accent Training · '+info.label;
+  $('sessionScore').textContent='⭐ +'+accentSession.points+' points';
+  $('sessionProgress').style.width=(accentSession.idx/accentSession.queue.length*100)+'%'; updateSessionTimer();
+  let h='<div class="qmeta"><span class="tag"><b>Level '+q.level+'</b></span><span class="tag">Sentence '+(accentSession.idx+1)+' of '+accentSession.queue.length+'</span><span class="tag">'+esc(q.focusLabel)+'</span></div>'
+    +'<p class="sub">1. Listen. &nbsp; 2. Speak. &nbsp; 3. See your accuracy.</p>'
+    +'<div class="passage" style="font-size:1.25rem;font-weight:800">“'+esc(q.text)+'”</div>'
+    +'<div class="passage"><b>'+esc(q.focusLabel)+':</b> '+esc(q.tip)+'<br><span class="mini">'+esc(q.zh)+'</span></div>'
+    +'<div class="row"><button class="btn blue" onclick="speakAccent(false)">🔊 Listen</button>'
+    +'<button class="btn ghost" onclick="speakAccent(true)">🐢 Slow relisten</button></div>';
+  if(!supported){
+    h+='<div class="feedback show" style="margin-top:14px"><b>🎙️ This browser cannot hear your voice.</b><div>Listen, repeat out loud, then tap “I said it”. No score here — we will not fake one. Chrome usually works for scoring.</div></div>'
+      +(accentSession.saidIt
+        ? '<div class="row" style="margin-top:12px"><button class="btn" onclick="nextAccent()">Next sentence →</button></div>'
+        : '<div class="row" style="margin-top:12px"><button class="btn" onclick="accentSaidIt()">✅ I said it</button></div>');
+  } else if(accentSession.listening){
+    h+='<div class="feedback show" style="margin-top:14px"><b>🎙️ Listening… speak now.</b><div id="accentInterim">'+esc(accentSession.transcript||'')+'</div></div>';
+  } else if(accentSession.currentResult){
+    h+=accentResultHtml()
+      +'<div class="row" style="margin-top:12px"><button class="btn blue" onclick="speakAccent(false)">🔊 Relisten</button>'
+      +'<button class="btn ghost" onclick="recordAccent()">🎙️ Try again</button>'
+      +'<button class="btn" onclick="nextAccent()">'+(accentSession.idx+1>=accentSession.queue.length?'See summary →':'Next sentence →')+'</button></div>';
+  } else {
+    h+='<div class="row" style="margin-top:12px"><button class="btn" onclick="recordAccent()">🎙️ Speak now</button></div>'
+      +'<p class="mini">Your phone will ask for microphone permission the first time.</p>';
+  }
+  h+='<div class="row" style="margin-top:10px"><button class="btn ghost" onclick="showView(\'home\')">🏠 Home</button></div>';
+  $('questionArea').innerHTML=h; }
+function accentResultHtml(){ const r=accentSession.currentResult; if(!r) return '';
+  const chips=r.score.words.map(w=>'<span class="aword '+w.status+'" title="'+w.status+'">'+esc(w.target)
+    +(w.status==='correct'?' ✓':w.heard?' → heard “'+esc(w.heard)+'”':' → not heard')+'</span>').join('');
+  return '<div class="feedback show '+(r.score.pct>=75?'good':'bad')+'" style="margin-top:14px">'
+    +'<b>Accuracy: '+r.score.pct+'% · '+esc(r.score.band)+'</b>'
+    +(r.attempts>1?'<div>Best: '+r.best+'% · '+(r.improvement>0?'+'+r.improvement+'% from first try':'first try '+r.first+'%')+' · '+r.attempts+' tries</div>':'')
+    +(r.points?'<div>⭐ +'+r.points+' Paw Points</div>':'')
+    +'<div style="margin-top:8px">'+chips+'</div>'
+    +'<div class="mini">You said: “'+esc(accentSession.transcript)+'” · Green = heard clearly · Amber = close · Red = unclear. Accuracy = words the phone heard clearly. A guide, not an exam.</div></div>'; }
+function recordAccent(){ const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!Rec){ toast('🎙️ This browser cannot hear your voice'); return; }
+  const q=accentCurrent();
+  try{ accentRec=new Rec(); accentRec.lang=L.accentInfo(accentSession.accent).lang;
+    accentRec.interimResults=true; accentRec.maxAlternatives=1; accentRec.continuous=false;
+    accentSession.listening=true; accentSession.transcript=''; renderAccent();
+    accentRec.onresult=e=>{ let interim='',final='';
+      for(let i=e.resultIndex;i<e.results.length;i++){ if(e.results[i].isFinal)final+=e.results[i][0].transcript; else interim+=e.results[i][0].transcript; }
+      accentSession.transcript=(final||interim).trim();
+      const el=$('accentInterim'); if(el)el.textContent=accentSession.transcript;
+      if(final){ accentSession.listening=false;
+        const score=L.accentScore(q.text,final);
+        const rec=L.recordAccentAttempt(S,q.id,accentSession.accent,score.pct,todayStr(S.offsetDays));
+        S=Object.assign(S,rec.state);
+        if(rec.points){ S.score+=rec.points; S.weeklyScore=(S.weeklyScore||0)+rec.points; accentSession.points+=rec.points; }
+        accentSession.currentResult={score,best:rec.best,first:rec.first,attempts:rec.attempts,improvement:rec.improvement,points:rec.points};
+        track('accent_scored'); save(); renderAccent(); } };
+    accentRec.onerror=e=>{ accentSession.listening=false;
+      toast(e&&e.error==='not-allowed'?'🎙️ Microphone blocked — allow it in browser settings, then try again':'🎙️ Could not hear that — relisten and try again');
+      renderAccent(); };
+    accentRec.onend=()=>{ if(accentSession&&accentSession.listening){ accentSession.listening=false; renderAccent(); } };
+    accentRec.start();
+  }catch(e){ accentSession.listening=false; toast('🎙️ Speech recognition unavailable here'); renderAccent(); } }
+function accentSaidIt(){ accentSession.saidIt=true; track('accent_shadow_done'); save(); renderAccent(); }
+function nextAccent(){ const q=accentCurrent(); const r=accentSession.currentResult;
+  accentSession.results.push({id:q.id,focus:q.focus,focusLabel:q.focusLabel,
+    best:r?r.best:null,first:r?r.first:null,attempts:r?r.attempts:0});
+  accentSession.idx++; accentSession.currentResult=null; accentSession.transcript=''; accentSession.saidIt=false;
+  save(); renderAccent(); }
+function renderAccentSummary(){ const info=L.accentInfo(accentSession.accent);
+  const sum=L.accentSummary(accentSession.results);
+  S.accent=Object.assign(L.emptyAccentState(accentSession.accent),S.accent||{});
+  S.accent.sessions=(S.accent.sessions||0)+1; track('accent_done'); save();
+  $('sessionTitle').textContent='🗣️ Accent Training · '+info.label;
+  $('sessionScore').textContent='⭐ +'+accentSession.points+' points';
+  $('sessionProgress').style.width='100%'; updateSessionTimer();
+  $('questionArea').innerHTML='<h2>🎉 Training done</h2>'
+    +(sum.count
+      ? '<p class="sub">Average accuracy: <b>'+sum.average+'%</b> · Best sentence: <b>'+sum.best+'%</b></p>'
+        +'<p class="sub">Practice most: <b>'+esc(sum.weakestFocus||'')+'</b></p>'
+      : '<p class="sub">You listened and shadowed 5 sentences. No score on this browser — try Chrome for accuracy scoring.</p>')
+    +'<p class="sub">⭐ Points earned: <b>+'+accentSession.points+'</b>. Accuracy is a guide, not an exam. It does not change your game level.</p>'
+    +'<div class="row"><button class="btn" onclick="startAccentSession()">🔁 Practice again</button>'
+    +'<button class="btn ghost" onclick="renderAccentEntry()">Change UK / US</button>'
+    +'<button class="btn ghost" onclick="showView(\'home\')">🏠 Home</button></div>'; }
 
 $('soundBtn').onclick=()=>{ S.sound=!S.sound; save(); renderAll(); if(S.sound)beep(880,.12); };
 $('darkBtn').onclick=()=>{ S.dark=!S.dark; save(); renderAll(); };

@@ -296,7 +296,7 @@
     const planCap = (state && state.premium) ? 10 : FREE_LEVEL_CAP;
     const current = tl.displayLevel;
     const confirmed = tl.status === 'Confirmed';
-    const mark = confirmed ? '✅ Confirmed' : '◐ ' + tl.status;
+    const mark = confirmed ? '✅ Confirmed' : '◐ Still checking';
     return LEVELS.map(l => {
       let st, label, reason;
       if (l.level < current) { st = 'reached'; label = '✅ Reached · ' + mark; reason = 'You have reached this island'; }
@@ -304,9 +304,9 @@
         label = '📍 You are here · ' + mark + (tl.atRisk && l.level > tl.level ? ' · ⚠️ recalibrating' : '') + (!(state && state.premium) && l.level === FREE_LEVEL_CAP ? ' · 🏔️ free summit' : '');
         reason = tl.atRisk && l.level > tl.level ? 'Recent answers are lower — keep playing to re-prove it' : 'Your current island'; }
       else if (l.level > planCap) { st = 'premium'; label = '🔒 Premium';
-        reason = 'Level 4 needs Premium + Level-up test'; }
-      else if (l.level === current + 1) { st = 'next-locked'; label = '🔒 Next island'; reason = gateReasonText(state || {}); }
-      else { st = 'locked'; label = '🔒 Locked'; reason = 'Reach Level ' + (l.level - 1) + ' first'; }
+        reason = 'Level ' + l.level + ' needs Premium + Level-up test'; }
+      else if (l.level === current + 1) { st = 'next-locked'; label = l.level <= FREE_LEVEL_CAP ? '🌱 Opens free as you climb' : 'Next island'; reason = gateReasonText(state || {}); }
+      else { st = 'locked'; label = 'Not yet'; reason = 'Reach Level ' + (l.level - 1) + ' first'; }
       return { level: l.level, name: l.name, icon: l.icon, color: l.color, cefr: l.cefr, title: l.title,
         state: st, label, reason, locked: st === 'next-locked' || st === 'locked' || st === 'premium',
         current: st === 'current', reached: st === 'reached', provisional: !confirmed, confirmed };
@@ -1019,6 +1019,178 @@
     9: 'His remarks were deliberately ambiguous, which confused everyone.', 10: 'Originality lies in recombining influences with clear intent.'
   };
   function shadowSentence(level) { return SHADOW_SENTENCES[Math.max(1, Math.min(10, level || 1))]; }
+
+  /* ===== Accent Training (UK / US, Premium, no game-level rating) =====
+     Accuracy = words the phone heard clearly. A guide, not an exam.
+     Points only: +5 when a sentence first reaches 75%+ on a day (max 25/day). */
+  const ACCENTS = {
+    uk: { id: 'uk', label: 'UK accent', badge: 'UK', lang: 'en-GB',
+      blurb: 'British sounds: car sounds like “cah” — no hard r at the end.' },
+    us: { id: 'us', label: 'US accent', badge: 'US', lang: 'en-US',
+      blurb: 'American sounds: car — hear the r at the end.' }
+  };
+  const ACCENT_FOCUS = {
+    r: { label: 'r sound', uk: 'UK: no r at the end. “car” sounds like “cah”, “four” like “faw”.',
+      us: 'US: hear the r at the end. “car” and “four” finish with r.', zh: '字尾 r：英式唔讀， 美式要讀出嚟。' },
+    bath: { label: 'a sound (bath / dance)', uk: 'UK: “bath”, “dance”, “can’t” use a long “ah” sound.',
+      us: 'US: “bath”, “dance”, “can’t” use a short “a” sound, like “cat”.', zh: 'bath / dance 個 a：英式長 ah，美式短 a。' },
+    t: { label: 't sound', uk: 'UK: say a clear t. “water” = “waw-ter”, “better” = “bet-ter”.',
+      us: 'US: t in the middle is soft and fast. “water” sounds like “wah-der”.', zh: '中間嘅 t：英式清楚，美式變軟好似 d。' },
+    th: { label: 'th sound', uk: 'Put your tongue between your teeth: “think”, “three”, “thanks”. Not “sink”.',
+      us: 'Put your tongue between your teeth: “think”, “three”, “thanks”. Not “sink”.', zh: 'th：脷尖放喺牙齒中間，唔好讀成 s 或 f。' },
+    vw: { label: 'v / w sounds', uk: 'v = top teeth on bottom lip (“very”). w = round lips (“we”). They are different.',
+      us: 'v = top teeth on bottom lip (“very”). w = round lips (“we”). They are different.', zh: 'v 要咬下唇，w 要圓嘴，唔好撈亂。' },
+    final: { label: 'final sounds', uk: 'Finish every word. Say the last sound: “good”, “bag”, “worked”, “next”.',
+      us: 'Finish every word. Say the last sound: “good”, “bag”, “worked”, “next”.', zh: '字尾音要讀完，唔好吞咗 d / g / t。' },
+    lr: { label: 'l / r sounds', uk: 'l = tongue touches top (“light”). r = tongue does not touch (“right”).',
+      us: 'l = tongue touches top (“light”). r = tongue pulls back (“right”).', zh: 'l 脷尖掂上面，r 脷唔掂，慢慢分。' },
+    stress: { label: 'word stress', uk: 'Say the strong part louder: “PHO-to”, “im-POR-tant”, “de-VEL-op”.',
+      us: 'Say the strong part louder: “PHO-to”, “im-POR-tant”, “de-VEL-op”.', zh: '重音要大聲啲，其他音輕啲。' },
+    vowel: { label: 'long / short vowels', uk: 'Long: “sheep”, “leave”. Short: “ship”, “live”. Long is not just louder.',
+      us: 'Long: “sheep”, “leave”. Short: “ship”, “live”. Long is not just louder.', zh: '長元音拉長，短元音短促，sheep 同 ship 唔同。' },
+    linking: { label: 'linking words', uk: 'Join words smoothly: “an_apple”, “go_out”, “far_away” — a small r can join them.',
+      us: 'Join words smoothly: “an_apple”, “go_out”, “pick_it_up”.', zh: '字同字連住讀，唔好逐個字停。' }
+  };
+  // 60 original sentences, 6 per level: [level, text, focus]
+  const ACCENT_SENTENCE_ROWS = [
+    [1,'I would like a cup of tea, please.','final'],[1,'The car is near the park.','r'],
+    [1,'Thank you very much.','th'],[1,'We live in a small flat.','vw'],
+    [1,'She has a red bag.','final'],[1,'I can see the light.','lr'],
+    [2,'Could you tell me the way to the station?','t'],[2,'My brother works in a bank.','th'],
+    [2,'We went to the market on Saturday.','bath'],[2,'Please turn right at the corner.','lr'],
+    [2,'I need a glass of water.','t'],[2,'The weather is very warm today.','vw'],
+    [3,'We need to book the tickets in advance.','bath'],[3,'She would rather walk than drive.','r'],
+    [3,'Think about it and tell me tomorrow.','th'],[3,'The village is far from the city.','vw'],
+    [3,'He left his bag at the office.','final'],[3,'Learning English takes time and practice.','lr'],
+    [4,'The meeting has been moved to Friday afternoon.','stress'],[4,'I would rather have water than coffee.','t'],
+    [4,'They danced and laughed all evening.','bath'],[4,'Three thousand people visited the park.','th'],
+    [4,'We will review the report together.','vw'],[4,'The train leaves early in the morning.','r'],
+    [5,'I will follow up with the client tomorrow morning.','linking'],[5,'The figures are better than we expected.','t'],
+    [5,'She asked for a glass of water after class.','bath'],[5,'Whether we win or lose, we learn something.','vw'],
+    [5,'Please check the final version carefully.','final'],[5,'Reading aloud helps your rhythm and stress.','stress'],
+    [6,'Despite the rain, the outdoor concert continued as planned.','stress'],[6,'The author thanked the readers warmly.','th'],
+    [6,'We travelled through three villages in the north.','vw'],[6,'Her answer was rather better than mine.','r'],
+    [6,'The staff laughed and danced after the class.','bath'],[6,'Put it up and pick it up again.','linking'],
+    [7,'She came up with a practical solution to the problem.','linking'],[7,'The water in the river is rather cold.','t'],
+    [7,'Neither brother thought the other was right.','th'],[7,'A valuable lesson is worth remembering.','vw'],
+    [7,'The report was thorough, clear and well structured.','final'],[7,'Regular practice really improves your rhythm.','lr'],
+    [8,'The figures suggest a gradual recovery in the market.','stress'],[8,'Rather than argue, they worked through the problem together.','r'],
+    [8,'The path through the forest was rather narrow.','th'],[8,'Every voice in the village was heard that evening.','vw'],
+    [8,'She laughed at the dance and asked for another chance.','bath'],[8,'Better data leads to better decisions.','t'],
+    [9,'His remarks were deliberately ambiguous, which confused everyone.','stress'],[9,'The author argued that northern weather shaped the culture.','r'],
+    [9,'Through thorough research, they strengthened the theory.','th'],[9,'A vivid river valley rewarded every traveller.','vw'],
+    [9,'The last draft lacked the clarity of the first.','final'],[9,'Literary rhythm relies on stress, pause and release.','lr'],
+    [10,'Originality lies in recombining influences with clear intent.','stress'],[10,'The northern harbour weathered a rather severe winter.','r'],
+    [10,'Whether the theory holds is another matter entirely.','th'],[10,'Every valuable advance involves risk, work and revision.','vw'],
+    [10,'A short, sharp laugh broke the awkward silence.','bath'],[10,'Put aside the data and look at it afresh.','linking']
+  ];
+  const ACCENT_SENTENCES = ACCENT_SENTENCE_ROWS.map((row, i) => ({
+    id: 'accent-' + row[0] + '-' + (i % 6 + 1), level: row[0], text: row[1], focus: row[2]
+  }));
+  function accentInfo(accent) { return ACCENTS[accent] || ACCENTS.uk; }
+  function accentSentenceView(sentence, accent) {
+    const a = accentInfo(accent), f = ACCENT_FOCUS[sentence.focus] || ACCENT_FOCUS.final;
+    return Object.assign({}, sentence, { accent: a.id, lang: a.lang,
+      focusLabel: f.label, tip: f[a.id], zh: f.zh });
+  }
+  function selectAccentSentences(level, accent, count, seed) {
+    const lv = Math.max(1, Math.min(10, level || 1)), n = count || 5;
+    const rand = seededRand(seed || 1);
+    const pool = ACCENT_SENTENCES.map(s => ({ s, k: Math.abs(s.level - lv), r: rand() }))
+      .sort((x, y) => x.k - y.k || x.r - y.r).slice(0, n).map(x => x.s);
+    return pool.map(s => accentSentenceView(s, accent));
+  }
+  const ACCENT_CONTRACTIONS = { "i'm":'i am', "you're":'you are', "he's":'he is', "she's":'she is',
+    "it's":'it is', "we're":'we are', "they're":'they are', "i've":'i have', "we've":'we have',
+    "i'll":'i will', "we'll":'we will', "you'll":'you will', "don't":'do not', "doesn't":'does not',
+    "didn't":'did not', "can't":'cannot', "cannot":'cannot', "won't":'will not', "isn't":'is not',
+    "aren't":'are not', "wasn't":'was not', "wouldn't":'would not', "couldn't":'could not',
+    "let's":'let us', "that's":'that is', "there's":'there is', "what's":'what is' };
+  function accentWords(text) {
+    return String(text || '').toLowerCase().replace(/[’‘]/g, "'")
+      .replace(/[^a-z0-9' ]/g, ' ').split(/\s+/).filter(Boolean)
+      .flatMap(w => (ACCENT_CONTRACTIONS[w] || w).split(' '));
+  }
+  function editDistance(a, b) {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 0; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+      d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+    return d[a.length][b.length];
+  }
+  function wordAlignment(target, heard) {
+    const t = accentWords(target), h = accentWords(heard);
+    const n = t.length, m = h.length;
+    const cost = (i, j) => t[i] === h[j] ? 0 : (editDistance(t[i], h[j]) <= 1 || t[i].startsWith(h[j]) || h[j].startsWith(t[i]) ? 0.5 : 1);
+    const dp = Array.from({ length: n + 1 }, () => Array(m + 1).fill(0));
+    for (let i = 1; i <= n; i++) dp[i][0] = i;
+    for (let j = 1; j <= m; j++) dp[0][j] = j;
+    for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++)
+      dp[i][j] = Math.min(dp[i-1][j-1] + cost(i-1, j-1), dp[i-1][j] + 1, dp[i][j-1] + 1);
+    const words = [], extra = []; let i = n, j = m;
+    while (i > 0 || j > 0) {
+      if (i > 0 && j > 0 && dp[i][j] === dp[i-1][j-1] + cost(i-1, j-1)) {
+        const c = cost(i-1, j-1);
+        words.unshift({ target: t[i-1], heard: h[j-1],
+          status: c === 0 ? 'correct' : c === 0.5 ? 'close' : 'wrong' });
+        i--; j--;
+      } else if (i > 0 && dp[i][j] === dp[i-1][j] + 1) {
+        words.unshift({ target: t[i-1], heard: '', status: 'missing' }); i--;
+      } else { extra.unshift(h[j-1]); j--; }
+    }
+    return { words, extra };
+  }
+  function accentBand(pct) {
+    return pct >= 90 ? 'Excellent' : pct >= 75 ? 'Good' : pct >= 60 ? 'Getting there' : 'Keep trying';
+  }
+  function accentScore(target, heard) {
+    const { words, extra } = wordAlignment(target, heard);
+    const total = words.length;
+    const earned = words.reduce((sum, w) => sum + (w.status === 'correct' ? 1 : w.status === 'close' ? 0.5 : 0), 0);
+    const pct = total ? Math.round(earned / total * 100) : 0;
+    return { pct, band: accentBand(pct), words, extra, total,
+      correct: words.filter(w => w.status === 'correct').length,
+      close: words.filter(w => w.status === 'close').length,
+      unclear: words.filter(w => w.status === 'wrong' || w.status === 'missing').map(w => w.target) };
+  }
+  function emptyAccentState(choice) {
+    return { choice: choice === 'us' ? 'us' : 'uk', best: {}, first: {}, attempts: {}, awarded: {}, sessions: 0 };
+  }
+  // Pure: returns {state, points, best, first, attempts, improvement}
+  function recordAccentAttempt(state, sentenceId, accent, pct, dateStr) {
+    const prev = (state && state.accent) || emptyAccentState(accent);
+    const a = { choice: accent === 'us' ? 'us' : 'uk',
+      best: Object.assign({}, prev.best), first: Object.assign({}, prev.first),
+      attempts: Object.assign({}, prev.attempts), awarded: Object.assign({}, prev.awarded),
+      sessions: prev.sessions || 0 };
+    const key = a.choice + ':' + sentenceId;
+    if (a.first[key] === undefined) a.first[key] = pct;
+    a.attempts[key] = (a.attempts[key] || 0) + 1;
+    a.best[key] = Math.max(a.best[key] || 0, pct);
+    const awardedToday = Object.values(a.awarded).filter(d => d === dateStr).length;
+    let points = 0;
+    if (pct >= 75 && a.awarded[key] !== dateStr && awardedToday < 5) {
+      points = 5; a.awarded[key] = dateStr;
+    }
+    const out = Object.assign({}, state || {}, { accent: a });
+    return { state: out, points, best: a.best[key], first: a.first[key],
+      attempts: a.attempts[key], improvement: a.best[key] - a.first[key] };
+  }
+  function accentSummary(results) {
+    const scored = (results || []).filter(r => typeof r.best === 'number');
+    if (!scored.length) return { count: 0, average: null, best: null, weakestFocus: null };
+    const byFocus = {};
+    scored.forEach(r => { (byFocus[r.focusLabel || r.focus] = byFocus[r.focusLabel || r.focus] || []).push(r.best); });
+    let weakestFocus = null, weakestAvg = Infinity;
+    Object.entries(byFocus).forEach(([f, xs]) => {
+      const avg = xs.reduce((s, x) => s + x, 0) / xs.length;
+      if (avg < weakestAvg) { weakestAvg = avg; weakestFocus = f; }
+    });
+    return { count: scored.length,
+      average: Math.round(scored.reduce((s, r) => s + r.best, 0) / scored.length),
+      best: Math.max(...scored.map(r => r.best)), weakestFocus };
+  }
+
   function premiumTeaser(bank) { const q = bank.find(x => x.level === 5 && x.skill === 'HK Mistake Fixer') || bank.find(x => x.level === 5); return q ? { level: q.level, skill: q.skill, prompt: q.prompt, options: q.options } : null; }
 
 
@@ -1167,6 +1339,30 @@
       out.ratedCount = num(fixed.ratedCount);
       out.ratedBySkill = Object.assign({}, fixed.ratedBySkill || {});
     }
+
+    // Accent Training: choice from newer save; best/attempts keep the most,
+    // first score keeps the earliest (lower evidence), awards union by latest date.
+    {
+      const aa = (a.accent && typeof a.accent === 'object') ? a.accent : null;
+      const ab = (b.accent && typeof b.accent === 'object') ? b.accent : null;
+      if (aa || ab) {
+        const newerAccent = (newer === b ? ab : aa) || aa || ab;
+        const merged = emptyAccentState(newerAccent.choice);
+        merged.sessions = Math.max(num(aa && aa.sessions), num(ab && ab.sessions));
+        [aa, ab].forEach(src => {
+          if (!src) return;
+          Object.entries(src.best || {}).forEach(([k, v]) => { merged.best[k] = Math.max(num(merged.best[k]), num(v)); });
+          Object.entries(src.attempts || {}).forEach(([k, v]) => { merged.attempts[k] = Math.max(num(merged.attempts[k]), num(v)); });
+          Object.entries(src.first || {}).forEach(([k, v]) => {
+            if (merged.first[k] === undefined) merged.first[k] = num(v);
+          });
+          Object.entries(src.awarded || {}).forEach(([k, v]) => {
+            if (!merged.awarded[k] || String(v) > String(merged.awarded[k])) merged.awarded[k] = v;
+          });
+        });
+        out.accent = merged;
+      }
+    }
     out.dailyQuestBonusDate = [a.dailyQuestBonusDate, b.dailyQuestBonusDate].filter(Boolean).sort().pop() || null;
     out.lastExportAt = Math.max(num(a.lastExportAt), num(b.lastExportAt)) || null;
     out.dailyChallengeDone = [a.dailyChallengeDone, b.dailyChallengeDone].filter(Boolean).sort().pop() || null;
@@ -1185,5 +1381,5 @@
     return out;
   }
 
-  return { mergeProgress, GAME_START_RATING, LEVEL_MODEL_VERSION, placementRecord, applyPlacement, placementOf, migrateLevelModel, gameLevel, checkpointSpec, DAILY_MIX_SKILLS, FREE_MODES, PREMIUM_MODES, modeAccess, isModeLocked, DAILY_QUEST_SECONDS, dailyTimeBonus, formatCountdown, completeDailyQuestTimer, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, PLACEMENT_QUESTIONS, PLACEMENT_START_LEVEL, PLACEMENT_SKILL_GROUPS, pointsForLevel, pointsLabel, POINTS_RULES, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
+  return { mergeProgress, GAME_START_RATING, LEVEL_MODEL_VERSION, placementRecord, applyPlacement, placementOf, migrateLevelModel, gameLevel, checkpointSpec, DAILY_MIX_SKILLS, FREE_MODES, PREMIUM_MODES, modeAccess, isModeLocked, DAILY_QUEST_SECONDS, dailyTimeBonus, formatCountdown, completeDailyQuestTimer, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, ACCENTS, ACCENT_FOCUS, ACCENT_SENTENCES, accentInfo, accentSentenceView, selectAccentSentences, accentWords, wordAlignment, accentBand, accentScore, emptyAccentState, recordAccentAttempt, accentSummary, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, PLACEMENT_QUESTIONS, PLACEMENT_START_LEVEL, PLACEMENT_SKILL_GROUPS, pointsForLevel, pointsLabel, POINTS_RULES, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
 });
