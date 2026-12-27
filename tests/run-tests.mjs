@@ -369,7 +369,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('map renders from islandStates + game copy', html.includes('L.islandStates(S)') && html.includes('Next step to Level') && html.includes('Everyone starts at Level 1'));
   ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
   const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
-  ok('service worker cache bumped to pawlevel-v21', sw.includes("pawlevel-v21"));
+  ok('service worker cache bumped to pawlevel-v22', sw.includes("pawlevel-v22"));
   const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
   const errors = [];
   class El {
@@ -573,6 +573,21 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   rec = mockRecs[mockRecs.length - 1];
   sandbox.nextAccent();
   ok('UI accent next aborts recording', rec.aborted === true && vm.runInContext('accentSession.listening', sandbox) === false && qa().includes('Sentence 2 of 5'));
+  // Accent coach UI: focus card before, 3 scores + coach + weak-word loop after.
+  sandbox.startSpeaking(); sandbox.startAccentSession();
+  vm.runInContext("accentSession.queue=[Object.assign({},accentSession.queue[0],{text:'Think about it and tell me tomorrow.',focus:'th',focusLabel:'th sound',sound:'th',tip:'Put your tongue between your teeth',zh:'th tip',mouth:'Tongue tip between your teeth, blow air out.',mouthZh:'mouth zh',ukUsDiff:'Same in UK and US for this sound.',keyWords:[{word:'think',respell:'THINGK',ipaUK:'θɪŋk',ipaUS:'θɪŋk'}],minimalPair:{pair:['think','sink'],pairWords:['think','sink'],pairAccents:['uk','uk']},stress:[{word:'Think',stressed:true},{word:'about',stressed:false}]})];accentSession.idx=0;renderAccent();", sandbox);
+  ok('UI accent focus card: mouth, key word IPA, pair, stress',
+    qa().includes('Focus sound: th') && qa().includes('Mouth:') && qa().includes('THINGK') && qa().includes('think') && qa().includes('sink') && qa().includes('THINK'));
+  sandbox.recordAccent(); rec = mockRecs[mockRecs.length - 1];
+  rec.onresult({ resultIndex: 0, results: [recResult('sink about it and tell me tomorrow', true)] });
+  ok('UI accent result: 3 scores + Paw coach + weak drill',
+    qa().includes('Words heard') && qa().includes('Clear sounds') && qa().includes('Accent focus') &&
+    qa().includes('Paw coach') && qa().includes('Likely th') && qa().includes('Weak-word drill') && qa().includes('Play model'));
+  sandbox.recordAccent('think'); rec = mockRecs[mockRecs.length - 1];
+  rec.onresult({ resultIndex: 0, results: [recResult('think', true)] });
+  ok('UI accent weak-word mini score + retry sentence',
+    qa().includes('Word score: 100%') && qa().includes('retry the full sentence') &&
+    vm.runInContext('accentSession.currentResult.score.pct', sandbox) < 100);
   if (errors.length) console.log('Render errors captured:', errors);
   eq('zero render errors across all UI paths (catches undefined-var crashes)', errors.length, 0);
 }
@@ -662,6 +677,30 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
     {accent:{choice:'us',best:{'uk:accent-1-1':90,'us:accent-1-1':75},first:{'uk:accent-1-1':60},attempts:{'uk:accent-1-1':3},awarded:{},sessions:2},updatedAt:200});
   ok('accent merge keeps best/choice/awards', mergedAccent.accent.choice==='us' && mergedAccent.accent.best['uk:accent-1-1']===90 && mergedAccent.accent.attempts['uk:accent-1-1']===3 && mergedAccent.accent.awarded['uk:accent-1-1']==='2026-12-26' && mergedAccent.accent.sessions===2);
   ok('accent Premium-only: free locked, trial/premium unlimited 5', L.isModeLocked('speaking',{premium:false}) && L.accentAccess({premium:false},'2026-12-27').sentences===0 && !L.accentAccess({premium:false},'2026-12-27').canStart && !L.isModeLocked('speaking',{premium:true,trialEndsAt:Date.now()+86400000}) && L.accentAccess({premium:true,trialEndsAt:Date.now()+86400000},'2026-12-27').sentences===5 && L.accentAccess({premium:true,trialEndsAt:Date.now()+86400000},'2026-12-27').canStart);
+  // Accent coach reform: enriched data + diagnosis + summary.
+  ok('accent enriched: keyWords respell/IPA, pair, stress, mouth all 60',
+    L.ACCENT_SENTENCES.every(x=>x.keyWords.length>=2&&x.keyWords.every(k=>k.word&&k.respell&&k.ipaUK&&k.ipaUS)&&x.minimalPair.pair.length===2&&x.stress.length>=3));
+  const thinkSent = L.ACCENT_SENTENCES.find(x=>x.id==='accent-3-3');
+  const dTh = L.accentDiagnosis(thinkSent.text,'sink about it and tell me tomorrow','uk',thinkSent);
+  ok('accent diagnosis th confusion + 3 scores + coach one fix',
+    dTh.mainIssue.type==='th' && dTh.coach.includes('Tongue between teeth') && dTh.coach.includes('One main fix') &&
+    typeof dTh.scores.wordsHeard==='number' && typeof dTh.scores.clearSounds==='number' && dTh.scores.accentFocus<100 && dTh.drillWord==='think');
+  const bagSent = L.ACCENT_SENTENCES.find(x=>x.id==='accent-1-5');
+  ok('accent diagnosis final sound dropped', L.accentDiagnosis(bagSent.text,'she has a red ba','uk',bagSent).mainIssue.type==='final');
+  const vwSent = L.ACCENT_SENTENCES.find(x=>x.id==='accent-1-3');
+  ok('accent diagnosis v->w', L.accentDiagnosis(vwSent.text,'thank you wery much','us',vwSent).issues.some(i=>i.type==='vw'));
+  const carSent = L.ACCENT_SENTENCES.find(x=>x.id==='accent-1-2');
+  ok('accent diagnosis US r missing / UK r pronounced',
+    L.accentDiagnosis(carSent.text,'the cah is near the park','us',carSent).issues.some(i=>i.type==='r-us') &&
+    L.accentDiagnosis(carSent.text,'the carr is near the park','uk',carSent).issues.some(i=>i.type==='r-uk'));
+  ok('accent diagnosis perfect: no issue, coach keeps sound',
+    L.accentDiagnosis(carSent.text,carSent.text,'uk',carSent).mainIssue===null);
+  const sum2 = L.accentSummary([
+    {focus:'th',focusLabel:'th sound',best:60,focusScore:40,text:'Think about it.'},
+    {focus:'r',focusLabel:'r sound',best:95,focusScore:90,text:'The car is near.'},
+    {focus:'th',focusLabel:'th sound',best:80,focusScore:60,text:'Thank you.'}]);
+  ok('accent summary sound-by-sound + weakest + drill + best sentence',
+    sum2.bySound.length===2 && sum2.weakestSound.focus==='th' && sum2.homeDrill.includes('think') && sum2.bestSentence==='The car is near.');
   ok('legacy tasterDate never grants accent access', !L.accentAccess({premium:false,accent:{tasterDate:'2026-12-26'}},'2026-12-27').canStart && !L.accentAccess({premium:false,accent:{tasterDate:'2026-12-27'}},'2026-12-28').canStart);
   ok('legacy tasterDate merge harmless, keeps latest date', L.mergeProgress({accent:{choice:'uk',tasterDate:'2026-12-27'},updatedAt:1},{accent:{choice:'uk',tasterDate:'2026-12-26'},updatedAt:2}).accent.tasterDate==='2026-12-27');
   const teaser = L.premiumTeaser(bank);
