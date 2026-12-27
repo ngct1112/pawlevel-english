@@ -4,18 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PawLevel English — Learn English, Level Up!</title>
-<meta name="description" content="Find your real English level in 15 questions. Free: Level check + Daily Quest + daily accent taster. Premium: everything else.">
+<meta name="description" content="Find your real English level in 15 questions. Free: Level check + Daily Quest only. Premium: everything else, including UK/US Accent Training with accuracy and retry.">
 <meta name="theme-color" content="#2563eb">
 <link rel="canonical" href="https://ngct1112.github.io/pawlevel-english/">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="paw.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="paw.svg">
 <meta property="og:type" content="website"><meta property="og:title" content="PawLevel English — Fix your HK English mistakes">
-<meta property="og:description" content="discuss about ❌ → discuss ✅. HK Mistake Fixer + Phrasal Verb Power + know your English, climb the game. Free: Level check + Daily Quest + daily accent taster.">
+<meta property="og:description" content="discuss about ❌ → discuss ✅. HK Mistake Fixer + Phrasal Verb Power + know your English, climb the game. Free: Level check + Daily Quest only. Premium includes UK/US Accent Training.">
 <meta property="og:url" content="https://ngct1112.github.io/pawlevel-english/">
 <meta name="twitter:card" content="summary"><meta name="twitter:title" content="PawLevel English"><meta name="twitter:description" content="Fix HK English mistakes. Master phrasal verbs. Know your English. Climb the game.">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"PawLevel English","applicationCategory":"EducationalApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"HKD"},"description":"English learning for Hong Kong adults: HK mistake rectification, phrasal verbs, placement estimate + game levels."}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do PawLevel levels work?","acceptedAnswer":{"@type":"Answer","text":"Placement only estimates your English. Your game starts at Level 1 for everyone. Only first tries raise your game level. Levels 2-3 climb fast; Level 4+ needs more proof and Premium."}},{"@type":"Question","name":"What is free and what is Premium?","acceptedAnswer":{"@type":"Answer","text":"Free: Level check + Daily Quest + daily accent taster. Premium: everything else, planned HK$58/month or HK$398/year. A free 7-day trial is available; no payment is taken yet."}},{"@type":"Question","name":"What is the Level-up test?","acceptedAnswer":{"@type":"Answer","text":"A short exam to open the next level. Not a daily mode."}},{"@type":"Question","name":"Is my data private?","acceptedAnswer":{"@type":"Answer","text":"Guest progress stays in your browser. If you sign in with Google, PawLevel stores your email, name, profile picture and learning progress so it syncs across devices. No tracking cookies or ads. You can export your data, sign out, or delete your account and cloud progress anytime."}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do PawLevel levels work?","acceptedAnswer":{"@type":"Answer","text":"Placement only estimates your English. Your game starts at Level 1 for everyone. Only first tries raise your game level. Levels 2-3 climb fast; Level 4+ needs more proof and Premium."}},{"@type":"Question","name":"What is free and what is Premium?","acceptedAnswer":{"@type":"Answer","text":"Free: Level check + Daily Quest only. Premium: everything else, including Accent Training (choose UK or US, see accuracy %, relisten and retry), planned HK$58/month or HK$398/year. A free 7-day trial is available; no payment is taken yet."}},{"@type":"Question","name":"What is the Level-up test?","acceptedAnswer":{"@type":"Answer","text":"A short exam to open the next level. Not a daily mode."}},{"@type":"Question","name":"Is my data private?","acceptedAnswer":{"@type":"Answer","text":"Guest progress stays in your browser. If you sign in with Google, PawLevel stores your email, name, profile picture and learning progress so it syncs across devices. No tracking cookies or ads. You can export your data, sign out, or delete your account and cloud progress anytime."}}]}</script>
 <style>
 :root{--sky1:#bae6fd;--sky2:#ddd6fe;--sky3:#fbcfe8;--ink:#1e1b4b;--muted:#3f3f5f;--card:#ffffff;--card2:#f1f5f9;--blue:#1d4ed8;--cape:#1d4ed8;--green:#15803d;--greenD:#14532d;--amber:#92400e;--pink:#92400e;--red:#b91c1c;--purple:#6d28d9;--line:#cbd5e1;--radius:24px;--radius-s:16px;--shadow:0 2px 0 rgba(30,27,75,.08),0 12px 28px rgba(30,27,75,.14);--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--s8:32px}
 body.dark{--sky1:#0f172a;--sky2:#1e1b4b;--sky3:#3b0764;--ink:#f8fafc;--muted:#cbd5e1;--card:#1e293b;--card2:#0f172a;--line:#475569;--shadow:0 2px 0 rgba(0,0,0,.35),0 12px 28px rgba(0,0,0,.4)}
@@ -140,7 +140,7 @@ body.dark .accent-choice button.on{background:#14532d;color:#dcfce7}
       <div>
         <span class="tag"><span class="hk-badge">HK</span> For Hong Kong adults · EN + 中文解說</span>
         <h1>Fix your HK English mistakes. <span class="hl">Master phrasal verbs.</span></h1>
-        <p class="sub"><b>Know your English. Climb the game.</b><br>Free: Level check + Daily Quest + daily accent taster. Premium: everything else.</p>
+        <p class="sub"><b>Know your English. Climb the game.</b><br>Free: Level check + Daily Quest only. Premium: everything else.</p>
         <div style="display:grid;gap:10px;margin-top:16px">
           <button class="btn block" id="primaryCta" style="font-size:1.08rem;padding:16px 24px" onclick="primaryAction()">▶ Start Daily Quest · Level 1 · 5:00</button>
           <button class="btn outline block" onclick="startPlacement()">🎯 Check my level — 15 questions · 3 min</button>
@@ -207,9 +207,9 @@ body.dark .accent-choice button.on{background:#14532d;color:#dcfce7}
 
     <section class="card" style="margin-top:16px"><h2>Questions</h2>
       <details class="faq"><summary>Why are there two levels?</summary><p class="sub">🎯 <b>Your English</b> is a 15-question estimate. It unlocks nothing.<br>🐾 <b>Your game level</b> starts at Level 1 for everyone. Play Daily Quest to climb. Levels 2–3 are fast.</p></details>
-      <details class="faq"><summary>Free or Premium?</summary><p class="sub"><b>Free:</b> Level check + Daily Quest + daily accent taster (3 sentences).<br><b>Premium:</b> everything else + unlimited Accent Training. <b>HK$58/month</b> or <b>HK$398/year</b>. No payment yet. Free 7-day trial.</p></details>
+      <details class="faq"><summary>Free or Premium?</summary><p class="sub"><b>Free:</b> Level check + Daily Quest only.<br><b>Premium:</b> everything else, including 🗣️ Accent Training — choose UK or US, see your accuracy %, relisten and retry, unlimited 5-sentence sessions. <b>HK$58/month</b> or <b>HK$398/year</b>. No payment yet. Free 7-day trial.</p></details>
       <details class="faq"><summary>What is the Level-up test?</summary><p class="sub">A short exam to open the next level. Not a daily mode.</p></details>
-      <details class="faq"><summary>Can I cancel?</summary><p class="sub">No paid plan yet. Later: cancel anytime. Free Level check, Daily Quest, daily accent taster and your progress stay.</p></details>
+      <details class="faq"><summary>Can I cancel?</summary><p class="sub">No paid plan yet. Later: cancel anytime. Free Level check, Daily Quest and your progress stay.</p></details>
       <details class="faq"><summary>Privacy</summary><p class="sub">Guest: progress stays on this device. Google sign-in: we store your Google email, name, profile picture and learning progress to sync. No ads. Delete your account anytime.</p></details>
       <details class="faq"><summary>Terms of use</summary><p class="sub">A learning aid, not an official exam. Accent Training accuracy is a guide, not an exam. Please do not copy the question bank.</p></details>
       <details class="faq"><summary>Listening: speed and replays?</summary><p class="sub">Faster at higher levels: 0.85× → 1.25×. First listen + 1 free replay. Extra replay: −5 pts, score 50% / 25% / 10%. After answering: free.</p></details>
@@ -286,7 +286,7 @@ body.dark .accent-choice button.on{background:#14532d;color:#dcfce7}
       <div>
         <span class="tag">Preview — no payment taken yet</span>
         <h1>PawLevel Premium</h1>
-        <p class="sub"><b>Free: Level check + Daily Quest + daily accent taster.</b><br><b>Premium: everything else.</b></p>
+        <p class="sub"><b>Free: Level check + Daily Quest only.</b><br><b>Premium: everything else</b> — including 🗣️ Accent Training: choose UK or US, see your accuracy %, relisten and retry.</p>
         <div class="row"><span class="tag">Monthly <b>HK$58/mo</b> — less than one coffee a week</span><span class="tag" style="background:#dcfce7">⭐ Annual <b>HK$398/yr ≈ HK$33/mo — save 43%</b></span></div>
         <p class="mini">Annual saves HK$298 a year. No payment yet.</p>
         <div class="compare-wrap"><table class="compare"><thead><tr><th></th><th>🌱 Free</th><th>💎 Premium</th></tr></thead><tbody>
@@ -294,8 +294,8 @@ body.dark .accent-choice button.on{background:#14532d;color:#dcfce7}
           <tr><td><b>Daily Quest</b></td><td>✅ Free · 5:00 timer bonus</td><td>✅ Included</td></tr>
           <tr><td><b>Level check</b></td><td>✅ English estimate</td><td>✅ English estimate</td></tr>
           <tr><td><b>Mistake Review</b></td><td>🔒 Locked</td><td>✅ Review your mistakes</td></tr>
-          <tr><td><b>Accent Training</b></td><td>✅ Free taster: 3 sentences/day</td><td>✅ Unlimited 5-sentence training</td></tr>
-          <tr><td><b>Everything else</b></td><td>🔒 Locked</td><td>✅ Quick, Weak-Spot, Listening, Business, Daily Challenge</td></tr>
+          <tr><td><b>🗣️ Accent Training</b></td><td>🔒 Locked</td><td>✅ UK or US · accuracy % · relisten + retry · unlimited 5-sentence training</td></tr>
+          <tr><td><b>Everything else</b></td><td>🔒 Locked</td><td>✅ Quick, Weak-Spot, Listening, Business, Daily Challenge, Accent Training</td></tr>
           <tr><td><b>🔧 HK Mistake Fixer</b></td><td>Free taste in Daily Quest</td><td>✅ Full mode</td></tr>
           <tr><td><b>🚀 Phrasal Verb Power</b></td><td>Free taste in Daily Quest</td><td>✅ Full mode</td></tr>
           <tr><td><b>AI writing feedback</b></td><td>—</td><td>🗺️ Roadmap</td></tr>
@@ -401,23 +401,24 @@ const MODES=[
  ['listening','🎧','Listening Sprint','8 questions · 3 min · speed by level'],
  ['business','💼','Business English','10 questions · 3 min · emails and meetings'],
  ['dailychallenge','📅','Daily Challenge','5 questions · 2 min · +50 bonus pts'],
- ['speaking','🗣️','Accent Training','UK or US · speak + retry · free taster daily']
+ ['speaking','🗣️','Accent Training','5 sentences · UK or US · accuracy + retry']
 ];
 function modeLevelLabel(mode){ const tl=L.trueLevel(S); const lv=tl.playableLevel; const cap=S.premium?10:L.FREE_LEVEL_CAP;
   if(mode==='placement') return 'Checks Levels 1–10 · unlocks nothing';
   if(mode==='review') return 'Your saved mistake levels';
-  if(mode==='speaking'){ const aa=L.accentAccess(S,todayStr(S.offsetDays)); return aa.premium?'For your Level '+lv+' · 5 sentences · UK or US':aa.usedToday?'Free taster used today · Premium = unlimited':'Free taster today: 3 sentences · UK or US'; }
+  if(mode==='speaking'){ const aa=L.accentAccess(S,todayStr(S.offsetDays)); return aa.premium?'For your Level '+lv+' · 5 sentences · UK or US':'Premium feature · UK or US · accuracy + retry'; }
   const lo=Math.max(1,lv-1), hi=Math.min(cap,lv+1);
   return 'For your Level '+lv+' · questions Level '+(lo===hi?lo:lo+'–'+hi); }
 function renderModes(){ const card=m=>{ const access=L.modeAccess(m[0],S);
-  const action=access.locked?'openPremiumModes()':m[0]==='placement'?'startPlacement()':m[0]==='speaking'?'startSpeaking()':`startSession('${m[0]}')`;
-  const badge=m[0]==='speaking'&&!access.premium?'<span class="free-badge">Free taster</span>':access.locked?'<span class="premium-badge">🔒 Premium</span>':'<span class="free-badge">Free</span>';
-  const cta=access.locked?'🔒 See Premium':m[0]==='speaking'&&!access.premium?'Start free →':'Start →';
+  const action=access.locked?(m[0]==='speaking'?'openPremiumAccent()':'openPremiumModes()'):m[0]==='placement'?'startPlacement()':m[0]==='speaking'?'startSpeaking()':`startSession('${m[0]}')`;
+  const badge=access.locked?'<span class="premium-badge">🔒 Premium</span>':'<span class="free-badge">Free</span>';
+  const cta=access.locked?'🔒 See Premium':'Start →';
   return `<button type="button" class="card mode ${access.locked?'locked':''}" aria-label="${m[2]}${access.locked?' — Premium, see Premium':' — start'}" onclick="${action}"><div class="big" aria-hidden="true">${m[1]}</div><h3>${m[2]} ${badge}</h3><p class="sub">${m[3]}</p><p class="mini"><b>${modeLevelLabel(m[0])}</b></p><span class="cta">${cta}</span></button>`; };
-  const free=['daily','placement','speaking'];
+  const free=['daily','placement'];
   $('modeGrid').innerHTML=MODES.filter(m=>free.includes(m[0])).map(card).join('');
   $('modeGridMore').innerHTML=MODES.filter(m=>!free.includes(m[0])).map(card).join(''); }
-function openPremiumModes(){ premiumSummit=true; showView('premium'); toast('🔒 Premium — Free: Level check + Daily Quest + daily accent taster. Premium: everything else.'); }
+function openPremiumModes(){ premiumSummit=true; showView('premium'); toast('🔒 Premium — Free: Level check + Daily Quest only. Premium: everything else.'); }
+function openPremiumAccent(){ premiumSummit='accent'; showView('premium'); toast('🔒 Accent Training is a Premium feature — free 7-day trial available.'); }
 
 function renderAll(){ safeRender('renderAllInner',renderAllInner); }
 function renderAllInner(){
@@ -498,12 +499,13 @@ let premiumSummit=false;
 function openPremiumSummit(){ premiumSummit=true; showView('premium'); }
 function renderPremium(){
   const msg=$('premiumSummitMsg'); if(!msg) return;
-  msg.innerHTML=premiumSummit?'<div class="summit-msg">🔒 <b>Premium</b><br><span class="sub">Free: Level check + Daily Quest + daily accent taster. Premium: everything else.</span></div>':'';
+  msg.innerHTML=premiumSummit==='accent'?'<div class="summit-msg">🔒 <b>Accent Training is a Premium feature.</b><br><span class="sub">Choose UK or US, see your accuracy %, relisten and retry. Free: Level check + Daily Quest only. Start the free 7-day Premium trial below to unlock it.</span></div>'
+    :premiumSummit?'<div class="summit-msg">🔒 <b>Premium</b><br><span class="sub">Free: Level check + Daily Quest only. Premium: everything else.</span></div>':'';
   const btn=$('premiumPreviewBtn'), st=$('premiumPreviewState');
   const ts=L.trialStatus(S,Date.now());
   if(btn) btn.textContent=ts.active?'🎁 Premium trial active — '+ts.daysLeft+' day(s) left':(S.trialUsed?'💎 Trial used — join the waitlist for launch':'🎁 Start free 7-day Premium trial (no card)');
   const sv=$('exitSurvey'); if(sv&&!sv.innerHTML){ sv.innerHTML=L.EXIT_SURVEY_OPTIONS.map(o=>'<button class="goalchip" onclick="submitSurvey(\''+esc(o)+'\')">'+esc(o)+'</button>').join(''); }
-  if(st) st.textContent=ts.active?'💎 Trial: '+ts.daysLeft+' day(s) left. Premium: everything else open.':'🌱 Free: Level check + Daily Quest + daily accent taster. One 7-day trial. No card.';
+  if(st) st.textContent=ts.active?'💎 Trial: '+ts.daysLeft+' day(s) left. Premium: everything else open.':'🌱 Free: Level check + Daily Quest only. One 7-day trial. No card.';
 }
 function togglePremiumPreview(){
   const st=L.trialStatus(S,Date.now());
@@ -516,7 +518,7 @@ function togglePremiumPreview(){
 function challengeUrl(){ const tl=L.trueLevel(S); return 'https://ngct1112.github.io/pawlevel-english/?'+L.buildChallengeParams(tl.displayLevel,S.score)+'&ref=friend'; }
 function shareApp(){
   const url=challengeUrl();
-  const text='🐾 I reached game Level '+L.trueLevel(S).displayLevel+' ('+S.score.toLocaleString()+' Paw Points) on PawLevel English. Beat my level! Free: Level check + Daily Quest + daily accent taster: '+url;
+  const text='🐾 I reached game Level '+L.trueLevel(S).displayLevel+' ('+S.score.toLocaleString()+' Paw Points) on PawLevel English. Beat my level! Free: Level check + Daily Quest only: '+url;
   track('challenge_share'); track('share_click'); save();
   if(navigator.share){ navigator.share({title:'PawLevel English',text,url}).catch(()=>{}); }
   else if(navigator.clipboard){ navigator.clipboard.writeText(text).then(()=>toast('📤 Share text copied — paste it to a friend!')); }
@@ -540,7 +542,7 @@ function renderNotebook(){
     if(btn) btn.textContent='🔒 See Premium to review mistakes';
     $('notebookList').innerHTML='<p class="sub">🔒 <b>Premium: review your mistakes.</b></p><p class="mini">'
       +entries.length+' mistake'+(entries.length===1?'':'s')+' saved'+(due?' · '+due+' due':'')
-      +'. Free: Level check + Daily Quest + daily accent taster.</p><div class="row"><button class="btn pink" onclick="showView(\'premium\')">💎 See Premium</button></div>';
+      +'. Free: Level check + Daily Quest only.</p><div class="row"><button class="btn pink" onclick="showView(\'premium\')">💎 See Premium</button></div>';
     return;
   }
   if(btn) btn.textContent=due?'Review '+due+' due mistake'+(due===1?'':'s'):'No mistakes due';
@@ -784,7 +786,7 @@ function finishPlacement(){
     <h2>🎯 Your English is about Level ${lv.level} · ${lv.cefr}</h2>
     <p class="sub"><b>You can:</b> ${esc(lv.canDo)}</p>
     <p class="sub">${weak?'Weakest: <b>'+esc(weak.skill)+'</b>. ':''}Estimate from 15 questions (${est.correct}/15 correct).</p>
-    <div class="passage" style="text-align:left">🐾 <b>Your game ${game===1?'starts':'is'} at Level ${game}.</b><br>Levels 2–3 open automatically.<br>Free: Level check + Daily Quest + daily accent taster. Premium: everything else.</div>
+    <div class="passage" style="text-align:left">🐾 <b>Your game ${game===1?'starts':'is'} at Level ${game}.</b><br>Levels 2–3 open automatically.<br>Free: Level check + Daily Quest only. Premium: everything else.</div>
     <div class="row" style="justify-content:center"><button class="btn" onclick="startSession('daily')">▶ Start Level ${game} Daily Quest</button>${L.trialOfferEligible(S,'placement')?'<button class="btn pink" onclick="togglePremiumPreview()">🎁 Try Premium free — 7 days</button>':''}<button class="btn blue" onclick="showView('premium')">💎 See Premium</button><button class="btn ghost" onclick="showView('home')">🏠 Home</button></div></div>`;
   $('sessionProgress').style.width='100%'; if(session)session.finished=true; session=null; renderAll();
 }
@@ -1075,11 +1077,11 @@ function renderPlan(){ const el=$('planCard'); if(el){ const plan=L.personalised
     wb.innerHTML='<div class="kpi">'+wg2.pct+'%</div><p class="sub">'+wg2.score+' / '+wg2.goal+' weekly Paw Points'+(wg2.remaining?' · '+wg2.remaining+' points to go':' · goal done')+'</p><div class="progress"><i style="width:'+wg2.pct+'%"></i></div>'; } }
 let landingChallenge=null, landingWinback=null, landingReferral=null;
 function renderGrowth(){ const el=$('growthBanner'); if(!el) return; const parts=[];
-  if(landingChallenge) parts.push('<div class="banner">⚔️ <b>Your friend reached Level '+landingChallenge.level+' ('+landingChallenge.score.toLocaleString()+' Paw Points) — beat it!</b><br><span class="mini">Find your English. Climb the game. Free: Level check + Daily Quest + daily accent taster.</span><div class="row" style="margin-top:8px"><button class="btn small" onclick="startPlacement()">🎯 Find my level</button></div></div>');
+  if(landingChallenge) parts.push('<div class="banner">⚔️ <b>Your friend reached Level '+landingChallenge.level+' ('+landingChallenge.score.toLocaleString()+' Paw Points) — beat it!</b><br><span class="mini">Find your English. Climb the game. Free: Level check + Daily Quest only.</span><div class="row" style="margin-top:8px"><button class="btn small" onclick="startPlacement()">🎯 Find my level</button></div></div>');
   if(landingReferral) parts.push('<div class="banner">🎁 <b>Friend bonus: +'+landingReferral.days+' trial days!</b> Premium: everything else open. No card.</div>');
   const ts=L.trialStatus(S,Date.now());
   if(ts.active&&ts.trial) parts.push('<div class="banner">💎 <b>Trial: '+ts.daysLeft+' day(s) left.</b> Premium: everything else open.</div>');
-  else if(S.trialUsed&&!S.premiumPaid&&!ts.active) parts.push('<div class="banner">🏔️ <b>Trial ended.</b> Free: Level check + Daily Quest + daily accent taster. Premium: everything else. <button class="btn small pink" onclick="showView(\'premium\')">💎 See Premium</button></div>');
+  else if(S.trialUsed&&!S.premiumPaid&&!ts.active) parts.push('<div class="banner">🏔️ <b>Trial ended.</b> Free: Level check + Daily Quest only. Premium: everything else. <button class="btn small pink" onclick="showView(\'premium\')">💎 See Premium</button></div>');
   if(landingWinback&&landingWinback.show&&S.totalAnswered>0) parts.push('<div class="banner">🐶 <b>Paw missed you!</b> One quest to restart. <button class="btn small" onclick="primaryAction()">▶ Restart with a quest</button></div>');
   el.innerHTML=parts.slice(0,1).join(''); }
 async function submitFeedback(){ const v=L.validateFeedback($('feedbackText').value,$('feedbackRating').value);
@@ -1095,23 +1097,23 @@ function exportAnalytics(){ track('analytics_export'); save();
   download('pawlevel-english-activity.json',JSON.stringify({exportedAt:new Date().toISOString(),note:'On-device funnel events only. No server, no tracking cookies.',events:S.events||[],feedback:S.feedback||[],survey:S.survey||[]},null,2));
   toast('📊 Activity log exported'); }
 
-/* ===== Accent Training: UK / US, listen -> speak -> accuracy -> retry ===== */
+/* ===== Accent Training (Premium): UK / US, listen -> speak -> accuracy -> retry ===== */
 let accentSession=null, accentRec=null;
 function accentChoice(){ return (S.accent&&S.accent.choice)==='us'?'us':'uk'; }
-function startSpeaking(){
-  accentSession=null; track('accent_open'); save(); showView('play'); renderAccentEntry(); }
-function chooseAccent(a){ S.accent=Object.assign(L.emptyAccentState(a),S.accent||{},{choice:a});
+function startSpeaking(){ accentSession=null;
+  if(L.isModeLocked('speaking',S)){ openPremiumAccent(); return; }
+  track('accent_open'); save(); showView('play'); renderAccentEntry(); }
+function chooseAccent(a){ if(L.isModeLocked('speaking',S)){ openPremiumAccent(); return; }
+  S.accent=Object.assign(L.emptyAccentState(a),S.accent||{},{choice:a});
   track('accent_choice_'+a); save(); renderAccentEntry(); }
 function renderAccentEntry(){ const tl=L.trueLevel(S); const aa=L.accentAccess(S,todayStr(S.offsetDays));
-  const level=Math.min(tl.displayLevel,aa.premium?10:L.FREE_LEVEL_CAP);
+  if(!aa.canStart){ accentSession=null; openPremiumAccent(); return; }
+  const level=Math.min(tl.displayLevel,10);
   const choice=accentChoice();
   $('sessionTitle').textContent='🗣️ Accent Training'; $('sessionScore').textContent='⭐ +5 points at 75%+';
   $('sessionProgress').style.width='0%'; updateSessionTimer();
-  const status=aa.premium?'<p class="sub"><b>Premium: unlimited training.</b> 5 sentences for your <b>Level '+level+'</b>.</p>'
-    :aa.usedToday?'<p class="sub"><b>Free taster used today.</b> Premium = unlimited 5-sentence training. You can still choose UK or US for tomorrow.</p>'
-    :'<p class="sub"><b>Free taster today: 3 sentences</b> for your <b>Level '+level+'</b>. Premium = unlimited 5-sentence training.</p>';
-  const action=aa.canStart?'<button class="btn block" onclick="startAccentSession()">▶ Start '+(choice==='uk'?'UK':'US')+' training</button>'
-    :'<button class="btn block pink" onclick="showView(\'premium\')">💎 See Premium</button>';
+  const status='<p class="sub"><b>Premium: unlimited training.</b> 5 sentences for your <b>Level '+level+'</b>.</p>';
+  const action='<button class="btn block" onclick="startAccentSession()">▶ Start '+(choice==='uk'?'UK':'US')+' training</button>';
   $('questionArea').innerHTML='<p class="sub"><b>Choose your accent.</b> Listen, speak, see your accuracy. Relisten and try again — as many times as you like.</p>'
     +'<div class="accent-choice" role="group" aria-label="Choose accent">'
     +'<button type="button" class="'+(choice==='uk'?'on':'')+'" aria-pressed="'+(choice==='uk')+'" onclick="chooseAccent(\'uk\')"><span class="accent-badge">UK</span><br>UK accent<br><span class="mini">car = “cah”, no hard r</span></button>'
@@ -1121,9 +1123,8 @@ function renderAccentEntry(){ const tl=L.trueLevel(S); const aa=L.accentAccess(S
     +action
     +'<div class="row" style="margin-top:10px"><button class="btn ghost" onclick="showView(\'home\')">🏠 Home</button></div>'; }
 function startAccentSession(){ const aa=L.accentAccess(S,todayStr(S.offsetDays));
-  if(!aa.canStart){ renderAccentEntry(); return; }
-  if(!aa.premium){ S.accent=Object.assign(L.emptyAccentState(accentChoice()),S.accent||{},{tasterDate:todayStr(S.offsetDays)}); }
-  const tl=L.trueLevel(S); const level=Math.min(tl.displayLevel,aa.premium?10:L.FREE_LEVEL_CAP);
+  if(!aa.canStart){ accentSession=null; openPremiumAccent(); return; }
+  const tl=L.trueLevel(S); const level=Math.min(tl.displayLevel,10);
   const accent=accentChoice();
   accentSession={accent,level,queue:L.selectAccentSentences(level,accent,aa.sentences,Math.floor(Math.random()*1e9)),
     idx:0,results:[],points:0,currentResult:null,transcript:'',listening:false,saidIt:false};
