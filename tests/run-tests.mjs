@@ -368,7 +368,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('map renders from islandStates + game copy', html.includes('L.islandStates(S)') && html.includes('Next step to Level') && html.includes('Everyone starts at Level 1'));
   ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
   const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
-  ok('service worker cache bumped to pawlevel-v16', sw.includes("pawlevel-v16"));
+  ok('service worker cache bumped to pawlevel-v17', sw.includes("pawlevel-v17"));
   const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
   const errors = [];
   class El {
@@ -529,13 +529,44 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('shadowing score + missing word', sh.pct === 86 && sh.missing.includes('a'));
   eq('shadowing perfect', L.shadowingScore('hello world', 'Hello, world!').pct, 100);
   ok('shadow sentence by level', L.shadowSentence(1) !== L.shadowSentence(10));
+
+  // Accent Training: UK/US, accuracy, retry best, points cap, merge.
+  eq('accent bank 60 sentences, 6 per level', L.ACCENT_SENTENCES.length, 60);
+  ok('accent bank levels 1-10 all present', [1,2,3,4,5,6,7,8,9,10].every(lv => L.ACCENT_SENTENCES.filter(x=>x.level===lv).length===6));
+  const ukSel = L.selectAccentSentences(3,'uk',5,7), usSel = L.selectAccentSentences(3,'us',5,7);
+  ok('accent select 5 at user level', ukSel.length===5 && ukSel.every(x=>x.level===3));
+  ok('accent UK lang + tip', ukSel.every(x=>x.lang==='en-GB') && ukSel.some(x=>x.tip.includes('UK:')));
+  ok('accent US lang + tip differs', usSel.every(x=>x.lang==='en-US') && usSel.some((x,i)=>x.tip!==ukSel[i].tip));
+  ok('accent tips have zh', ukSel.every(x=>x.zh && x.focusLabel));
+  eq('accent perfect 100 Excellent', L.accentScore('Thank you very much','thank you very much').pct, 100);
+  eq('accent band edges', [L.accentBand(90),L.accentBand(75),L.accentBand(60),L.accentBand(59)].join('|'), 'Excellent|Good|Getting there|Keep trying');
+  const acc1 = L.accentScore("I can't go",'I cannot go');
+  ok('accent contractions normalised', acc1.pct===100);
+  const acc2 = L.accentScore('The car is red','The cah is');
+  ok('accent close amber + missing red', acc2.words.some(w=>w.status==='close') && acc2.words.some(w=>w.status==='missing') && acc2.unclear.includes('red'));
+  let ast = {};
+  let r1 = L.recordAccentAttempt(ast,'accent-1-1','uk',60,'2026-12-27'); ast=r1.state;
+  let r2 = L.recordAccentAttempt(ast,'accent-1-1','uk',85,'2026-12-27'); ast=r2.state;
+  let r3 = L.recordAccentAttempt(ast,'accent-1-1','uk',70,'2026-12-27'); ast=r3.state;
+  ok('accent retry keeps best + improvement', r3.best===85 && r3.first===60 && r3.improvement===25 && r3.attempts===3);
+  ok('accent points +5 once at 75+', r1.points===0 && r2.points===5 && r3.points===0);
+  let capState={}; let capPoints=0;
+  for(let i=1;i<=7;i++){ const rr=L.recordAccentAttempt(capState,'accent-2-'+i,'us',90,'2026-12-27'); capState=rr.state; capPoints+=rr.points; }
+  eq('accent points daily cap 25', capPoints, 25);
+  const sum = L.accentSummary([{focusLabel:'th sound',best:50},{focusLabel:'r sound',best:90},{focusLabel:'th sound',best:70}]);
+  ok('accent summary avg/best/weakest', sum.average===70 && sum.best===90 && sum.weakestFocus==='th sound');
+  const mergedAccent = L.mergeProgress(
+    {accent:{choice:'uk',best:{'uk:accent-1-1':80},first:{'uk:accent-1-1':60},attempts:{'uk:accent-1-1':2},awarded:{'uk:accent-1-1':'2026-12-26'},sessions:1},updatedAt:100},
+    {accent:{choice:'us',best:{'uk:accent-1-1':90,'us:accent-1-1':75},first:{'uk:accent-1-1':60},attempts:{'uk:accent-1-1':3},awarded:{},sessions:2},updatedAt:200});
+  ok('accent merge keeps best/choice/awards', mergedAccent.accent.choice==='us' && mergedAccent.accent.best['uk:accent-1-1']===90 && mergedAccent.accent.attempts['uk:accent-1-1']===3 && mergedAccent.accent.awarded['uk:accent-1-1']==='2026-12-26' && mergedAccent.accent.sessions===2);
+  ok('accent mode premium gated', L.isModeLocked('speaking',{premium:false}) && !L.isModeLocked('speaking',{premium:true,trialEndsAt:Date.now()+86400000}));
   const teaser = L.premiumTeaser(bank);
   ok('premium teaser is L5 sample', teaser && teaser.level === 5 && teaser.options.length === 4);
   // static UI/worker/SEO checks
   const fs2 = require('node:fs');
   const html2 = fs2.readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
   ok('UI: listening speed label + slow rate', html2.includes('listeningRateLabel') && html2.includes('listeningSlowRate'));
-  ok('UI: challenge/plan/daily/speaking/faq', ['Share PawLevel','7-day plan','Daily Challenge','Speaking Shadowing','<h2>Questions</h2>','Privacy','Terms of use'].every(t => html2.includes(t)));
+  ok('UI: challenge/plan/daily/speaking/faq', ['Share PawLevel','7-day plan','Daily Challenge','Accent Training','<h2>Questions</h2>','Privacy','Terms of use'].every(t => html2.includes(t)));
   ok('UI: annual anchoring HK$33 save 43%', html2.includes('HK$33/mo') && html2.includes('save 43%'));
   ok('UI: worker endpoint live', html2.includes("const WORKER_ENDPOINT = 'https://pawlevel-api.s128302.workers.dev'"));
   ok('UI: FAQ JSON-LD', html2.includes('FAQPage'));
@@ -1130,6 +1161,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('UX: 48px targets + aria-current nav', htmlT.includes('min-height:48px') && htmlT.includes("aria-current"));
   ok('UX: answer state icon+word, quit confirms', htmlT.includes('✓ Correct') && htmlT.includes('✕ Your answer') && htmlT.includes('Quit this quest?'));
   ok('UX: home order hero>level>quests>map>points>account>questions', (()=>{const i=x=>htmlT.indexOf(x);return i('id="primaryCta"')<i('id="levelTitle"')&&i('id="levelTitle"')<i('Choose your quest')&&i('Choose your quest')<i('Your 10 game levels')&&i('Your 10 game levels')<i('How points work')&&i('How points work')<i('id="accountCard"')&&i('id="accountCard"')<i('<h2>Questions</h2>');})());
+  ok('UI: accent training entry UK/US + retry + fallback', ['Accent Training','UK accent','US accent','Choose your accent','Slow relisten','Try again','Accuracy = words the phone heard clearly','cannot hear your voice','I said it','Practice again'].every(x=>htmlT.includes(x)));
   ok('UI: placement unlocks nothing in code', htmlT.includes('Placement unlocks nothing') && !htmlT.includes('blendPlacement(S.rating'));
 }
 
