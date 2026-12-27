@@ -231,8 +231,11 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   eq('Ct case: L2 reached (not locked)', isl[1].state, 'reached');
   eq('Ct case: L3 current You are here', isl[2].state, 'current');
   ok('Ct case: L1-L3 none locked', isl.slice(0, 3).every(i => !i.locked));
-  ok('Ct case: current labelled provisional', isl[2].label.includes('You are here') && isl[2].label.includes('Provisional'));
+  ok('Ct case: current labelled still checking (no Provisional jargon)', isl[2].label.includes('You are here') && isl[2].label.includes('Still checking') && !isl[2].label.includes('Provisional'));
   eq('Ct case: L4 premium', isl[3].state, 'premium');
+  const freshIsl = L.islandStates({ rating: 490, ratedCount: 0, ratedBySkill: {}, unlockedLevel: 1, premium: false, checkpoints: {} });
+  ok('fresh user: free L2/L3 not shown locked', freshIsl[1].label.includes('Opens free') && !freshIsl[1].label.includes('🔒') && freshIsl[2].label === 'Not yet');
+  ok('fresh user: each Premium level names itself', freshIsl[4].reason === 'Level 5 needs Premium + Level-up test' && freshIsl[9].reason === 'Level 10 needs Premium + Level-up test');
   eq('auto-sync opens claimed island to L3 with evidence', L.autoSyncUnlocked(ctState).unlockedLevel, 3);
   ok('auto-sync needs minimal evidence', L.autoSyncUnlocked({ ...ctState, ratedCount: 3 }).unlockedLevel === 1);
   ok('auto-sync never demotes claimed island', L.autoSyncUnlocked({ rating: 500, ratedCount: 80, unlockedLevel: 3, premium: false }).unlockedLevel === 3);
@@ -365,7 +368,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('map renders from islandStates + game copy', html.includes('L.islandStates(S)') && html.includes('Next step to Level') && html.includes('Everyone starts at Level 1'));
   ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
   const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
-  ok('service worker cache bumped to pawlevel-v15', sw.includes("pawlevel-v15"));
+  ok('service worker cache bumped to pawlevel-v16', sw.includes("pawlevel-v16"));
   const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
   const errors = [];
   class El {
@@ -534,7 +537,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('UI: listening speed label + slow rate', html2.includes('listeningRateLabel') && html2.includes('listeningSlowRate'));
   ok('UI: challenge/plan/daily/speaking/faq', ['Share PawLevel','7-day plan','Daily Challenge','Speaking Shadowing','<h2>Questions</h2>','Privacy','Terms of use'].every(t => html2.includes(t)));
   ok('UI: annual anchoring HK$33 save 43%', html2.includes('HK$33/mo') && html2.includes('save 43%'));
-  ok('UI: worker endpoint config empty default', html2.includes("const WORKER_ENDPOINT = ''"));
+  ok('UI: worker endpoint live', html2.includes("const WORKER_ENDPOINT = 'https://pawlevel-api.s128302.workers.dev'"));
   ok('UI: FAQ JSON-LD', html2.includes('FAQPage'));
   ok('sitemap + robots exist', fs2.existsSync(new URL('../docs/sitemap.xml', import.meta.url)) && fs2.existsSync(new URL('../docs/robots.txt', import.meta.url)));
   const wl = fs2.readFileSync(new URL('../worker/waitlist.js', import.meta.url), 'utf8');
@@ -909,8 +912,8 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   vmA.runInContext(fsA.readFileSync(new URL('../docs/logic.js', import.meta.url),'utf8'), sbA);
   vmA.runInContext(fsA.readFileSync(new URL('../docs/questions.js', import.meta.url),'utf8'), sbA);
   vmA.runInContext(inlineA, sbA);
-  ok('UI account: launching soon + disabled Google button (no endpoint)',
-    elsA.accountCard.innerHTML.includes('Accounts launching soon') && elsA.accountCard.innerHTML.includes('disabled'));
+  ok('UI account: live endpoint shows enabled Google button',
+    elsA.accountCard.innerHTML.includes('Continue with Google') && !elsA.accountCard.innerHTML.includes('Accounts launching soon'));
   vmA.runInContext("authUser={name:'Test Learner',email:'learner@example.com',picture:''};authToken='t';syncStatus='synced';lastSyncAt=Date.now();renderAccount();", sbA);
   ok('UI account: signed-in shows name/email/synced/logout/delete',
     ['Test Learner','learner@example.com','Synced ✓','Sign out','Delete account'].every(t => elsA.accountCard.innerHTML.includes(t)));
