@@ -850,7 +850,8 @@
   }
 
   /* ===== Free vs Premium (simple rule) =====
-     Free: Level check + Daily Quest. Premium: everything else.
+     Free: Level check + Daily Quest + daily accent taster (3 sentences).
+     Premium: everything else + unlimited Accent Training.
      Trial counts as Premium. The Level-up test is not a mode. */
   const FREE_MODES = ['placement', 'daily'];
   const PREMIUM_MODES = ['review', 'quick', 'weak', 'hkfixer', 'phrasal', 'business',
@@ -858,6 +859,8 @@
   function modeAccess(mode, state, now) {
     const premium = isPremiumActive(state || {}, now) || !!((state && state.premium) && !(state && state.trialEndsAt));
     if (FREE_MODES.includes(mode)) return { mode, free: true, locked: false, premium };
+    if (mode === 'speaking') return { mode, free: !premium, taster: !premium, locked: false, premium,
+      reason: premium ? 'Premium: unlimited Accent Training' : 'Free taster today: 3 sentences' };
     if (mode === 'checkpoint') {
       const target = checkpointTargetLevel(state || {});
       return { mode, free: false, locked: !premium, premium, checkpointTarget: target,
@@ -1154,7 +1157,7 @@
       unclear: words.filter(w => w.status === 'wrong' || w.status === 'missing').map(w => w.target) };
   }
   function emptyAccentState(choice) {
-    return { choice: choice === 'us' ? 'us' : 'uk', best: {}, first: {}, attempts: {}, awarded: {}, sessions: 0 };
+    return { choice: choice === 'us' ? 'us' : 'uk', best: {}, first: {}, attempts: {}, awarded: {}, sessions: 0, tasterDate: null };
   }
   // Pure: returns {state, points, best, first, attempts, improvement}
   function recordAccentAttempt(state, sentenceId, accent, pct, dateStr) {
@@ -1162,7 +1165,7 @@
     const a = { choice: accent === 'us' ? 'us' : 'uk',
       best: Object.assign({}, prev.best), first: Object.assign({}, prev.first),
       attempts: Object.assign({}, prev.attempts), awarded: Object.assign({}, prev.awarded),
-      sessions: prev.sessions || 0 };
+      sessions: prev.sessions || 0, tasterDate: prev.tasterDate || null };
     const key = a.choice + ':' + sentenceId;
     if (a.first[key] === undefined) a.first[key] = pct;
     a.attempts[key] = (a.attempts[key] || 0) + 1;
@@ -1191,6 +1194,15 @@
       best: Math.max(...scored.map(r => r.best)), weakestFocus };
   }
 
+  const ACCENT_TASTER_SENTENCES = 3;
+  const ACCENT_PREMIUM_SENTENCES = 5;
+  function accentAccess(state, dateStr, now) {
+    const premium = isPremiumActive(state || {}, now) || !!((state && state.premium) && !(state && state.trialEndsAt));
+    const usedToday = !!(!premium && state && state.accent && dateStr && state.accent.tasterDate === dateStr);
+    return { premium, taster: !premium, usedToday,
+      sentences: premium ? ACCENT_PREMIUM_SENTENCES : usedToday ? 0 : ACCENT_TASTER_SENTENCES,
+      canStart: premium || !usedToday };
+  }
   function premiumTeaser(bank) { const q = bank.find(x => x.level === 5 && x.skill === 'HK Mistake Fixer') || bank.find(x => x.level === 5); return q ? { level: q.level, skill: q.skill, prompt: q.prompt, options: q.options } : null; }
 
 
@@ -1349,6 +1361,7 @@
         const newerAccent = (newer === b ? ab : aa) || aa || ab;
         const merged = emptyAccentState(newerAccent.choice);
         merged.sessions = Math.max(num(aa && aa.sessions), num(ab && ab.sessions));
+        merged.tasterDate = [aa && aa.tasterDate, ab && ab.tasterDate].filter(Boolean).sort().pop() || null;
         [aa, ab].forEach(src => {
           if (!src) return;
           Object.entries(src.best || {}).forEach(([k, v]) => { merged.best[k] = Math.max(num(merged.best[k]), num(v)); });
@@ -1381,5 +1394,5 @@
     return out;
   }
 
-  return { mergeProgress, GAME_START_RATING, LEVEL_MODEL_VERSION, placementRecord, applyPlacement, placementOf, migrateLevelModel, gameLevel, checkpointSpec, DAILY_MIX_SKILLS, FREE_MODES, PREMIUM_MODES, modeAccess, isModeLocked, DAILY_QUEST_SECONDS, dailyTimeBonus, formatCountdown, completeDailyQuestTimer, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, ACCENTS, ACCENT_FOCUS, ACCENT_SENTENCES, accentInfo, accentSentenceView, selectAccentSentences, accentWords, wordAlignment, accentBand, accentScore, emptyAccentState, recordAccentAttempt, accentSummary, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, PLACEMENT_QUESTIONS, PLACEMENT_START_LEVEL, PLACEMENT_SKILL_GROUPS, pointsForLevel, pointsLabel, POINTS_RULES, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
+  return { mergeProgress, GAME_START_RATING, LEVEL_MODEL_VERSION, placementRecord, applyPlacement, placementOf, migrateLevelModel, gameLevel, checkpointSpec, DAILY_MIX_SKILLS, FREE_MODES, PREMIUM_MODES, modeAccess, isModeLocked, DAILY_QUEST_SECONDS, dailyTimeBonus, formatCountdown, completeDailyQuestTimer, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, ACCENTS, ACCENT_FOCUS, ACCENT_SENTENCES, accentInfo, accentSentenceView, selectAccentSentences, accentWords, wordAlignment, accentBand, accentScore, emptyAccentState, recordAccentAttempt, accentSummary, accentAccess, ACCENT_TASTER_SENTENCES, ACCENT_PREMIUM_SENTENCES, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, PLACEMENT_QUESTIONS, PLACEMENT_START_LEVEL, PLACEMENT_SKILL_GROUPS, pointsForLevel, pointsLabel, POINTS_RULES, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
 });
