@@ -1069,6 +1069,96 @@
     linking: { label: 'linking words', uk: 'Join words smoothly: “an_apple”, “go_out”, “far_away” — a small r can join them.',
       us: 'Join words smoothly: “an_apple”, “go_out”, “pick_it_up”.', zh: '字同字連住讀，唔好逐個字停。' }
   };
+
+  // Coach layer: mouth position, minimal pair, home drill per focus sound.
+  const ACCENT_COACH = {
+    r: { sound:'r', mouth:'Lips relaxed. UK: let the word finish open, no r push. US: pull your tongue back and growl a tiny r.', mouthZh:'嘴唇放鬆。英式字尾唔好推 r；美式脷向後拉，輕輕讀出 r。', pair:['car (UK: cah)','car (US: carr)'], pairWords:['car','car'], pairAccents:['uk','us'], drill:'Say “car — cah” (UK) or “car — carr” (US) 5 times, slow then normal.' },
+    bath: { sound:'a (ah vs a)', mouth:'Open your mouth wide. UK: long “ah” from the back. US: short “a”, smile a little.', mouthZh:'口張大。英式長 ah；美式短 a，嘴角拉開少少。', pair:['bath','bat'], pairWords:['bath','bat'], drill:'Say “bath — bat — bath” 5 times. Feel long ah vs short a.' },
+    t: { sound:'t', mouth:'Tongue tip taps behind your top teeth. UK: clear tap. US middle t: very fast, almost d.', mouthZh:'脷尖輕掂上牙後面。英式清楚；美式中間 t 好快，近 d。', pair:['water (UK)','water (US)'], pairWords:['water','water'], pairAccents:['uk','us'], drill:'Say “water” slow with a clear t, then fast 5 times.' },
+    th: { sound:'th', mouth:'Tongue tip between your teeth, blow air out. Not s, not f. Feel air on your hand.', mouthZh:'脷尖放牙齒中間，吹氣出嚟。唔係 s，唔係 f。', pair:['think','sink'], pairWords:['think','sink'], drill:'Hand in front of mouth: “think — three — thanks” 5 times. Feel the air.' },
+    vw: { sound:'v / w', mouth:'v: top teeth touch bottom lip, buzz. w: round lips like blowing a candle, no teeth.', mouthZh:'v：上牙掂下唇，有震動。w：圓嘴吹蠟燭，唔掂牙。', pair:['very','berry'], pairWords:['very','berry'], drill:'Say “very — we — very — we” 5 times. Teeth for v, round lips for w.' },
+    final: { sound:'final sound', mouth:'Do not swallow the end. Close the word: lips or tongue must finish the last sound.', mouthZh:'唔好吞字尾。嘴唇或脷要完成最後一個音。', pair:['bag','back'], pairWords:['bag','back'], drill:'Say “good — bag — next — worked”, exaggerate the last sound 5 times.' },
+    lr: { sound:'l / r', mouth:'l: tongue tip touches the top. r: tongue does NOT touch, pull it back.', mouthZh:'l 脷尖掂上面；r 脷唔掂，向後拉。', pair:['light','right'], pairWords:['light','right'], drill:'Say “light — right — light — right” 5 times, slow.' },
+    stress: { sound:'stress', mouth:'One part is LOUD and long, the rest are small and fast. Clap on the loud part.', mouthZh:'一個部分大聲拉長，其他細聲快。拍手打重音。', pair:['PHO-to','pho-TO (wrong)'], pairWords:['photo','photo'], drill:'Clap and say the sentence, clap only on the BIG words, 3 times.' },
+    vowel: { sound:'long / short vowel', mouth:'Long vowel: stretch it, smile. Short vowel: quick and relaxed. Length is the difference.', mouthZh:'長元音拉長微笑；短元音短促放鬆。分別係長度。', pair:['sheep','ship'], pairWords:['sheep','ship'], drill:'Say “sheep — ship — leave — live” 5 times.' },
+    linking: { sound:'linking', mouth:'Do not stop between words. Let the last sound flow into the next word.', mouthZh:'字與字之間唔好停，最後個音流入下一個字。', pair:['an apple','an. apple. (choppy)'], pairWords:['an apple','an apple'], drill:'Say the sentence in one breath, slow, 3 times. No stops.' }
+  };
+  Object.keys(ACCENT_FOCUS).forEach(k => Object.assign(ACCENT_FOCUS[k], ACCENT_COACH[k]));
+  // Key-word sound spelling + IPA (UK / US where they differ).
+  const ACCENT_WORD_INFO = {
+    car:['KAH / KARR','kɑː','kɑːr'],near:['NEE-uh / NEER','nɪə','nɪr'],park:['PAHK / PARK','pɑːk','pɑːrk'],
+    thank:['THANGK','θæŋk'],brother:['BRUH-thuh','ˈbrʌðə','ˈbrʌðər'],think:['THINGK','θɪŋk'],three:['THREE','θriː'],
+    thousand:['THOW-zuhnd','ˈθaʊzənd'],author:['AW-thuh','ˈɔːθə','ˈɔːθər'],thanked:['THANGKT','θæŋkt'],
+    neither:['NY-thuh','ˈnaɪðə','ˈniːðər'],thought:['THAWT','θɔːt'],path:['PAHTH','pɑːθ','pæθ'],through:['THROO','θruː'],
+    thorough:['THUH-ruh','ˈθʌrə','ˈθɜːroʊ'],whether:['WETH-uh','ˈweðə','ˈweðər'],theory:['THEE-uh-ree','ˈθɪəri','ˈθiːəri'],
+    very:['VEH-ree','ˈveri'],we:['WEE','wiː'],live:['LIV','lɪv'],weather:['WETH-uh','ˈweðə','ˈweðər'],warm:['WAWM','wɔːm','wɔːrm'],
+    village:['VIL-ij','ˈvɪlɪdʒ'],villages:['VIL-ij-iz','ˈvɪlɪdʒɪz'],review:['ri-VYOO','rɪˈvjuː'],win:['WIN','wɪn'],
+    travelled:['TRAV-uhld','ˈtrævəld'],valuable:['VAL-yoo-uh-buhl','ˈvæljuəbəl'],worth:['WURTH','wɜːθ','wɜːrθ'],
+    every:['EV-ree','ˈevri'],voice:['VOYSS','vɔɪs'],vivid:['VIV-id','ˈvɪvɪd'],river:['RIV-uh','ˈrɪvə','ˈrɪvər'],
+    valley:['VAL-ee','ˈvæli'],advance:['ad-VAHNSS','ədˈvɑːns','ədˈvæns'],saturday:['SAT-uh-day','ˈsætədeɪ','ˈsætərdeɪ'],
+    danced:['DAHNST','dɑːnst','dænst'],laughed:['LAHFT','lɑːft','læft'],asked:['AH SKT','ɑːskt','æskt'],class:['KLAHSS','klɑːs','klæs'],
+    staff:['STAHF','stɑːf','stæf'],dance:['DAHNSS','dɑːns','dæns'],laugh:['LAHF','lɑːf','læf'],
+    water:['WAW-tuh / WAH-der','ˈwɔːtə','ˈwɔːtər'],better:['BET-uh / BED-er','ˈbetə','ˈbetər'],data:['DAY-tuh','ˈdeɪtə'],
+    rather:['RAH-thuh','ˈrɑːðə','ˈræðər'],drive:['DRYV','draɪv'],train:['TRAYN','treɪn'],early:['UR-lee','ˈɜːli','ˈɜːrli'],
+    morning:['MAW-ning','ˈmɔːnɪŋ','ˈmɔːrnɪŋ'],her:['HUH / HER','hɜː','hɜːr'],answer:['AHN-suh','ˈɑːnsə','ˈænsər'],
+    argue:['AH-gyoo','ˈɑːɡjuː','ˈɑːrɡjuː'],worked:['WURKT','wɜːkt','wɜːrkt'],argued:['AH-gyood','ˈɑːɡjuːd','ˈɑːrɡjuːd'],
+    northern:['NAW-thuhn','ˈnɔːðən','ˈnɔːrðərn'],harbour:['HAH-buh','ˈhɑːbə','ˈhɑːrbər'],weathered:['WETH-uhd','ˈweðəd','ˈweðərd'],
+    red:['RED','red'],bag:['BAG','bæɡ'],left:['LEFT','left'],final:['FY-nuhl','ˈfaɪnəl'],version:['VUR-zhuhn','ˈvɜːʃən','ˈvɜːrʒən'],
+    report:['ri-PAWT','rɪˈpɔːt','rɪˈpɔːrt'],structured:['STRUK-chuhd','ˈstrʌktʃəd','ˈstrʌktʃərd'],last:['LAHST','lɑːst','læst'],
+    draft:['DRAHFT','drɑːft','dræft'],lacked:['LAKT','lækt'],light:['LYT','laɪt'],right:['RYT','raɪt'],turn:['TURN','tɜːn','tɜːrn'],
+    please:['PLEEZ','pliːz'],learning:['LUR-ning','ˈlɜːnɪŋ','ˈlɜːrnɪŋ'],english:['ING-glish','ˈɪŋɡlɪʃ'],practice:['PRAK-tiss','ˈpræktɪs'],
+    regular:['REG-yoo-luh','ˈreɡjələ','ˈreɡjələr'],really:['REE-uh-lee','ˈrɪəli','ˈriːəli'],literary:['LIT-uh-ruh-ree','ˈlɪtərəri','ˈlɪtəreri'],
+    rhythm:['RITH-uhm','ˈrɪðəm'],relies:['ri-LYZ','rɪˈlaɪz'],meeting:['MEE-ting','ˈmiːtɪŋ'],friday:['FRY-day','ˈfraɪdeɪ'],
+    afternoon:['ahf-tuh-NOON','ˌɑːftəˈnuːn','ˌæftərˈnuːn'],reading:['REE-ding','ˈriːdɪŋ'],stress:['STRESS','stres'],
+    despite:['di-SPYT','dɪˈspaɪt'],outdoor:['OWT-daw','ˈaʊtdɔː','ˈaʊtdɔːr'],concert:['KON-suht','ˈkɒnsət','ˈkɑːnsərt'],
+    figures:['FIG-uhz','ˈfɪɡəz','ˈfɪɡjərz'],suggest:['suh-JEST','səˈdʒest'],gradual:['GRAJ-oo-uhl','ˈɡrædʒuəl'],
+    remarks:['ri-MAHKS','rɪˈmɑːks','rɪˈmɑːrks'],deliberately:['di-LIB-uh-ruht-lee','dɪˈlɪbərətli'],ambiguous:['am-BIG-yoo-uhs','æmˈbɪɡjuəs'],
+    originality:['uh-rij-uh-NAL-uh-tee','əˌrɪdʒəˈnæləti'],recombining:['ree-kuhm-BY-ning','ˌriːkəmˈbaɪnɪŋ'],influences:['IN-floo-uhn-siz','ˈɪnfluənsɪz'],
+    follow:['FOL-oh','ˈfɒloʊ'],up:['UP','ʌp'],pick:['PIK','pɪk'],aside:['uh-SYD','əˈsaɪd'],clear:['KLEE-uh','klɪə','klɪr'],
+    good:['GOOD','ɡʊd'],next:['NEKST','nekst'],cup:['KUP','kʌp'],small:['SMAWL','smɔːl'],flat:['FLAT','flæt'],
+    station:['STAY-shuhn','ˈsteɪʃən'],market:['MAH-kit','ˈmɑːkɪt','ˈmɑːrkɪt'],corner:['KAW-nuh','ˈkɔːnə','ˈkɔːrnər'],
+    glass:['GLAHSS','ɡlɑːs','ɡlæs'],tickets:['TIK-its','ˈtɪkɪts'],walk:['WAWK','wɔːk'],tomorrow:['tuh-MOR-oh','təˈmɒroʊ'],
+    city:['SIT-ee','ˈsɪti'],office:['OF-iss','ˈɒfɪs','ˈɔːfɪs'],time:['TYM','taɪm'],moved:['MOOVD','muːvd'],
+    coffee:['KOF-ee','ˈkɒfi','ˈkɔːfi'],evening:['EEV-ning','ˈiːvnɪŋ'],people:['PEE-puhl','ˈpiːpəl'],visited:['VIZ-i-tid','ˈvɪzɪtɪd'],
+    client:['KLY-uhnt','ˈklaɪənt'],expected:['ik-SPEK-tid','ɪkˈspektɪd'],lose:['LOOZ','luːz'],check:['CHEK','tʃek'],
+    carefully:['KEH-fuh-lee','ˈkeəfəli','ˈkerfəli'],aloud:['uh-LOWD','əˈlaʊd'],helps:['HELPS','helps'],rain:['RAYN','reɪn'],
+    continued:['kuhn-TIN-yood','kənˈtɪnjuːd'],planned:['PLAND','plænd'],readers:['REE-duhz','ˈriːdəz','ˈriːdərz'],warmly:['WAWM-lee','ˈwɔːmli','ˈwɔːrmli'],
+    north:['NAWTH','nɔːθ','nɔːrθ'],answer2:['AHN-suh','ˈɑːnsə'],practical:['PRAK-ti-kuhl','ˈpræktɪkəl'],solution:['suh-LOO-shun','səˈluːʃən'],
+    problem:['PROB-luhm','ˈprɒbləm','ˈprɑːbləm'],cold:['KOHLD','koʊld'],lesson:['LES-uhn','ˈlesən'],remembering:['ri-MEM-buh-ring','rɪˈmembərɪŋ'],
+    thorough2:['THUH-ruh','ˈθʌrə'],well:['WEL','wel'],improves:['im-PROOVZ','ɪmˈpruːvz'],recovery:['ri-KUV-uh-ree','rɪˈkʌvəri'],
+    argue2:['AH-gyoo','ˈɑːɡjuː'],forest:['FOR-ist','ˈfɒrɪst','ˈfɔːrɪst'],narrow:['NAR-oh','ˈnæroʊ'],heard:['HURD','hɜːd','hɜːrd'],
+    another:['uh-NUTH-uh','əˈnʌðə','əˈnʌðər'],chance:['CHAHNSS','tʃɑːns','tʃæns'],leads:['LEEDZ','liːdz'],decisions:['di-SIZH-uhnz','dɪˈsɪʒənz'],
+    culture:['KUL-chuh','ˈkʌltʃə','ˈkʌltʃər'],research:['ri-SURCH','rɪˈsɜːtʃ','rɪˈsɜːrtʃ'],strengthened:['STRENG-thuhnd','ˈstreŋθənd'],
+    rewarded:['ri-WAW-did','rɪˈwɔːdɪd','rɪˈwɔːrdɪd'],traveller:['TRAV-uh-luh','ˈtrævələ','ˈtrævələr'],clarity:['KLAR-uh-tee','ˈklærəti'],
+    first:['FURST','fɜːst','fɜːrst'],pause:['PAWZ','pɔːz'],release:['ri-LEESS','rɪˈliːs'],intent:['in-TENT','ɪnˈtent'],
+    severe:['si-VEE-uh','sɪˈvɪə','sɪˈvɪr'],winter:['WIN-tuh','ˈwɪntə','ˈwɪntər'],holds:['HOHLDZ','hoʊldz'],matter:['MAT-uh','ˈmætə','ˈmætər'],
+    advance2:['ad-VAHNSS','ədˈvɑːns'],involves:['in-VOLVZ','ɪnˈvɒlvz'],revision:['ri-VIZH-uhn','rɪˈvɪʒən'],short:['SHAWT','ʃɔːt','ʃɔːrt'],
+    sharp:['SHAHP','ʃɑːp','ʃɑːrp'],broke:['BROHK','broʊk'],awkward:['AWK-wuhd','ˈɔːkwəd','ˈɔːkwərd'],silence:['SY-luhnss','ˈsaɪləns'],
+    look:['LOOK','lʊk'],like:['LYK','laɪk'],tea:['TEE','tiː'],much:['MUCH','mʌtʃ'],see:['SEE','siː'],tell:['TEL','tel'],works:['WURKS','wɜːks','wɜːrks'],bank:['BANGK','bæŋk'],went:['WENT','went'],need:['NEED','niːd'],far:['FAH / FAR','fɑː','fɑːr'],left:['LEFT','left'],together:['tuh-GETH-uh','təˈɡeðə','təˈɡeðər'],put:['POOT','pʊt'],afresh:['uh-FRESH','əˈfreʃ'],book:['BOOK','bʊk']
+  };
+  const ACCENT_STOP = new Set(['the','a','an','i','we','you','he','she','it','they','is','are','was','were','to','of','in','on','at','and','or','for','with','my','your','his','her','our','their','this','that','will','would','can','could','please','me','him','them','us','be','been','has','have','had','do','does','did','than','then','so','as','by','from','into','about','after','before','again']);
+  const ACCENT_FOCUS_PATTERNS = { r:/r/, bath:/(bath|dance|ask|class|laugh|chance|rather|advance|saturday|staff|last)/,
+    t:/t/, th:/th/, vw:/[vw]/, final:/[bdɡgt]$|[bdgt]$/, lr:/[lr]/, stress:/.{6,}/, vowel:/(ee|ea|i)/, linking:/(ing|up|out|apple|aside|afresh)$/ };
+  function accentKeyWords(sentence) {
+    const words = String(sentence && sentence.text || '').toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(w => w && !ACCENT_STOP.has(w));
+    const pat = ACCENT_FOCUS_PATTERNS[sentence && sentence.focus] || /./;
+    let picked = [...new Set(words.filter(w => pat.test(w)))].slice(0, 3);
+    if (picked.length < 2) picked = [...new Set(picked.concat(words.slice().sort((a,b)=>b.length-a.length)))].slice(0, 3);
+    return picked.map(word => { const info = ACCENT_WORD_INFO[word] || [word.toUpperCase(), word, word];
+      return { word, respell: info[0], ipaUK: info[1], ipaUS: info[2] || info[1] }; });
+  }
+  function accentStressTokens(sentence) {
+    const keys = new Set(accentKeyWords(sentence).map(k => k.word));
+    return String(sentence && sentence.text || '').split(/\s+/).filter(Boolean).map(raw => {
+      const clean = raw.toLowerCase().replace(/[^a-z']/g, '');
+      return { word: raw, stressed: keys.has(clean) || (!ACCENT_STOP.has(clean) && clean.length >= 6) };
+    });
+  }
+  function accentMinimalPair(sentence, accent) {
+    const f = ACCENT_FOCUS[sentence && sentence.focus] || ACCENT_FOCUS.final;
+    return { pair: f.pair, pairWords: f.pairWords, pairAccents: f.pairAccents || [accent || 'uk', accent || 'uk'] };
+  }
+
   // 60 original sentences, 6 per level: [level, text, focus]
   const ACCENT_SENTENCE_ROWS = [
     [1,'I would like a cup of tea, please.','final'],[1,'The car is near the park.','r'],
@@ -1102,14 +1192,21 @@
     [10,'Whether the theory holds is another matter entirely.','th'],[10,'Every valuable advance involves risk, work and revision.','vw'],
     [10,'A short, sharp laugh broke the awkward silence.','bath'],[10,'Put aside the data and look at it afresh.','linking']
   ];
-  const ACCENT_SENTENCES = ACCENT_SENTENCE_ROWS.map((row, i) => ({
-    id: 'accent-' + row[0] + '-' + (i % 6 + 1), level: row[0], text: row[1], focus: row[2]
-  }));
+  const ACCENT_SENTENCES = ACCENT_SENTENCE_ROWS.map((row, i) => {
+    const base = { id: 'accent-' + row[0] + '-' + (i % 6 + 1), level: row[0], text: row[1], focus: row[2] };
+    base.keyWords = accentKeyWords(base);
+    base.minimalPair = accentMinimalPair(base, 'uk');
+    base.stress = accentStressTokens(base);
+    return base;
+  });
   function accentInfo(accent) { return ACCENTS[accent] || ACCENTS.uk; }
   function accentSentenceView(sentence, accent) {
     const a = accentInfo(accent), f = ACCENT_FOCUS[sentence.focus] || ACCENT_FOCUS.final;
     return Object.assign({}, sentence, { accent: a.id, lang: a.lang,
-      focusLabel: f.label, tip: f[a.id], zh: f.zh });
+      focusLabel: f.label, tip: f[a.id], zh: f.zh, sound: f.sound, mouth: f.mouth, mouthZh: f.mouthZh,
+      ukUsDiff: f.uk === f.us ? 'Same in UK and US for this sound.' : ('UK vs US: ' + f.uk + ' ' + f.us),
+      homeDrill: f.drill, keyWords: accentKeyWords(sentence),
+      minimalPair: accentMinimalPair(sentence, a.id), stress: accentStressTokens(sentence) });
   }
   function selectAccentSentences(level, accent, count, seed) {
     const lv = Math.max(1, Math.min(10, level || 1)), n = count || 5;
@@ -1194,19 +1291,71 @@
     return { state: out, points, best: a.best[key], first: a.first[key],
       attempts: a.attempts[key], improvement: a.best[key] - a.first[key] };
   }
+
+  function accentConfusion(target, heard, accent, focus) {
+    const t = target, h = heard || '';
+    if (!h) return { type:'missing', label:'“' + t + '” was not heard', fix:'Say every word. Slow down on “' + t + '”.' };
+    if (t === h) return null;
+    const thHeard = t.replace(/th/g, 's') === h || t.replace(/th/g, 'f') === h || t.replace(/th/g, 'd') === h || t.replace(/th/g, 't') === h || (t.includes('th') && /^[sfdt]/.test(h));
+    if (t.includes('th') && thHeard) return { type:'th', label:'Likely th → ' + h[0] + ': heard “' + h + '”, target “' + t + '”', fix:'Tongue between teeth, blow air: “' + t + '”. Not “' + h + '”.' };
+    if (t.startsWith('v') && /^[wfb]/.test(h)) return { type:'vw', label:'Likely v → ' + h[0] + ': heard “' + h + '”, target “' + t + '”', fix:'Top teeth on bottom lip and buzz: “' + t + '”.' };
+    if (t.startsWith('w') && h.startsWith('v')) return { type:'vw', label:'Likely w → v: heard “' + h + '”, target “' + t + '”', fix:'Round lips, no teeth: “' + t + '”.' };
+    if ((t.endsWith('r') || t.endsWith('re')) && accent === 'us' && (h === t.replace(/r$/, '') || ['cah','ka','fah','faw'].includes(h)))
+      return { type:'r-us', label:'Likely US r missing: heard “' + h + '”, target “' + t + '”', fix:'Pull tongue back, finish with r: “' + t + '”.' };
+    if ((t.endsWith('r') || t.endsWith('re')) && accent === 'uk' && (h === t + 'r' || /rr$/.test(h)))
+      return { type:'r-uk', label:'Likely UK r pronounced: heard “' + h + '”, target “' + t + '”', fix:'UK: let it finish open, no r push: “' + t + '”.' };
+    if (/[bdgt]$/.test(t) && (h === t.slice(0, -1) || t.startsWith(h))) return { type:'final', label:'Likely final sound dropped: heard “' + h + '”, target “' + t + '”', fix:'Finish the last sound clearly: “' + t + '”.' };
+    if ((t.includes('l') && h === t.replace('l','r')) || (t.includes('r') && h === t.replace('r','l')))
+      return { type:'lr', label:'Likely l / r mixed: heard “' + h + '”, target “' + t + '”', fix:'l touches the top, r does not: “' + t + '”.' };
+    const skeleton = w => w.replace(/[aeiou]/g, '');
+    if (skeleton(t) === skeleton(h) && t !== h) return { type:'vowel', label:'Likely vowel sound: heard “' + h + '”, target “' + t + '”', fix:'Stretch the vowel in “' + t + '” and listen again slow.' };
+    if (focus === 'bath') return { type:'bath', label:'Check the a sound: heard “' + h + '”, target “' + t + '”', fix:(accent === 'uk' ? 'UK long ah: “' : 'US short a: “') + t + '”.' };
+    if (focus === 't') return { type:'t', label:'Check the t sound: heard “' + h + '”, target “' + t + '”', fix:(accent === 'uk' ? 'UK clear t: “' : 'US soft fast t: “') + t + '”.' };
+    if (focus === 'stress') return { type:'stress', label:'Check stress: heard “' + h + '”, target “' + t + '”', fix:'Say the strong part of “' + t + '” louder and longer.' };
+    if (focus === 'linking') return { type:'linking', label:'Check linking: heard “' + h + '”, target “' + t + '”', fix:'Join “' + t + '” to the next word, no stop.' };
+    return { type:'unclear', label:'Heard “' + h + '”, target “' + t + '”', fix:'Listen slow, then say “' + t + '” alone.' };
+  }
+  function accentDiagnosis(target, heard, accent, sentence) {
+    const sent = sentence || { text: target, focus: 'final' };
+    const view = accentSentenceView(sent, accent || 'uk');
+    const score = accentScore(target, heard);
+    const earnedOf = w => w.status === 'correct' ? 1 : w.status === 'close' ? 0.6 : w.status === 'wrong' ? 0.2 : 0;
+    const wordsHeard = score.total ? Math.round(score.words.filter(w => w.status === 'correct').length / score.total * 100) : 0;
+    const clearSounds = score.total ? Math.round(score.words.reduce((a,w)=>a+earnedOf(w),0) / score.total * 100) : 0;
+    const keySet = new Set(view.keyWords.map(k => k.word));
+    const focusWords = score.words.filter(w => keySet.has(w.target));
+    const focusPool = focusWords.length ? focusWords : score.words;
+    const accentFocus = focusPool.length ? Math.round(focusPool.reduce((a,w)=>a+earnedOf(w),0) / focusPool.length * 100) : 0;
+    const issues = score.words.filter(w => w.status !== 'correct')
+      .map(w => Object.assign({ target: w.target, heard: w.heard, status: w.status, isFocus: keySet.has(w.target) },
+        accentConfusion(w.target, w.heard, view.accent, sent.focus) || {}));
+    const mainIssue = issues.find(i => i.isFocus) || issues[0] || null;
+    const goodWord = (focusWords.find(w => w.status === 'correct') || score.words.find(w => w.status === 'correct') || {}).target;
+    const good = goodWord ? 'Good: “' + goodWord + '” was clear.' : 'Good effort — the phone heard part of the sentence.';
+    const drillWord = mainIssue ? mainIssue.target : (view.keyWords[0] && view.keyWords[0].word) || '';
+    const coach = mainIssue
+      ? good + ' One main fix: ' + mainIssue.label + '. ' + mainIssue.fix + ' Drill: say “' + drillWord + '” alone 3 times, then the full sentence.'
+      : good + ' No main fix this time — every word was heard. Keep this ' + view.label + ' sound and try the next sentence.';
+    return { scores: { wordsHeard, clearSounds, accentFocus }, pct: score.pct, band: score.band,
+      words: score.words, extra: score.extra, issues, mainIssue, coach, good, drillWord,
+      weakWords: issues.map(i => i.target), focusLabel: view.focusLabel, sound: view.sound,
+      note: 'Phone recognition guide, not a phoneme exam. “Likely” means the heard word suggests this sound.' };
+  }
   function accentSummary(results) {
     const scored = (results || []).filter(r => typeof r.best === 'number');
-    if (!scored.length) return { count: 0, average: null, best: null, weakestFocus: null };
+    if (!scored.length) return { count: 0, average: null, best: null, weakestFocus: null, bySound: [], weakestSound: null, homeDrill: null, bestSentence: null };
     const byFocus = {};
-    scored.forEach(r => { (byFocus[r.focusLabel || r.focus] = byFocus[r.focusLabel || r.focus] || []).push(r.best); });
-    let weakestFocus = null, weakestAvg = Infinity;
-    Object.entries(byFocus).forEach(([f, xs]) => {
-      const avg = xs.reduce((s, x) => s + x, 0) / xs.length;
-      if (avg < weakestAvg) { weakestAvg = avg; weakestFocus = f; }
-    });
+    scored.forEach(r => { const k = r.focusLabel || r.focus; (byFocus[k] = byFocus[k] || { focus: r.focus, label: k, xs: [] }).xs.push(typeof r.focusScore === 'number' ? r.focusScore : r.best); });
+    const bySound = Object.values(byFocus).map(g => ({ focus: g.focus, label: g.label, count: g.xs.length,
+      average: Math.round(g.xs.reduce((a,x)=>a+x,0) / g.xs.length) })).sort((a,b)=>a.average-b.average);
+    const weakest = bySound[0] || null;
+    const bestRow = scored.slice().sort((a,b)=>b.best-a.best)[0];
     return { count: scored.length,
       average: Math.round(scored.reduce((s, r) => s + r.best, 0) / scored.length),
-      best: Math.max(...scored.map(r => r.best)), weakestFocus };
+      best: Math.max(...scored.map(r => r.best)), weakestFocus: weakest ? weakest.label : null,
+      bySound, weakestSound: weakest,
+      homeDrill: weakest && ACCENT_FOCUS[weakest.focus] ? ACCENT_FOCUS[weakest.focus].drill : null,
+      bestSentence: bestRow ? (bestRow.text || null) : null };
   }
 
   const ACCENT_PREMIUM_SENTENCES = 5;
@@ -1409,5 +1558,5 @@
     return out;
   }
 
-  return { mergeProgress, GAME_START_RATING, LEVEL_MODEL_VERSION, placementRecord, applyPlacement, placementOf, migrateLevelModel, gameLevel, checkpointSpec, DAILY_MIX_SKILLS, FREE_MODES, PREMIUM_MODES, modeAccess, isModeLocked, DAILY_QUEST_SECONDS, dailyTimeBonus, formatCountdown, completeDailyQuestTimer, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, ACCENTS, ACCENT_FOCUS, ACCENT_SENTENCES, accentInfo, accentSentenceView, selectAccentSentences, accentWords, wordAlignment, accentBand, accentScore, emptyAccentState, recordAccentAttempt, accentSummary, accentAccess, ACCENT_PREMIUM_SENTENCES, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, PLACEMENT_QUESTIONS, PLACEMENT_START_LEVEL, PLACEMENT_PRIOR_RATING, PLACEMENT_PRIOR_SD, PLACEMENT_SKILL_GROUPS, pointsForLevel, pointsLabel, POINTS_RULES, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
+  return { mergeProgress, GAME_START_RATING, LEVEL_MODEL_VERSION, placementRecord, applyPlacement, placementOf, migrateLevelModel, gameLevel, checkpointSpec, DAILY_MIX_SKILLS, FREE_MODES, PREMIUM_MODES, modeAccess, isModeLocked, DAILY_QUEST_SECONDS, dailyTimeBonus, formatCountdown, completeDailyQuestTimer, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, ACCENTS, ACCENT_FOCUS, ACCENT_SENTENCES, accentInfo, accentSentenceView, selectAccentSentences, accentWords, wordAlignment, accentBand, accentScore, accentDiagnosis, accentConfusion, accentKeyWords, accentStressTokens, accentMinimalPair, emptyAccentState, recordAccentAttempt, accentSummary, accentAccess, ACCENT_PREMIUM_SENTENCES, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, PLACEMENT_QUESTIONS, PLACEMENT_START_LEVEL, PLACEMENT_PRIOR_RATING, PLACEMENT_PRIOR_SD, PLACEMENT_SKILL_GROUPS, pointsForLevel, pointsLabel, POINTS_RULES, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
 });
