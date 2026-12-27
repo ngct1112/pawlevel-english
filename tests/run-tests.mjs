@@ -369,7 +369,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('map renders from islandStates + game copy', html.includes('L.islandStates(S)') && html.includes('Next step to Level') && html.includes('Everyone starts at Level 1'));
   ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
   const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
-  ok('service worker cache bumped to pawlevel-v19', sw.includes("pawlevel-v19"));
+  ok('service worker cache bumped to pawlevel-v20', sw.includes("pawlevel-v20"));
   const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
   const errors = [];
   class El {
@@ -387,6 +387,13 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   const views = ['home','play','notebook','progress','league','premium'].map(v => { const e = new El('view-' + v); els['view-' + v] = e; return e; });
   const navBtns = ['home','notebook','progress','league','premium'].map(v => { const e = new El(); e.dataset.view = v; return e; });
   const store = {};
+  const mockRecs = [];
+  class MockSpeechRecognition {
+    constructor() { this.started = false; this.stopped = false; this.aborted = false; mockRecs.push(this); }
+    start() { this.started = true; }
+    stop() { this.stopped = true; }
+    abort() { this.aborted = true; }
+  }
   const sandbox = {
     console: { log: () => {}, error: (...a) => errors.push(a.join(' ')) },
     document: {
@@ -399,6 +406,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
     navigator: {},
     location: { protocol: 'file:', search: '', href: 'file:///index.html' },
     speechSynthesis: { cancel() {}, speak() {} },
+    SpeechRecognition: MockSpeechRecognition,
     SpeechSynthesisUtterance: class { constructor(t) { this.text = t; } },
     confirm: () => true,
     setTimeout, clearTimeout, URL, URLSearchParams, Blob,
@@ -492,6 +500,79 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('UI premium accent starts 5 sentences with listen', vm.runInContext('accentSession && accentSession.queue.length', sandbox) === 5 && qa().includes('Sentence 1 of 5') && qa().includes('Listen'));
   sandbox.startAccentSession(); // Practice again: unlimited, no daily cap
   ok('UI premium accent unlimited repeat session', vm.runInContext('accentSession && accentSession.queue.length', sandbox) === 5 && qa().includes('Sentence 1 of 5'));
+  // Premium order by attractiveness (Ct): home cards + comparison table.
+  vm.runInContext('renderAll();', sandbox);
+  const premiumOrder = ['Accent Training','HK Mistake Fixer','Phrasal Verb Power','Mistake Review','Weak-Spot Training','Listening Sprint','Business English','Daily Challenge','Quick 5'];
+  const cardIdx = premiumOrder.map(n => els.modeGridMore.innerHTML.indexOf(n));
+  ok('UI premium cards ordered by attractiveness', cardIdx.every((v,i) => v >= 0 && (i === 0 || v > cardIdx[i-1])));
+  ok('UI free cards Daily Quest then Check My Level, no premium modes',
+    els.modeGrid.innerHTML.indexOf('Daily Quest') >= 0 &&
+    els.modeGrid.innerHTML.indexOf('Daily Quest') < els.modeGrid.innerHTML.indexOf('Check My Level') &&
+    premiumOrder.every(n => !els.modeGrid.innerHTML.includes(n)));
+  const cmpStart = html.indexOf('<table class="compare">');
+  const compareHtml = html.slice(cmpStart, html.indexOf('</table>', cmpStart));
+  const cmpIdx = premiumOrder.map(n => compareHtml.indexOf(n));
+  ok('UI premium comparison ordered by attractiveness', cmpIdx.every((v,i) => v >= 0 && (i === 0 || v > cmpIdx[i-1])));
+  // Speaking must always stop (Ct bug): mock recognition lifecycle.
+  const recResult = (t, isFinal) => { const r = [{ transcript: t }]; r.isFinal = isFinal; return r; };
+  sandbox.startSpeaking(); sandbox.startAccentSession();
+  const targetText = vm.runInContext('accentSession.queue[0].text', sandbox);
+  sandbox.recordAccent();
+  let rec = mockRecs[mockRecs.length - 1];
+  ok('UI accent recording shows big red Stop + auto-stop copy',
+    rec.started && vm.runInContext('accentSession.listening', sandbox) === true &&
+    qa().includes('⏹ Stop') && qa().includes('btn danger') && qa().includes('Tap Stop when done') && qa().includes('Auto-stop in'));
+  const recCountBeforeDouble = mockRecs.length;
+  sandbox.recordAccent(); // double-start guard
+  ok('UI accent double-start guarded', mockRecs.length === recCountBeforeDouble && vm.runInContext('accentSession.listening', sandbox) === true);
+  rec.onresult({ resultIndex: 0, results: [recResult(targetText, false)] }); // interim only, no final
+  sandbox.stopAccentRecording(); // user taps Stop
+  ok('UI accent user Stop calls rec.stop()', rec.stopped === true);
+  rec.onend();
+  ok('UI accent user Stop scores interim transcript, not stuck',
+    vm.runInContext('accentSession.listening', sandbox) === false &&
+    vm.runInContext('accentSession.currentResult && accentSession.currentResult.score.pct', sandbox) === 100 &&
+    qa().includes('Accuracy: 100%') && !qa().includes('⏹ Stop'));
+  rec.onend(); // late onend is a no-op, no double score
+  ok('UI accent late onend no double-score', vm.runInContext('accentSession.currentResult.score.pct', sandbox) === 100);
+  // Error clears listening with a clear retry message.
+  sandbox.recordAccent(); rec = mockRecs[mockRecs.length - 1];
+  rec.onerror({ error: 'no-speech' });
+  ok('UI accent error clears listening + retry message',
+    vm.runInContext('accentSession.listening', sandbox) === false &&
+    qa().includes('did not hear') && qa().includes('Try again') && !qa().includes('⏹ Stop'));
+  rec.onend();
+  ok('UI accent onend after error not stuck', vm.runInContext('accentSession.listening', sandbox) === false);
+  // Stop with nothing heard: clear message, no fake score.
+  sandbox.recordAccent(); rec = mockRecs[mockRecs.length - 1];
+  sandbox.stopAccentRecording(); rec.onend();
+  ok('UI accent stop with no speech: message, no score, not stuck',
+    vm.runInContext('accentSession.listening', sandbox) === false &&
+    vm.runInContext('accentSession.currentResult', sandbox) === null && qa().includes('did not hear'));
+  // Auto-stop timeout: capture the scheduled timer and fire it.
+  const realSetTimeout = sandbox.setTimeout; const capturedTimers = [];
+  sandbox.setTimeout = (fn, ms, ...a) => { capturedTimers.push({ fn, ms }); return realSetTimeout(fn, ms, ...a); };
+  sandbox.recordAccent(); rec = mockRecs[mockRecs.length - 1];
+  sandbox.setTimeout = realSetTimeout;
+  const autoTimer = capturedTimers.find(t => t.ms >= 6000 && t.ms <= 10000);
+  ok('UI accent auto-stop timer scheduled 6-10s', !!autoTimer &&
+    vm.runInContext('accentSession.listenSeconds', sandbox) >= 6 &&
+    vm.runInContext('accentSession.listenSeconds', sandbox) <= 10);
+  rec.onresult({ resultIndex: 0, results: [recResult(targetText, false)] });
+  autoTimer.fn(); // timeout fires -> stopAccentRecording('timeout')
+  ok('UI accent auto-stop calls rec.stop()', rec.stopped === true);
+  rec.onend();
+  ok('UI accent auto-stop scores + not stuck',
+    vm.runInContext('accentSession.listening', sandbox) === false &&
+    vm.runInContext('accentSession.currentResult && accentSession.currentResult.score.pct', sandbox) === 100);
+  // Abort on home / next: mic killed, no stuck state.
+  sandbox.recordAccent(); rec = mockRecs[mockRecs.length - 1];
+  sandbox.showView('home');
+  ok('UI accent home aborts recording', rec.aborted === true && vm.runInContext('accentSession.listening', sandbox) === false);
+  sandbox.startSpeaking(); sandbox.startAccentSession(); sandbox.recordAccent();
+  rec = mockRecs[mockRecs.length - 1];
+  sandbox.nextAccent();
+  ok('UI accent next aborts recording', rec.aborted === true && vm.runInContext('accentSession.listening', sandbox) === false && qa().includes('Sentence 2 of 5'));
   if (errors.length) console.log('Render errors captured:', errors);
   eq('zero render errors across all UI paths (catches undefined-var crashes)', errors.length, 0);
 }
@@ -1170,7 +1251,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('UI: daily timer + bonus copy', ['sessionTimer','Finish fast = time bonus +30 / +20 / +10 points','Time up — finish for points, no time bonus','⏱️ Time bonus +'].every(x => htmlT.includes(x)));
   ok('UI: locked mode cards', htmlT.includes('🔒 Premium') && htmlT.includes('openPremiumModes') && htmlT.includes('L.modeAccess(m[0],S)'));
   ok('UI: free/premium simple copy', htmlT.includes('Free: Level check + Daily Quest only. Premium: everything else.'));
-  ok('UI: Premium page/comparison/FAQ list Accent Training as Premium', htmlT.includes('Accent Training is a Premium feature') && htmlT.includes('UK or US · accuracy % · relisten + retry · unlimited 5-sentence training') && htmlT.includes('including 🗣️ Accent Training — choose UK or US, see your accuracy %'));
+  ok('UI: Premium page/comparison/FAQ list Accent Training as Premium', htmlT.includes('Accent Training is a Premium feature') && htmlT.includes('UK or US · accuracy % · relisten + retry · unlimited 5-sentence training') && htmlT.includes('🗣️ Accent Training (UK or US, accuracy %, relisten + retry) · HK Mistake Fixer · Phrasal Verb Power · Mistake Review'));
   ok('UI: no old test name in user copy (internal state keys allowed)', !/Checkpoint/.test(htmlT) && !/ checkpoint[\s.,:;!?')\]]/.test(htmlT));
   ok('UI: Level-up test FAQ simple', htmlT.includes('What is the Level-up test?') && htmlT.includes('A short exam to open the next level. Not a daily mode.'));
   ok('UI: Levels 2-3 open automatically copy', htmlT.includes('Levels 2–3 open automatically'));
