@@ -57,7 +57,7 @@ Two level numbers, kept separate everywhere in the UI:
 - **Adaptive difficulty mix** (`adaptiveMix`, quota-tested): every normal quest is **~60% at your per-skill level, ~25% stretch (+1 level, within plan cap), ~15% one level below / review / weak-skill**, ordered as a ramp (stretch last), drawn under the strict no-repeat policy below. Simulated per 10 questions: **L1 free = 7×L1 + 3×L2; L3 free = 1×L2 + 9×L3** (stretch would be Premium L4, so slots fill with hardest L3 and the UI says so); **L6 Premium = 1×L5 + 6×L6 + 3×L7**. As rating rises, question level rises; easy farming earns no rating gain. Home shows **“🧗 How to climb”** in simple words (early: level points + answers x/10, Levels 2–3 open automatically).
 - Game score can fall; sustained low evidence shows “recalibrating” rather than instant island demotion. Placement never seeds game score.
 
-**Honest limits:** PawLevel estimates vocabulary, grammar, listening and reading. **Speaking and writing are not yet assessed**, so the level is receptive + grammar/vocab based until those launch. It is **not an official CEFR exam**; the estimate sharpens as rated evidence grows.
+**Honest limits:** PawLevel estimates vocabulary, grammar, listening and reading. **Writing is not yet assessed; Accent Training accuracy is a guide (words the phone heard clearly), not a level assessment**, so the level is receptive + grammar/vocab based until those launch. It is **not an official CEFR exam**; the estimate sharpens as rated evidence grows.
 
 ### No-repeat policy — fresh questions first (strict)
 
@@ -93,7 +93,7 @@ Two level numbers, kept separate everywhere in the UI:
 
 ### Modes
 
-**Free: Level check + Daily Quest.** That is exactly two things: 🎯 Find My Level (15 adaptive questions) and 📅 Daily Quest (10 mixed-type questions, 5:00 timer bonus). **🔒 Premium: everything else** — Mistake Review · HK Mistake Fixer · Phrasal Verb Power · Quick 5 · Weak-Spot · Listening Sprint · Business · Daily Challenge · Speaking · game Levels 4–10. The 🏁 Level-up test is not in this list; it only appears in How to climb when ready. Locked cards show 🔒 Premium and open the Premium page; trial unlocks everything.
+**Free: Level check + Daily Quest.** That is exactly two things: 🎯 Find My Level (15 adaptive questions) and 📅 Daily Quest (10 mixed-type questions, 5:00 timer bonus). **🔒 Premium: everything else** — Mistake Review · HK Mistake Fixer · Phrasal Verb Power · Quick 5 · Weak-Spot · Listening Sprint · Business · Daily Challenge · Accent Training · game Levels 4–10. The 🏁 Level-up test is not in this list; it only appears in How to climb when ready. Locked cards show 🔒 Premium and open the Premium page; trial unlocks everything.
 
 ### Ranking — honest preview
 
@@ -124,7 +124,7 @@ Cloudflare D1 (free)       users / sessions (hashed) / auth_codes / progress / s
 
 - **Wired, not active until deployed:** accounts/sync. Ct follows `worker/DEPLOY.md` (Google OAuth client + D1 + Worker + secrets), shares the Worker URL + Client ID, We set `WORKER_ENDPOINT`. The front end works fully as guest without it.
 - **Active + verified locally:** the whole offline app, tests, local serving.
-- **Not integrated:** real leaderboard, payments/Premium checkout, push (speaking shadowing beta uses browser recognition where available, no rating credit) — labelled honestly in-app. Accounts store email/name/picture + progress only; delete-account removes cloud data.
+- **Not integrated:** real leaderboard, payments/Premium checkout, push (Accent Training uses browser speech recognition where available, points only, no rating credit) — labelled honestly in-app. Accounts store email/name/picture + progress only; delete-account removes cloud data.
 - Azure equivalent if preferred: Static Web Apps (page) + Functions (endpoint) + Key Vault (secret).
 
 ### Deploy free (when Ct decides)
@@ -220,7 +220,7 @@ Verdict: the learning core (HK wedge + English estimate + game climb + mistake m
 | Feedback + analytics | ✅ Fixed — in-app feedback box, premium exit survey (price/speaking/accounts…), funnel events (trial/challenge/install/speaking) + export; worker-ready submission |
 | Curriculum paths | ✅ Fixed — goal-based weekly path card (Workplace/Daily/Exam/Travel) |
 | Premium content preview | ✅ Fixed — blurred Level 5 sample teaser, honest label |
-| Speaking practice | ✅ Beta — shadowing with TTS + browser speech recognition where available, word-match score, **no rating credit**, honest unsupported message |
+| Accent Training | ✅ Premium — choose UK (en-GB) or US (en-US), 5 sentences at your game level from a 60-sentence bank, focus-sound tips EN+中文, listen/slow relisten unlimited, speak with browser recognition, per-word accuracy % + band, retry keeps best, +5 Paw Points at 75%+ once per sentence per day (max 25/day), **no game-level rating change**, honest listen-and-shadow fallback with no fake score where recognition is unsupported |
 | Payments (Stripe/Apple/Google) | ⏳ **Ct decision** — provider, HK business/tax setup, refund policy. No fake checkout until then |
 | Accounts + cross-device sync | ✅ **Built (Phase 1)** — Google sign-in, D1 progress sync with never-lose merge, delete account. **Needs Ct to deploy** per `worker/DEPLOY.md` (free); real leagues still roadmap |
 | App Store / Play Store presence | ⏳ **Ct decision** — developer accounts cost money (Apple US$99/yr); PWA install covers validation |
