@@ -327,7 +327,7 @@ body.dark .toast{background:#f8fafc;color:#0f172a}.toast.show{opacity:1;transfor
 'use strict';
 const L = window.PawLevelLogic, BANK = window.PawLevelBank.bank;
 const KEY = 'pawLevelEnglishV1';
-const WORKER_ENDPOINT = ''; // Ct: paste deployed pawlevel-api Worker URL here (e.g. https://pawlevel-api.<account>.workers.dev) to activate Google accounts + sync + waitlist/feedback. Empty = honest guest/local-only mode.
+const WORKER_ENDPOINT = 'https://pawlevel-api.s128302.workers.dev'; // Google accounts + progress sync live (Cloudflare Worker + D1)
 const AUTH_KEY = 'pawLevelAuthV1';
 let authToken = null, authUser = null, authExpiresAt = null, authVersion = 0;
 let syncStatus = 'guest', lastSyncAt = null, syncPending = false, syncTimer = null, syncInFlight = false, syncDirty = false;
@@ -380,8 +380,8 @@ function showView(v){ document.querySelectorAll('.view').forEach(x=>x.classList.
   safeRender('renderAll',renderAll); }
 
 const MODES=[
- ['daily','🌅','Daily Quest','10 mixed questions · 5:00 · bonus +30'],
- ['placement','🎯','Check My Level','15 questions · 3 min · English estimate'],
+ ['daily','🌅','Daily Quest','10 questions · 5:00 timer · +30 bonus pts'],
+ ['placement','🎯','Check My Level','15 questions · 3 min · estimate only'],
  ['hkfixer','<span class="hk-badge big-hk">HK</span>','HK Mistake Fixer','10 questions · 3 min · fix HK traps'],
  ['phrasal','🚀','Phrasal Verb Power','10 questions · 3 min · real native phrases'],
  ['review','📓','Mistake Review','Review saved mistakes until beaten'],
@@ -389,11 +389,11 @@ const MODES=[
  ['weak','🎯','Weak-Spot Training','10 questions · 3 min · weakest skills'],
  ['listening','🎧','Listening Sprint','8 questions · 3 min · speed by level'],
  ['business','💼','Business English','10 questions · 3 min · emails and meetings'],
- ['dailychallenge','📅','Daily Challenge','5 questions · 2 min · +50 bonus'],
+ ['dailychallenge','📅','Daily Challenge','5 questions · 2 min · +50 bonus pts'],
  ['speaking','🗣️','Speaking Shadowing (beta)','1 sentence · 1 min · practice only']
 ];
 function modeLevelLabel(mode){ const tl=L.trueLevel(S); const lv=tl.playableLevel; const cap=S.premium?10:L.FREE_LEVEL_CAP;
-  if(mode==='placement') return 'Checks Levels 1–10';
+  if(mode==='placement') return 'Checks Levels 1–10 · unlocks nothing';
   if(mode==='review') return 'Your saved mistake levels';
   const lo=Math.max(1,lv-1), hi=Math.min(cap,lv+1);
   return 'For your Level '+lv+' · questions Level '+(lo===hi?lo:lo+'–'+hi); }
@@ -415,7 +415,7 @@ function renderAllInner(){
   const db=$('dataBanner'); if(db){ const fix=S.levelFixNoticePending?'<div class="banner">🐾 <b>We fixed levels:</b> placement = your English estimate. Game starts at Level 1. Points and mistakes kept. <button class="btn small" onclick="dismissLevelFix()">Got it</button></div>':'';
     const stale=S.totalAnswered>=20&&(!S.lastExportAt||Date.now()-S.lastExportAt>7*86400000);
     db.innerHTML=fix+((stale&&!authUser)?'<div class="summit-msg">💾 <b>Your progress lives only in this browser.</b> Clearing browser data would erase your level, streak and mistakes. <button class="btn small blue" onclick="exportProgress()">⬇ Back up my progress</button> <button class="btn small ghost" onclick="downloadReminder()">📅 Daily reminder</button></div>':''); }
-  const pc=$('primaryCta'); if(pc){ pc.textContent='▶ Start Daily Quest · Level '+L.trueLevel(S).playableLevel+' · 5:00'; }
+  const pc=$('primaryCta'); if(pc){ pc.textContent='▶ Start Daily Quest · Level '+L.trueLevel(S).playableLevel+' · 5:00 timer'; }
   $('soundBtn').textContent = S.sound ? '🔊' : '🔇';
   const sync=L.autoSyncUnlocked(S); if(sync.changed){ S.unlockedLevel=sync.unlockedLevel; save(); }
   const tl = L.trueLevel(S);
@@ -463,7 +463,7 @@ function renderAllInner(){
     : '<button class="btn small" onclick="primaryAction()">Play Daily Quest to climb</button>';
   $('levelMap').innerHTML = L.islandStates(S).map(isl=>{
     const l=L.LEVELS[isl.level-1]; const band=L.ratingBand(isl.level);
-    const nodeIcon=isl.locked?'🔒':l.icon;
+    const nodeIcon=isl.state==='premium'?'🔒':l.icon;
     return `<div class="island" onclick="islandTap(${isl.level})" role="button" tabindex="0" onkeydown="if(event.key==='Enter')islandTap(${isl.level})" aria-label="Level ${isl.level} ${isl.name} ${isl.label}"><div class="node ${isl.locked?'locked':''} ${isl.current?'current':''}" style="background:${l.color}">${nodeIcon}</div>
     <div class="island-label">Level ${isl.level} · ${isl.name} ${isl.state==='premium'?'<span class="premium-badge">🔒 Premium</span>':''}<small>${isl.label} · ${isl.title}</small><small>${esc(isl.reason)}</small></div></div>`;
   }).join('');
@@ -1053,7 +1053,8 @@ function enableReviewReminders(){ track('notification_optin_click'); save();
 function planCardHtml(){ const plan=L.personalisedPlan(S);
   return '<details class="faq"><summary>🗺️ Your personalised 7-day plan</summary>'+plan.days.map(d=>'<p class="mini">• '+esc(d)+'</p>').join('')+'</details>'; }
 function renderPlan(){ const el=$('planCard'); if(el){ const plan=L.personalisedPlan(S); const wg=L.weeklyGoalProgress(S.weeklyScore,S.weeklyGoal);
-    el.innerHTML='<h3>Your focus this week</h3><p class="sub">Goal: <b>'+esc(plan.goal)+'</b> · Focus: <b>'+plan.focus.map(esc).join(' · ')+'</b> · Weakest: <b>'+esc(plan.weakest.skill)+'</b></p>'
+    const fresh=!(S.totalAnswered>0)&&!(S.ratedCount>0);
+    el.innerHTML='<h3>Your focus this week</h3>'+(fresh?'<p class="sub">Play your first Daily Quest — then Paw can show your focus and weakest skill. No guessing before you answer.</p>':'<p class="sub">Goal: <b>'+esc(plan.goal)+'</b> · Focus: <b>'+plan.focus.map(esc).join(' · ')+'</b> · Weakest: <b>'+esc(plan.weakest.skill)+'</b></p>')
       +'<p class="mini">Weekly goal: <b>'+wg.score+'/'+wg.goal+' points ('+wg.pct+'%)</b>'+(wg.remaining?' · '+wg.remaining+' points to go':' · done')+'</p><div class="progress"><i style="width:'+wg.pct+'%"></i></div>'
       +'<details class="faq"><summary>See my 7-day plan</summary>'+plan.days.map(d=>'<p class="mini">• '+esc(d)+'</p>').join('')+'</details>'; }
   const wb=$('weeklyGoalBox'); if(wb){ const wg2=L.weeklyGoalProgress(S.weeklyScore,S.weeklyGoal);
