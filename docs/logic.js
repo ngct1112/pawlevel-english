@@ -401,25 +401,38 @@
   function ratingToLevel(rating) { return levelForRating(rating || 490); }
 
   // Placement: 15 questions, true adaptive staircase. Starts at Level 5.
-  // Q1-6 move +-2 levels (find the range fast), then +-1 to converge, final
-  // questions confirm at the estimate and one above. Estimate = maximum
-  // likelihood rating under the same 3PL model (25% guessing floor), so a
-  // strong user is not dragged down by easy questions and a weak user is
-  // not flattered by them. Simulation-tested: personas at true L2/L4/L6/L8
-  // land on median L2/L4/L6/L8, ~90%+ within one level.
+  // Q1-6 move +-2 levels (find the range fast), then +-1 to converge. The
+  // final three confirm at the current estimate, then one level above twice,
+  // so a high estimate must survive harder questions. The estimate is a
+  // posterior mode under the same 3PL model (25% guessing floor) with a
+  // normal shrinkage prior centred on Level 5 (sd 360 rating points): with
+  // only 15 answers, extreme ratings need overwhelming evidence. Level 10
+  // (C2) additionally requires >=13/15 correct, >=3 correct at Levels 9-10,
+  // and a prior-adjusted rating inside the Level 10 band; otherwise the
+  // estimate is capped at Level 9. Symmetrically, Level 1 requires <=2/15
+  // correct, >=3 wrong at Levels 1-2, and a rating in the Level 1 band.
   const PLACEMENT_QUESTIONS = 15;
   const PLACEMENT_START_LEVEL = 5;
+  const PLACEMENT_PRIOR_RATING = ratingBand(5).mid; // 1210
+  const PLACEMENT_PRIOR_SD = 360;
   function placementEstimate(answers) {
     if (!answers || !answers.length) return { level: 1, cefr: 'A1', perSkill: {}, confidence: 0, rating: 490, provisional: true, correct: 0, total: 0, weakestSkill: null };
-    let bestRating = ratingBand(PLACEMENT_START_LEVEL).mid, bestLL = -Infinity;
+    let bestRating = PLACEMENT_PRIOR_RATING, bestLL = -Infinity;
     for (let r = RATING_MIN; r <= RATING_MAX; r += 5) {
-      let ll = 0;
+      // Bayesian shrinkage: log prior for N(Level 5 mid, 360^2).
+      let ll = -0.5 * Math.pow((r - PLACEMENT_PRIOR_RATING) / PLACEMENT_PRIOR_SD, 2);
       for (const a of answers) { const p = expectedScore(r, a.level); ll += a.correct ? Math.log(p) : Math.log(1 - p); }
       if (ll > bestLL) { bestLL = ll; bestRating = r; }
     }
-    // Cap extremes: 15 questions cannot prove the very top/bottom of the scale.
-    const rating = Math.max(450, Math.min(2150, bestRating));
-    const level = ratingToLevel(rating);
+    let rating = Math.max(450, Math.min(2150, bestRating));
+    let level = ratingToLevel(rating);
+    const correctCount = answers.filter(a => a.correct).length;
+    const highCorrect = answers.filter(a => a.correct && a.level >= 9).length;
+    const lowWrong = answers.filter(a => !a.correct && a.level <= 2).length;
+    const level10Evidence = correctCount >= 13 && highCorrect >= 3 && rating >= ratingBand(10).lo;
+    const level1Evidence = correctCount <= 2 && lowWrong >= 3 && rating < ratingBand(2).lo;
+    if (level >= 10 && !level10Evidence) { level = 9; rating = Math.min(rating, ratingBand(9).hi); }
+    if (level <= 1 && !level1Evidence) { level = 2; rating = Math.max(rating, ratingBand(2).lo); }
     const perSkill = {};
     answers.forEach(a => {
       if (!perSkill[a.skill]) perSkill[a.skill] = { seen: 0, correct: 0, rating };
@@ -432,16 +445,17 @@
       if (!weakestSkill || acc < weakestSkill.acc) weakestSkill = { skill: sk, acc, seen: v.seen, correct: v.correct };
     });
     return { level, cefr: LEVELS[level - 1].cefr, rating, perSkill, weakestSkill,
-      correct: answers.filter(a => a.correct).length, total: answers.length,
+      correct: correctCount, total: answers.length, highCorrect, lowWrong,
+      level10Evidence, level1Evidence,
       confidence: Math.min(1, answers.length / PLACEMENT_QUESTIONS), provisional: true };
   }
   function nextPlacementLevel(answers) {
     const n = (answers || []).length;
     if (!n) return PLACEMENT_START_LEVEL;
     const last = answers[n - 1];
-    if (n >= 12) { // final 3: confirm at estimate, one above, estimate again
+    if (n >= 12) { // final 3: estimate, estimate+1, estimate+1 (harder confirmation)
       const est = placementEstimate(answers).level;
-      return Math.max(1, Math.min(10, est + (n === 13 ? 1 : 0)));
+      return Math.max(1, Math.min(10, est + (n === 12 ? 0 : 1)));
     }
     const step = n <= 6 ? 2 : 1;
     return Math.max(1, Math.min(10, last.level + (last.correct ? step : -step)));
@@ -1395,5 +1409,5 @@
     return out;
   }
 
-  return { mergeProgress, GAME_START_RATING, LEVEL_MODEL_VERSION, placementRecord, applyPlacement, placementOf, migrateLevelModel, gameLevel, checkpointSpec, DAILY_MIX_SKILLS, FREE_MODES, PREMIUM_MODES, modeAccess, isModeLocked, DAILY_QUEST_SECONDS, dailyTimeBonus, formatCountdown, completeDailyQuestTimer, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, ACCENTS, ACCENT_FOCUS, ACCENT_SENTENCES, accentInfo, accentSentenceView, selectAccentSentences, accentWords, wordAlignment, accentBand, accentScore, emptyAccentState, recordAccentAttempt, accentSummary, accentAccess, ACCENT_PREMIUM_SENTENCES, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, PLACEMENT_QUESTIONS, PLACEMENT_START_LEVEL, PLACEMENT_SKILL_GROUPS, pointsForLevel, pointsLabel, POINTS_RULES, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
+  return { mergeProgress, GAME_START_RATING, LEVEL_MODEL_VERSION, placementRecord, applyPlacement, placementOf, migrateLevelModel, gameLevel, checkpointSpec, DAILY_MIX_SKILLS, FREE_MODES, PREMIUM_MODES, modeAccess, isModeLocked, DAILY_QUEST_SECONDS, dailyTimeBonus, formatCountdown, completeDailyQuestTimer, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, ACCENTS, ACCENT_FOCUS, ACCENT_SENTENCES, accentInfo, accentSentenceView, selectAccentSentences, accentWords, wordAlignment, accentBand, accentScore, emptyAccentState, recordAccentAttempt, accentSummary, accentAccess, ACCENT_PREMIUM_SENTENCES, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, PLACEMENT_QUESTIONS, PLACEMENT_START_LEVEL, PLACEMENT_PRIOR_RATING, PLACEMENT_PRIOR_SD, PLACEMENT_SKILL_GROUPS, pointsForLevel, pointsLabel, POINTS_RULES, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
 });

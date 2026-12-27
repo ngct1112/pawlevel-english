@@ -793,7 +793,8 @@ function finishPlacement(){
   $('questionArea').innerHTML=`<div style="text-align:center;padding:12px"><div style="font-size:4rem">${lv.icon}</div>
     <h2>🎯 Your English is about Level ${lv.level} · ${lv.cefr}</h2>
     <p class="sub"><b>You can:</b> ${esc(lv.canDo)}</p>
-    <p class="sub">${weak?'Weakest: <b>'+esc(weak.skill)+'</b>. ':''}Estimate from 15 questions (${est.correct}/15 correct).</p>
+    <p class="sub">${weak?'Weakest: <b>'+esc(weak.skill)+'</b>. ':''}Estimate from 15 questions (${est.correct}/15 correct) — treat it as about ±1 level.</p>
+    ${est.level===10?'<p class="sub"><b>Level 10 · C2 is rare.</b> This estimate needed overwhelming evidence at the hardest questions.</p>':''}
     <div class="passage" style="text-align:left">🐾 <b>Your game ${game===1?'starts':'is'} at Level ${game}.</b><br>Levels 2–3 open automatically.<br>Free: Level check + Daily Quest only. Premium: everything else.</div>
     <div class="row" style="justify-content:center"><button class="btn" onclick="startSession('daily')">▶ Start Level ${game} Daily Quest</button>${L.trialOfferEligible(S,'placement')?'<button class="btn pink" onclick="togglePremiumPreview()">🎁 Try Premium free — 7 days</button>':''}<button class="btn blue" onclick="showView('premium')">💎 See Premium</button><button class="btn ghost" onclick="showView('home')">🏠 Home</button></div></div>`;
   $('sessionProgress').style.width='100%'; if(session)session.finished=true; session=null; renderAll();
