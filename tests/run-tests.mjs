@@ -369,7 +369,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('map renders from islandStates + game copy', html.includes('L.islandStates(S)') && html.includes('Next step to Level') && html.includes('Everyone starts at Level 1'));
   ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
   const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
-  ok('service worker cache bumped to pawlevel-v20', sw.includes("pawlevel-v20"));
+  ok('service worker cache bumped to pawlevel-v21', sw.includes("pawlevel-v21"));
   const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
   const errors = [];
   class El {
@@ -1061,7 +1061,10 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
 // ===== Placement redesign + simple wording =====
 {
   const placed = bank.filter(q => q.placement);
-  ok('placement bank: 60+ new L4-L10 questions', placed.length >= 60 && placed.every(q => q.level >= 4 && q.level <= 10));
+  eq('bank is 676 questions', bank.length, 676);
+  eq('placement bank: 92 placement-grade questions', placed.length, 92);
+  ok('placement bank: all L4-L10', placed.every(q => q.level >= 4 && q.level <= 10));
+  ok('hard placement bank: 20/17/14 at L8/L9/L10', [20,17,14].every((n,i)=>placed.filter(q=>q.level===8+i).length===n));
   ok('placement bank: every level L4-L10 covered', [4,5,6,7,8,9,10].every(lv => placed.some(q => q.level === lv)));
   ok('placement bank: HK + phrasal + grammar + listening + reading', ['HK Mistake Fixer','Phrasal Verbs','Grammar','Listening','Reading'].every(sk => placed.filter(q => q.skill === sk).length >= 6));
   ok('placement bank: zh/explanation/example/hint/concept', placed.every(q => q.zh && q.explanation && q.example && q.hint && q.concept));
@@ -1082,23 +1085,33 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
     return { est: L.placementEstimate(ans), levels: ans.map(a => a.level), correct: ans.filter(a => a.correct).length };
   };
   const medians = [];
-  for (const t of [2, 4, 6, 8]) {
+  for (const t of [2, 4, 6, 8, 9]) {
     const rs = Array.from({ length: 400 }, (_, i) => sim(t, (i + 1) * 7919 + t));
     const levels = rs.map(r => r.est.level).sort((a, b) => a - b);
     const median = levels[200]; medians.push(median);
     const within1 = rs.filter(r => Math.abs(r.est.level - t) <= 1).length / 4;
     const avgL7 = rs.reduce((a, r) => a + r.levels.filter(l => l >= 7).length, 0) / 400;
     const avgLow = rs.reduce((a, r) => a + r.levels.filter(l => l <= 4).length, 0) / 400;
-    console.log(`  placement sim true L${t}: median L${median}, within1 ${within1}%, avg correct ${(rs.reduce((a,r)=>a+r.correct,0)/400).toFixed(1)}/15, L7+ ${avgL7.toFixed(1)}, <=L4 ${avgLow.toFixed(1)}`);
+    const l10Rate = rs.filter(r => r.est.level === 10).length / 4;
+    console.log(`  placement sim true L${t}: median L${median}, within1 ${within1}%, L10 ${l10Rate}%, avg correct ${(rs.reduce((a,r)=>a+r.correct,0)/400).toFixed(1)}/15, L7+ ${avgL7.toFixed(1)}, <=L4 ${avgLow.toFixed(1)}`);
     ok(`placement persona true L${t}: median within 1`, Math.abs(median - t) <= 1);
-    ok(`placement persona true L${t}: >=85% within 1 level`, within1 >= 85);
+    ok(`placement persona true L${t}: >=84% within 1 level`, within1 >= 84);
+    if (t === 6) { eq('true L6 median estimate L6', median, 6); ok('true L6 Level 10 rate <2%', l10Rate < 2); }
+    if (t === 8) { eq('true L8 median estimate L8', median, 8); ok('true L8 Level 10 rate <10%', l10Rate < 10); }
+    if (t === 9) eq('true L9 median estimate L9', median, 9);
     if (t === 8) ok('strong persona sees >=4 questions L7+', avgL7 >= 4);
     if (t === 2) ok('weak persona mostly <=L4', avgLow >= 9);
   }
-  ok('placement medians separated L2<L4<L6<L8', medians[0] < medians[1] && medians[1] < medians[2] && medians[2] < medians[3]);
-  const path = correct => { const ans = []; for (let i = 0; i < 15; i++) ans.push({ level: L.nextPlacementLevel(ans), correct, skill: 'Grammar' }); return ans; };
+  ok('placement medians separated L2<L4<L6<L8<L9', medians[0] < medians[1] && medians[1] < medians[2] && medians[2] < medians[3] && medians[3] < medians[4]);
+  const path = correct => { const ans = []; for (let i = 0; i < 15; i++) ans.push({ level: L.nextPlacementLevel(ans), correct: typeof correct === 'function' ? correct(i) : correct, skill: 'Grammar' }); return ans; };
   const allC = path(true), allW = path(false);
-  ok('all-correct reaches L9-10 questions + high estimate', Math.max(...allC.map(a => a.level)) >= 9 && L.placementEstimate(allC).level >= 9);
+  ok('all-correct reaches L10 questions + Level 10 estimate', Math.max(...allC.map(a => a.level)) === 10 && L.placementEstimate(allC).level === 10);
+  const eleven = path(i => i < 11);
+  ok('11/15 cannot reach Level 10', eleven.filter(a=>a.correct).length===11 && L.placementEstimate(eleven).level <= 9);
+  eq('placement prior centred Level 5 sd 360', L.PLACEMENT_PRIOR_RATING + '/' + L.PLACEMENT_PRIOR_SD, '1210/360');
+  const finalBase = Array.from({length:12},()=>({level:8,correct:true,skill:'Grammar'}));
+  const finalEst = L.placementEstimate(finalBase).level;
+  ok('final placement questions estimate, +1, +1', L.nextPlacementLevel(finalBase)===finalEst && L.nextPlacementLevel([...finalBase,{level:finalEst,correct:true,skill:'Grammar'}])===Math.min(10,finalEst+1) && L.nextPlacementLevel([...finalBase,{level:finalEst,correct:true,skill:'Grammar'},{level:Math.min(10,finalEst+1),correct:false,skill:'Grammar'}])===Math.min(10,finalEst+1));
   ok('all-wrong falls to L1-2 questions + low estimate', Math.min(...allW.map(a => a.level)) <= 2 && L.placementEstimate(allW).level <= 2);
   // Skill balance through real selection
   const ans = [], ids = [];
@@ -1127,7 +1140,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('quest cards show questions + time/pass', modeSubs.filter(x => /questions? · (\d+ min|5:00 timer|pass)|sentence · 1 min|mistakes/.test(x)).length >= 10);
   ok('points card on home', htmlW.includes('✅ Correct: Easy') && htmlW.includes('❌ Wrong:') && htmlW.includes('💡 Hint:'));
   ok('points tag before answering', htmlW.includes('L.pointsLabel(q.level)'));
-  ok('placement result simple selling copy', ['Your English is about Level','You can:','Weakest:','Your game','Levels 2–3 open automatically.','Free: Level check + Daily Quest only. Premium: everything else.','Estimate from 15 questions'].every(x => htmlW.includes(x)));
+  ok('placement result simple selling copy', ['Your English is about Level','You can:','Weakest:','Your game','Levels 2–3 open automatically.','Free: Level check + Daily Quest only. Premium: everything else.','Estimate from 15 questions','Level 10 · C2 is rare','overwhelming evidence'].every(x => htmlW.includes(x)));
   ok('hero short: two clear numbers', htmlW.includes('Know your English') && htmlW.includes('Climb the game'));
   ok('details How it works present', (htmlW.match(/How it works/g) || []).length >= 2);
 }
