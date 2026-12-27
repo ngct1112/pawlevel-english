@@ -362,13 +362,14 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('no HK HK duplication', !(html + logicSrc + bankSrc + readme).includes('HK HK'));
   ok('HK prompts clean', bankSrc.includes("'HK trap — choose the correct sentence:'") && bankSrc.includes("'Spot the mistake — which sentence is correct?'"));
   ok('HK badge marker used instead of flag', html.includes('hk-badge'));
-  ok('free modes copy in app', html.includes('Free: Level check + Daily Quest + daily accent taster. Premium: everything else.'));
+  ok('free modes copy in app', html.includes('Free: Level check + Daily Quest only. Premium: everything else.'));
+  ok('no free accent taster copy anywhere', !/free taster|daily accent taster/i.test(html + logicSrc + readme));
   ok('seenIds order maintained as last-seen order', html.includes('order = last-seen order'));
   ok('mascot renamed to Paw', html.includes('I’m Paw') && !/\bNg\b/.test(html.replace(/ngct1112/g,'')));
   ok('map renders from islandStates + game copy', html.includes('L.islandStates(S)') && html.includes('Next step to Level') && html.includes('Everyone starts at Level 1'));
   ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
   const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
-  ok('service worker cache bumped to pawlevel-v18', sw.includes("pawlevel-v18"));
+  ok('service worker cache bumped to pawlevel-v19', sw.includes("pawlevel-v19"));
   const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
   const errors = [];
   class El {
@@ -471,22 +472,26 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   sandbox.primaryAction();
   if (!hasQuestion()) sandbox.renderQuestion();
   ok('play still shows question after premium/goal/navigation', hasQuestion());
-  // Accent Training regression (Ct): FREE user must choose UK/US and start.
-  vm.runInContext("S.premium=false;S.trialEndsAt=null;S.accent={choice:'uk',best:{},first:{},attempts:{},awarded:{},sessions:0,tasterDate:null};renderAll();", sandbox);
-  ok('UI free accent card opens entry, free taster label', els.modeGrid.innerHTML.includes('Accent Training') && els.modeGrid.innerHTML.includes('Free taster') && els.modeGrid.innerHTML.includes('startSpeaking()') && els.modeGrid.innerHTML.includes('Start free'));
+  // Accent Training is Premium-only (Ct): free card is locked in the
+  // Premium section and opens Premium; Premium/trial can choose + start.
+  vm.runInContext("S.premium=false;S.premiumPaid=false;S.trialEndsAt=null;S.accent={choice:'uk',best:{},first:{},attempts:{},awarded:{},sessions:0,tasterDate:'2026-12-26'};renderAll();", sandbox);
+  ok('UI free accent card locked in Premium section', !els.modeGrid.innerHTML.includes('Accent Training') && els.modeGridMore.innerHTML.includes('Accent Training') && els.modeGridMore.innerHTML.includes('🔒 Premium') && els.modeGridMore.innerHTML.includes('🔒 See Premium') && els.modeGridMore.innerHTML.includes('Premium feature · UK or US · accuracy + retry') && els.modeGridMore.innerHTML.includes('openPremiumAccent()') && !els.modeGridMore.innerHTML.includes('startSpeaking()'));
+  sandbox.openPremiumAccent(); // the locked card's click action
+  ok('UI free accent click opens Premium with clear reason + trial', els['view-premium'].classList.contains('active') && els.premiumSummitMsg.innerHTML.includes('Accent Training is a Premium feature') && els.premiumSummitMsg.innerHTML.includes('accuracy %') && els.premiumSummitMsg.innerHTML.includes('free 7-day Premium trial') && vm.runInContext('accentSession', sandbox) === null);
   sandbox.startSpeaking();
-  ok('UI free accent entry shows UK/US choice + start', qa().includes('UK accent') && qa().includes('US accent') && qa().includes('Free taster today: 3 sentences') && qa().includes('Start UK training'));
+  ok('UI free accent direct start blocked to Premium, no session', els['view-premium'].classList.contains('active') && vm.runInContext('accentSession', sandbox) === null && !qa().includes('Start UK training') && !qa().includes('Start US training'));
+  sandbox.chooseAccent('us'); sandbox.startAccentSession();
+  ok('UI free accent choose/start impossible', els['view-premium'].classList.contains('active') && vm.runInContext('accentSession', sandbox) === null && vm.runInContext('S.accent.choice', sandbox) === 'uk');
+  vm.runInContext("S.premium=true;S.trialUsed=true;S.trialEndsAt=Date.now()+86400000;renderAll();", sandbox);
+  ok('UI trial accent card unlocked with Start', els.modeGridMore.innerHTML.includes('Accent Training') && els.modeGridMore.innerHTML.includes('startSpeaking()') && !els.modeGridMore.innerHTML.includes('🔒 See Premium'));
+  sandbox.startSpeaking();
+  ok('UI premium accent entry shows UK/US choice + unlimited', qa().includes('UK accent') && qa().includes('US accent') && qa().includes('Premium: unlimited training') && qa().includes('Start UK training'));
   sandbox.chooseAccent('us');
-  ok('UI free accent choose US works', qa().includes('Start US training'));
+  ok('UI premium accent choose US works', qa().includes('Start US training') && vm.runInContext('S.accent.choice', sandbox) === 'us');
   sandbox.startAccentSession();
-  ok('UI free accent starts 3 sentences with listen', vm.runInContext('accentSession && accentSession.queue.length', sandbox) === 3 && qa().includes('Sentence 1 of 3') && qa().includes('Listen'));
-  sandbox.startAccentSession();
-  ok('UI free accent second session same day blocked clearly', qa().includes('Free taster used today') && qa().includes('Premium = unlimited 5-sentence training') && qa().includes('See Premium') && qa().includes('UK accent'));
-  sandbox.chooseAccent('uk');
-  ok('UI free accent choice still selectable after taster used', qa().includes('aria-pressed="true"') && vm.runInContext('S.accent.choice', sandbox) === 'uk');
-  vm.runInContext("S.premium=true;renderAll();", sandbox);
-  sandbox.startSpeaking(); sandbox.startAccentSession();
-  ok('UI premium accent starts 5 sentences', vm.runInContext('accentSession && accentSession.queue.length', sandbox) === 5 && qa().includes('Sentence 1 of 5'));
+  ok('UI premium accent starts 5 sentences with listen', vm.runInContext('accentSession && accentSession.queue.length', sandbox) === 5 && qa().includes('Sentence 1 of 5') && qa().includes('Listen'));
+  sandbox.startAccentSession(); // Practice again: unlimited, no daily cap
+  ok('UI premium accent unlimited repeat session', vm.runInContext('accentSession && accentSession.queue.length', sandbox) === 5 && qa().includes('Sentence 1 of 5'));
   if (errors.length) console.log('Render errors captured:', errors);
   eq('zero render errors across all UI paths (catches undefined-var crashes)', errors.length, 0);
 }
@@ -575,9 +580,9 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
     {accent:{choice:'uk',best:{'uk:accent-1-1':80},first:{'uk:accent-1-1':60},attempts:{'uk:accent-1-1':2},awarded:{'uk:accent-1-1':'2026-12-26'},sessions:1},updatedAt:100},
     {accent:{choice:'us',best:{'uk:accent-1-1':90,'us:accent-1-1':75},first:{'uk:accent-1-1':60},attempts:{'uk:accent-1-1':3},awarded:{},sessions:2},updatedAt:200});
   ok('accent merge keeps best/choice/awards', mergedAccent.accent.choice==='us' && mergedAccent.accent.best['uk:accent-1-1']===90 && mergedAccent.accent.attempts['uk:accent-1-1']===3 && mergedAccent.accent.awarded['uk:accent-1-1']==='2026-12-26' && mergedAccent.accent.sessions===2);
-  ok('accent free taster open, premium unlimited', !L.isModeLocked('speaking',{premium:false}) && L.accentAccess({premium:false},'2026-12-27').sentences===3 && L.accentAccess({premium:true,trialEndsAt:Date.now()+86400000},'2026-12-27').sentences===5);
-  ok('accent taster used blocks same day, next day open', !L.accentAccess({premium:false,accent:{tasterDate:'2026-12-27'}},'2026-12-27').canStart && L.accentAccess({premium:false,accent:{tasterDate:'2026-12-27'}},'2026-12-28').canStart);
-  ok('accent taster merge keeps latest date', L.mergeProgress({accent:{choice:'uk',tasterDate:'2026-12-27'},updatedAt:1},{accent:{choice:'uk',tasterDate:'2026-12-26'},updatedAt:2}).accent.tasterDate==='2026-12-27');
+  ok('accent Premium-only: free locked, trial/premium unlimited 5', L.isModeLocked('speaking',{premium:false}) && L.accentAccess({premium:false},'2026-12-27').sentences===0 && !L.accentAccess({premium:false},'2026-12-27').canStart && !L.isModeLocked('speaking',{premium:true,trialEndsAt:Date.now()+86400000}) && L.accentAccess({premium:true,trialEndsAt:Date.now()+86400000},'2026-12-27').sentences===5 && L.accentAccess({premium:true,trialEndsAt:Date.now()+86400000},'2026-12-27').canStart);
+  ok('legacy tasterDate never grants accent access', !L.accentAccess({premium:false,accent:{tasterDate:'2026-12-26'}},'2026-12-27').canStart && !L.accentAccess({premium:false,accent:{tasterDate:'2026-12-27'}},'2026-12-28').canStart);
+  ok('legacy tasterDate merge harmless, keeps latest date', L.mergeProgress({accent:{choice:'uk',tasterDate:'2026-12-27'},updatedAt:1},{accent:{choice:'uk',tasterDate:'2026-12-26'},updatedAt:2}).accent.tasterDate==='2026-12-27');
   const teaser = L.premiumTeaser(bank);
   ok('premium teaser is L5 sample', teaser && teaser.level === 5 && teaser.options.length === 4);
   // static UI/worker/SEO checks
@@ -1041,7 +1046,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('quest cards show questions + time/pass', modeSubs.filter(x => /questions? · (\d+ min|5:00 timer|pass)|sentence · 1 min|mistakes/.test(x)).length >= 10);
   ok('points card on home', htmlW.includes('✅ Correct: Easy') && htmlW.includes('❌ Wrong:') && htmlW.includes('💡 Hint:'));
   ok('points tag before answering', htmlW.includes('L.pointsLabel(q.level)'));
-  ok('placement result simple selling copy', ['Your English is about Level','You can:','Weakest:','Your game','Levels 2–3 open automatically.','Free: Level check + Daily Quest + daily accent taster. Premium: everything else.','Estimate from 15 questions'].every(x => htmlW.includes(x)));
+  ok('placement result simple selling copy', ['Your English is about Level','You can:','Weakest:','Your game','Levels 2–3 open automatically.','Free: Level check + Daily Quest only. Premium: everything else.','Estimate from 15 questions'].every(x => htmlW.includes(x)));
   ok('hero short: two clear numbers', htmlW.includes('Know your English') && htmlW.includes('Climb the game'));
   ok('details How it works present', (htmlW.match(/How it works/g) || []).length >= 2);
 }
@@ -1122,11 +1127,11 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   eq('free is exactly Level check + Daily Quest', JSON.stringify(L.FREE_MODES), JSON.stringify(['placement', 'daily']));
   for (const m of ['placement', 'daily'])
     ok('free mode open: ' + m, !L.isModeLocked(m, { premium: false, rating: 490, unlockedLevel: 1 }));
-  for (const m of ['review', 'quick', 'weak', 'hkfixer', 'phrasal', 'business', 'listening', 'dailychallenge', 'checkpoint'])
+  for (const m of ['review', 'quick', 'weak', 'hkfixer', 'phrasal', 'business', 'listening', 'speaking', 'dailychallenge', 'checkpoint'])
     ok('premium mode locked free: ' + m, L.isModeLocked(m, { premium: false, rating: 490, unlockedLevel: 1 }));
   const trialState = L.startTrial({ rating: 490, unlockedLevel: 1 }, Date.now()).state;
   ok('trial unlocks everything else', ['review', 'quick', 'hkfixer', 'dailychallenge', 'speaking', 'checkpoint'].every(m => !L.isModeLocked(m, trialState)));
-  ok('expired trial re-locks premium modes incl review', L.isModeLocked('hkfixer', { ...trialState, trialEndsAt: Date.now() - 1000 }, Date.now()) && L.isModeLocked('review', { ...trialState, trialEndsAt: Date.now() - 1000 }, Date.now()));
+  ok('expired trial re-locks premium modes incl review + accent', L.isModeLocked('hkfixer', { ...trialState, trialEndsAt: Date.now() - 1000 }, Date.now()) && L.isModeLocked('review', { ...trialState, trialEndsAt: Date.now() - 1000 }, Date.now()) && L.isModeLocked('speaking', { ...trialState, trialEndsAt: Date.now() - 1000 }, Date.now()));
   ok('premium unlocks Level-up test access', !L.isModeLocked('checkpoint', { premium: true, rating: 850, unlockedLevel: 3 }));
   ok('mistake review locked for free', L.isModeLocked('review', { premium: false, rating: 490, unlockedLevel: 1 }));
   // Level-up test readiness: premium + evidence + balance only.
@@ -1164,7 +1169,8 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('UI: two clear numbers copy', ['Your English:','Your game level','placement = your English estimate. Game starts at Level 1'].every(x => htmlT.includes(x)));
   ok('UI: daily timer + bonus copy', ['sessionTimer','Finish fast = time bonus +30 / +20 / +10 points','Time up — finish for points, no time bonus','⏱️ Time bonus +'].every(x => htmlT.includes(x)));
   ok('UI: locked mode cards', htmlT.includes('🔒 Premium') && htmlT.includes('openPremiumModes') && htmlT.includes('L.modeAccess(m[0],S)'));
-  ok('UI: free/premium simple copy', htmlT.includes('Free: Level check + Daily Quest + daily accent taster. Premium: everything else.'));
+  ok('UI: free/premium simple copy', htmlT.includes('Free: Level check + Daily Quest only. Premium: everything else.'));
+  ok('UI: Premium page/comparison/FAQ list Accent Training as Premium', htmlT.includes('Accent Training is a Premium feature') && htmlT.includes('UK or US · accuracy % · relisten + retry · unlimited 5-sentence training') && htmlT.includes('including 🗣️ Accent Training — choose UK or US, see your accuracy %'));
   ok('UI: no old test name in user copy (internal state keys allowed)', !/Checkpoint/.test(htmlT) && !/ checkpoint[\s.,:;!?')\]]/.test(htmlT));
   ok('UI: Level-up test FAQ simple', htmlT.includes('What is the Level-up test?') && htmlT.includes('A short exam to open the next level. Not a daily mode.'));
   ok('UI: Levels 2-3 open automatically copy', htmlT.includes('Levels 2–3 open automatically'));
