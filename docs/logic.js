@@ -1269,7 +1269,7 @@
         : 'Accent match counts only UK/US marker words (' + usable.length + ' heard).' };
   }
 
-  // 60 original sentences, 6 per level: [level, text, focus]
+  // 100 original sentences, 10 per level: [level, text, focus]
   const ACCENT_SENTENCE_ROWS = [
     [1,'I would like a cup of tea, please.','final'],[1,'The car is near the park.','r'],
     [1,'Thank you very much.','th'],[1,'We live in a small flat.','vw'],
@@ -1300,10 +1300,52 @@
     [9,'The last draft lacked the clarity of the first.','final'],[9,'Literary rhythm relies on stress, pause and release.','lr'],
     [10,'Originality lies in recombining influences with clear intent.','stress'],[10,'The northern harbour weathered a rather severe winter.','r'],
     [10,'Whether the theory holds is another matter entirely.','th'],[10,'Every valuable advance involves risk, work and revision.','vw'],
-    [10,'A short, sharp laugh broke the awkward silence.','bath'],[10,'Put aside the data and look at it afresh.','linking']
+    [10,'A short, sharp laugh broke the awkward silence.','bath'],[10,'Put aside the data and look at it afresh.','linking'],
+    [1, "Our car is parked near work.", "r"],
+    [1, "I need water in the city.", "t"],
+    [1, "Please send the report tonight.", "final"],
+    [1, "Please present the plan today.", "stress"],
+    [2, "Please ask me after dance class.", "bath"],
+    [2, "Thank you, brother, for three books.", "th"],
+    [2, "Look left, then turn right slowly.", "lr"],
+    [2, "Please sit here and eat slowly.", "vowel"],
+    [3, "Later, we can meet in the city.", "t"],
+    [3, "We will visit the village on Wednesday.", "vw"],
+    [3, "I took a photograph of the office.", "stress"],
+    [3, "Turn it off and come in quickly.", "linking"],
+    [4, "I think the weather will get better tomorrow morning.", "th"],
+    [4, "She kept the signed contract in her desk.", "final"],
+    [4, "The full moon looks beautiful over the pool.", "vowel"],
+    [4, "Our new manager starts work early every morning.", "r"],
+    [5, "Every visitor was welcomed very warmly at reception on Monday.", "vw"],
+    [5, "Please collect the correct files from Laura before lunch today.", "lr"],
+    [5, "Turn it on and check it again after lunch.", "linking"],
+    [5, "Our staff answered every question after the dance class yesterday.", "bath"],
+    [6, "The project team sent the updated budget last night.", "final"],
+    [6, "The development team will present the results on Friday.", "stress"],
+    [6, "Workers park their cars near the harbour every morning.", "r"],
+    [6, "The city water supply is better than last year.", "t"],
+    [7, "Really clear rules help learners correct their pronunciation gradually over time.", "lr"],
+    [7, "Living near the sea, she leaves early each morning to swim.", "vowel"],
+    [7, "We asked the staff to plant clear examples along the garden path.", "bath"],
+    [7, "Both brothers thought the northern weather was rather threatening that evening.", "th"],
+    [8, "Successful photography requires comfortable conditions and deliberate, careful preparation every day.", "stress"],
+    [8, "Go on and pick up an umbrella before you head out again.", "linking"],
+    [8, "Later that Saturday, we ate better food in a pretty city cafe.", "t"],
+    [8, "Waves washed over the village while visitors voiced their views warmly.", "vw"],
+    [9, "She bit into a peach, then beat a path toward the beach.", "vowel"],
+    [9, "Northern workers parked their cars far from the harbour market early this morning.", "r"],
+    [9, "Through thick northern weather, both brothers thanked their thoughtful host that Thursday evening.", "th"],
+    [9, "The signed contract lacked the stamped appendix the client requested yesterday afternoon.", "final"],
+    [10, "Take it out, turn it over, and put it away before you go out again.", "linking"],
+    [10, "The dance instructor asked staff to answer questions after class on Saturday afternoon.", "bath"],
+    [10, "Every visitor who voiced a view was welcomed warmly into the village hall.", "vw"],
+    [10, "Clear rules really help learners collect correct examples and reflect on errors over time.", "lr"]
   ];
-  const ACCENT_SENTENCES = ACCENT_SENTENCE_ROWS.map((row, i) => {
-    const base = { id: 'accent-' + row[0] + '-' + (i % 6 + 1), level: row[0], text: row[1], focus: row[2] };
+  const _accentPerLevel = {};
+  const ACCENT_SENTENCES = ACCENT_SENTENCE_ROWS.map(row => {
+    _accentPerLevel[row[0]] = (_accentPerLevel[row[0]] || 0) + 1;
+    const base = { id: 'accent-' + row[0] + '-' + _accentPerLevel[row[0]], level: row[0], text: row[1], focus: row[2] };
     base.keyWords = accentKeyWords(base);
     base.markers = accentMarkers(base);
     base.minimalPair = accentMinimalPair(base, 'uk');
