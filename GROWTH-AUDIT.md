@@ -28,7 +28,7 @@ Sharp HK wedge, weak distribution. The product can plausibly earn its first HK$1
 4. **Paywall sold features, not outcomes, and hid after-trial terms.** Fixed this pass.
 5. **Home clutter:** level, plan, modes, map, points, account, FAQ all shouted. Secondary detail collapsed; Today card gives one next action.
 6. **Accent trust gap:** phone recognition ≠ phoneme hearing. Labelled honestly; do not oversell vs ELSA.
-7. **Content depth:** 676 questions; free slice exhausts in weeks for daily users. Prioritise free-slice + Level-up-test fresh pool.
+7. **Content depth:** expanded 676 → **1,100 questions** on 2026-12-28 (free L1–3: 239 → 503; HK 79 → 163; Phrasal 55 → 123; Listening 99 → 181; L9/L10 50/32 → 70/52; accent 60 → 100 sentences). Simulated exhaustion: free Daily Quest 45 days, HK 16 quests, Phrasal 12 quests, all zero repeats/recycled. Content is no longer the first bottleneck; distribution/payment are.
 8. **No domain / app-store presence:** github.io URL reads as demo in ads/posts. Domain before paid push.
 
 ## Unit economics (gross, before fees/tax/refunds)

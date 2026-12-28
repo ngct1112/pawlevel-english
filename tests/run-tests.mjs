@@ -339,7 +339,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   eq('placement all-seen falls back to least-recently-seen', plOld.id, 't0');
   const listenSeen = bank.filter(q => q.skill === 'Listening' && q.level <= 3).map(q => q.id);
   const listenEx = L.selectSession(bank, { ...base, seenIds: listenSeen }, { count: 8, mode: 'listening', seed: 2, premium: false });
-  ok('listening pool exhausted (39 free): recycles oldest, labelled in meta', listenSeen.length >= 39 && listenEx.freshCount === 0 && listenEx.recycledCount === 8 &&
+  ok('listening pool exhausted (75 free): recycles oldest, labelled in meta', listenSeen.length === 75 && listenEx.freshCount === 0 && listenEx.recycledCount === 8 &&
     listenEx.recycledIds.every(id => listenSeen.includes(id))); // oldest within adaptive level buckets
   ok('freshRemaining per mode', L.freshRemaining(bank, { seenIds: seen100, mistakes: {} }, false, 'hkfixer') ===
     bank.filter(q => q.skill === 'HK Mistake Fixer' && q.level <= 3 && !seenSet.has(q.id)).length);
@@ -369,7 +369,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('map renders from islandStates + game copy', html.includes('L.islandStates(S)') && html.includes('Next step to Level') && html.includes('Everyone starts at Level 1'));
   ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
   const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
-  ok('service worker cache bumped to pawlevel-v25', sw.includes("pawlevel-v25"));
+  ok('service worker cache bumped to pawlevel-v26', sw.includes("pawlevel-v26"));
   const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
   const errors = [];
   class El {
@@ -672,8 +672,8 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('shadow sentence by level', L.shadowSentence(1) !== L.shadowSentence(10));
 
   // Accent Training: UK/US, accuracy, retry best, points cap, merge.
-  eq('accent bank 60 sentences, 6 per level', L.ACCENT_SENTENCES.length, 60);
-  ok('accent bank levels 1-10 all present', [1,2,3,4,5,6,7,8,9,10].every(lv => L.ACCENT_SENTENCES.filter(x=>x.level===lv).length===6));
+  eq('accent bank 100 sentences, 10 per level', L.ACCENT_SENTENCES.length, 100);
+  ok('accent bank levels 1-10 all present', [1,2,3,4,5,6,7,8,9,10].every(lv => L.ACCENT_SENTENCES.filter(x=>x.level===lv).length===10));
   const ukSel = L.selectAccentSentences(3,'uk',5,7), usSel = L.selectAccentSentences(3,'us',5,7);
   ok('accent select 5 at user level', ukSel.length===5 && ukSel.every(x=>x.level===3));
   ok('accent UK lang + tip', ukSel.every(x=>x.lang==='en-GB') && ukSel.some(x=>x.tip.includes('UK:')));
@@ -702,7 +702,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('accent merge keeps best/choice/awards', mergedAccent.accent.choice==='us' && mergedAccent.accent.best['uk:accent-1-1']===90 && mergedAccent.accent.attempts['uk:accent-1-1']===3 && mergedAccent.accent.awarded['uk:accent-1-1']==='2026-12-26' && mergedAccent.accent.sessions===2);
   ok('accent Premium-only: free locked, trial/premium unlimited 5', L.isModeLocked('speaking',{premium:false}) && L.accentAccess({premium:false},'2026-12-27').sentences===0 && !L.accentAccess({premium:false},'2026-12-27').canStart && !L.isModeLocked('speaking',{premium:true,trialEndsAt:Date.now()+86400000}) && L.accentAccess({premium:true,trialEndsAt:Date.now()+86400000},'2026-12-27').sentences===5 && L.accentAccess({premium:true,trialEndsAt:Date.now()+86400000},'2026-12-27').canStart);
   // Accent coach reform: enriched data + diagnosis + summary.
-  ok('accent enriched: keyWords respell/IPA, pair, stress, mouth all 60',
+  ok('accent enriched: keyWords respell/IPA, pair, stress, mouth all 100',
     L.ACCENT_SENTENCES.every(x=>x.keyWords.length>=2&&x.keyWords.every(k=>k.word&&k.respell&&k.ipaUK&&k.ipaUS)&&x.minimalPair.pair.length===2&&x.stress.length>=3));
   const thinkSent = L.ACCENT_SENTENCES.find(x=>x.id==='accent-3-3');
   const dTh = L.accentDiagnosis(thinkSent.text,'sink about it and tell me tomorrow','uk',thinkSent);
@@ -735,7 +735,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
     L.ACCENT_MASTERY_PRONUNCIATION===85 && L.ACCENT_MASTERY_MATCH===75);
   // Marker machinery: accent match counts marker words only, honest null.
   ok('accent markers: most sentences have >=1 marker, tagged by type',
-    L.ACCENT_SENTENCES.filter(x=>x.markers.length>=1).length>=50 &&
+    L.ACCENT_SENTENCES.filter(x=>x.markers.length>=1).length===89 &&
     carSent.markers.some(m=>m.word==='car'&&m.types.includes('rhotic-r')) &&
     L.accentMarkers('I need a glass of water.').some(m=>m.word==='glass'&&m.types.includes('bath')) &&
     L.accentMarkers('I need a glass of water.').some(m=>m.word==='water'&&m.types.includes('t-flap')));
@@ -1180,13 +1180,58 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
 }
 
 
+// ===== Expansion 2026-12-28: +424 questions, +40 accent sentences =====
+{
+  const exp = bank.filter(q => String(q.concept || '').startsWith('exp-'));
+  eq('expansion adds exactly 424 questions', exp.length, 424);
+  eq('expansion free slice L1-L3 = 503 questions', bank.filter(q => q.level <= 3).length, 503);
+  ok('expansion levels exact', [134,174,195,103,105,100,89,78,70,52].every((n,i)=>bank.filter(q=>q.level===i+1).length===n));
+  ok('expansion HK 163 / phrasal 123 / listening 181', bank.filter(q=>q.skill==='HK Mistake Fixer').length===163 && bank.filter(q=>q.skill==='Phrasal Verbs').length===123 && bank.filter(q=>q.skill==='Listening').length===181);
+  ok('expansion every question complete', exp.every(q=>q.prompt&&q.options.length===4&&new Set(q.options).size===4&&q.explanation&&q.zh&&q.example&&q.hint&&q.concept));
+  ok('expansion HK explanations wrong -> right', exp.filter(q=>q.skill==='HK Mistake Fixer').every(q=>q.explanation.includes('❌')&&q.explanation.includes('✅')));
+  // Near-duplicate audit: token Jaccard on prompt+passage+audio+example,
+  // boilerplate stripped. No pair in the whole bank may reach 0.85.
+  const toks = q => new Set(((q.prompt||'')+' '+(q.passage||'')+' '+(q.audioText||'')+' '+(q.example||'')).toLowerCase()
+    .replace(/hk trap|choose the correct sentence|choose the phrasal verb|listen/g,' ').match(/[a-z0-9']+/g) || []);
+  const sets = bank.map(toks); let maxSim = 0;
+  for (let i = 0; i < bank.length; i++) for (let j = 0; j < i; j++) {
+    let inter = 0; for (const t of sets[i]) if (sets[j].has(t)) inter++;
+    const sim = inter / (sets[i].size + sets[j].size - inter || 1);
+    if (sim > maxSim) maxSim = sim;
+  }
+  console.log('Max prompt similarity (Jaccard):', maxSim.toFixed(3));
+  ok('no near-duplicate prompts (max Jaccard < 0.85)', maxSim < 0.85);
+  // Exhaustion simulations: sequential quests, zero repeats / zero recycled.
+  const seq = (mode, count, premium, rating, rounds) => {
+    let seen = [], repeats = 0, recycled = 0;
+    for (let r = 0; r < rounds; r++) {
+      const sel = L.selectSession(bank, { rating, skillRatings: {}, stats: { bySkill: {} }, mistakes: {}, seenIds: seen, recentIds: [], premium, unlockedLevel: premium ? 10 : 3 },
+        { count, mode, seed: 1000 + r, premium });
+      repeats += sel.questions.filter(q => seen.includes(q.id)).length; recycled += sel.recycledCount;
+      seen = seen.concat(sel.questions.map(q => q.id));
+    }
+    return { repeats, recycled, unique: new Set(seen).size };
+  };
+  const free45 = seq('daily', 10, false, 700, 45);
+  console.log('Exhaustion free Daily 45 days:', free45);
+  ok('exhaustion: free Daily Quest 45 days, zero repeats/recycled', free45.repeats===0 && free45.recycled===0 && free45.unique===450);
+  const hk16 = seq('hkfixer', 10, true, 1200, 16);
+  const pv12 = seq('phrasal', 10, true, 1200, 12);
+  console.log('Exhaustion HK 16 quests:', hk16, 'Phrasal 12 quests:', pv12);
+  ok('exhaustion: HK 16 quests + Phrasal 12 quests, zero repeats/recycled',
+    hk16.repeats===0 && hk16.recycled===0 && pv12.repeats===0 && pv12.recycled===0);
+  ok('accent expansion ids unique + old ids preserved', new Set(L.ACCENT_SENTENCES.map(x=>x.id)).size===100 &&
+    L.ACCENT_SENTENCES[0].id==='accent-1-1' && L.ACCENT_SENTENCES.some(x=>x.id==='accent-10-10'));
+}
+
+
 // ===== Placement redesign + simple wording =====
 {
   const placed = bank.filter(q => q.placement);
-  eq('bank is 676 questions', bank.length, 676);
-  eq('placement bank: 92 placement-grade questions', placed.length, 92);
+  eq('bank is 1100 questions', bank.length, 1100);
+  eq('placement bank: 116 placement-grade questions', placed.length, 116);
   ok('placement bank: all L4-L10', placed.every(q => q.level >= 4 && q.level <= 10));
-  ok('hard placement bank: 20/17/14 at L8/L9/L10', [20,17,14].every((n,i)=>placed.filter(q=>q.level===8+i).length===n));
+  ok('hard placement bank: 20/29/26 at L8/L9/L10', [20,29,26].every((n,i)=>placed.filter(q=>q.level===8+i).length===n));
   ok('placement bank: every level L4-L10 covered', [4,5,6,7,8,9,10].every(lv => placed.some(q => q.level === lv)));
   ok('placement bank: HK + phrasal + grammar + listening + reading', ['HK Mistake Fixer','Phrasal Verbs','Grammar','Listening','Reading'].every(sk => placed.filter(q => q.skill === sk).length >= 6));
   ok('placement bank: zh/explanation/example/hint/concept', placed.every(q => q.zh && q.explanation && q.example && q.hint && q.concept));
