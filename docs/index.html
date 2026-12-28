@@ -4,18 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PawLevel English — Learn English, Level Up!</title>
-<meta name="description" content="Find your real English level in 15 questions. Free: Level check + Daily Quest only. Premium: everything else, including UK/US Accent Training with accuracy and retry.">
+<meta name="description" content="Find your real English level in 15 questions. Free: Level check + Daily Quest only. Premium: everything else, including UK/US Accent Training with pronunciation + accent-match scores and retry.">
 <meta name="theme-color" content="#2563eb">
 <link rel="canonical" href="https://ngct1112.github.io/pawlevel-english/">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="paw.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="paw.svg">
 <meta property="og:type" content="website"><meta property="og:title" content="PawLevel English — Fix your HK English mistakes">
-<meta property="og:description" content="UK/US Accent Training with accuracy % + discuss about ❌ → discuss ✅ HK Mistake Fixer + Phrasal Verb Power. Know your English, climb the game. Free: Level check + Daily Quest only.">
+<meta property="og:description" content="UK/US Accent Training: pronunciation accuracy + accent match % + discuss about ❌ → discuss ✅ HK Mistake Fixer + Phrasal Verb Power. Know your English, climb the game. Free: Level check + Daily Quest only.">
 <meta property="og:url" content="https://ngct1112.github.io/pawlevel-english/">
 <meta name="twitter:card" content="summary"><meta name="twitter:title" content="PawLevel English"><meta name="twitter:description" content="Fix HK English mistakes. Master phrasal verbs. Know your English. Climb the game.">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"PawLevel English","applicationCategory":"EducationalApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"HKD"},"description":"English learning for Hong Kong adults: HK mistake rectification, phrasal verbs, placement estimate + game levels."}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do PawLevel levels work?","acceptedAnswer":{"@type":"Answer","text":"Placement only estimates your English. Your game starts at Level 1 for everyone. Only first tries raise your game level. Levels 2-3 climb fast; Level 4+ needs more proof and Premium."}},{"@type":"Question","name":"What is free and what is Premium?","acceptedAnswer":{"@type":"Answer","text":"Free: Level check + Daily Quest only. Premium: everything else, including Accent Training (choose UK or US, see accuracy %, relisten and retry), planned HK$58/month or HK$398/year. A free 7-day trial is available; no payment is taken yet."}},{"@type":"Question","name":"What is the Level-up test?","acceptedAnswer":{"@type":"Answer","text":"A short exam to open the next level. Not a daily mode."}},{"@type":"Question","name":"Is my data private?","acceptedAnswer":{"@type":"Answer","text":"Guest progress stays in your browser. If you sign in with Google, PawLevel stores your email, name, profile picture and learning progress so it syncs across devices. No tracking cookies or ads. You can export your data, sign out, or delete your account and cloud progress anytime."}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do PawLevel levels work?","acceptedAnswer":{"@type":"Answer","text":"Placement only estimates your English. Your game starts at Level 1 for everyone. Only first tries raise your game level. Levels 2-3 climb fast; Level 4+ needs more proof and Premium."}},{"@type":"Question","name":"What is free and what is Premium?","acceptedAnswer":{"@type":"Answer","text":"Free: Level check + Daily Quest only. Premium: everything else, including Accent Training (choose UK or US; pronunciation accuracy + UK/US accent match scored separately; relisten and retry), planned HK$58/month or HK$398/year. A free 7-day trial is available; no payment is taken yet."}},{"@type":"Question","name":"What is the Level-up test?","acceptedAnswer":{"@type":"Answer","text":"A short exam to open the next level. Not a daily mode."}},{"@type":"Question","name":"Is my data private?","acceptedAnswer":{"@type":"Answer","text":"Guest progress stays in your browser. If you sign in with Google, PawLevel stores your email, name, profile picture and learning progress so it syncs across devices. No tracking cookies or ads. You can export your data, sign out, or delete your account and cloud progress anytime."}}]}</script>
 <style>
 :root{--sky1:#bae6fd;--sky2:#ddd6fe;--sky3:#fbcfe8;--ink:#1e1b4b;--muted:#3f3f5f;--card:#ffffff;--card2:#f1f5f9;--blue:#1d4ed8;--cape:#1d4ed8;--green:#15803d;--greenD:#14532d;--amber:#92400e;--pink:#92400e;--red:#b91c1c;--purple:#6d28d9;--line:#cbd5e1;--radius:24px;--radius-s:16px;--shadow:0 2px 0 rgba(30,27,75,.08),0 12px 28px rgba(30,27,75,.14);--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--s8:32px}
 body.dark{--sky1:#0f172a;--sky2:#1e1b4b;--sky3:#3b0764;--ink:#f8fafc;--muted:#cbd5e1;--card:#1e293b;--card2:#0f172a;--line:#475569;--shadow:0 2px 0 rgba(0,0,0,.35),0 12px 28px rgba(0,0,0,.4)}
@@ -118,7 +118,7 @@ body.dark .aword.correct{background:#14532d;color:#dcfce7}body.dark .aword.close
 body.dark .accent-choice button.on{background:#14532d;color:#dcfce7}
 .accent-badge{display:inline-block;background:var(--blue);color:#fff;border-radius:8px;padding:2px 8px;font-weight:900}
 .accent-focus{border:3px solid var(--blue);border-radius:18px;padding:14px;margin:12px 0;background:var(--card2)}
-.accent-scores{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.accent-scores{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0}
 .accent-score{border:2px solid var(--line);border-radius:16px;padding:10px;text-align:center;background:var(--card)}
 .accent-score b{font-size:1.5rem;display:block}
 .accent-key{display:inline-block;margin:4px;padding:8px 12px;border-radius:14px;border:2px solid var(--blue);background:var(--card);color:var(--ink);font:inherit;font-weight:850;cursor:pointer;min-height:48px}
@@ -223,12 +223,12 @@ body.dark .accent-mastered{background:#14532d;color:#dcfce7}
 
     <section class="card" style="margin-top:16px"><h2>Questions</h2>
       <details class="faq"><summary>Why are there two levels?</summary><p class="sub">🎯 <b>Your English</b> is a 15-question estimate. It unlocks nothing.<br>🐾 <b>Your game level</b> starts at Level 1 for everyone. Play Daily Quest to climb. Levels 2–3 are fast.</p></details>
-      <details class="faq"><summary>Free or Premium?</summary><p class="sub"><b>Free:</b> Level check + Daily Quest only.<br><b>Premium:</b> 🗣️ Accent Training (UK or US, accuracy %, relisten + retry) · HK Mistake Fixer · Phrasal Verb Power · Mistake Review · Weak-Spot Training · Listening Sprint · Business English · Daily Challenge · Quick 5 · Levels 4–10. <b>HK$58/month</b> or <b>HK$398/year</b>. No payment yet. Free 7-day trial.</p></details>
+      <details class="faq"><summary>Free or Premium?</summary><p class="sub"><b>Free:</b> Level check + Daily Quest only.<br><b>Premium:</b> 🗣️ Accent Training (UK or US, pronunciation + accent-match %, relisten + retry) · HK Mistake Fixer · Phrasal Verb Power · Mistake Review · Weak-Spot Training · Listening Sprint · Business English · Daily Challenge · Quick 5 · Levels 4–10. <b>HK$58/month</b> or <b>HK$398/year</b>. No payment yet. Free 7-day trial.</p></details>
       <details class="faq"><summary>What is the Level-up test?</summary><p class="sub">A short exam to open the next level. Not a daily mode.</p></details>
       <details class="faq"><summary>Price and cancel?</summary><p class="sub">Planned Premium: <b>HK$58/month</b> or <b>HK$398/year (about HK$1.1/day)</b>. <b>Payment is not open yet</b> — the 7-day trial takes no card and never charges you. When payment opens, cancel anytime; Free Level check, Daily Quest and your progress stay.</p></details>
-      <details class="faq"><summary>Honest limits</summary><p class="sub">Level check is an estimate (about ±1 level), not an official exam. Accent accuracy is inferred from what your phone hears — a guide, not true phoneme hearing. No fake users, no fake leaderboard: league tiers are preview only.</p></details>
+      <details class="faq"><summary>Honest limits</summary><p class="sub">Level check is an estimate (about ±1 level), not an official exam. Pronunciation accuracy and UK/US accent match are inferred from what your phone hears (accent match counts marker words only) — guides, not true phoneme/acoustic hearing. No fake users, no fake leaderboard: league tiers are preview only.</p></details>
       <details class="faq"><summary>Privacy</summary><p class="sub">Guest: progress stays on this device. Google sign-in: we store your Google email, name, profile picture and learning progress to sync. No ads. Delete your account anytime.</p></details>
-      <details class="faq"><summary>Terms of use</summary><p class="sub">A learning aid, not an official exam. Accent Training accuracy is a guide, not an exam. Please do not copy the question bank.</p></details>
+      <details class="faq"><summary>Terms of use</summary><p class="sub">A learning aid, not an official exam. Accent Training pronunciation/accent-match scores are guides, not exams. Please do not copy the question bank.</p></details>
       <details class="faq"><summary>Listening: speed and replays?</summary><p class="sub">Faster at higher levels: 0.85× → 1.25×. First listen + 1 free replay. Extra replay: −5 pts, score 50% / 25% / 10%. After answering: free.</p></details>
     </section>
   </main>
@@ -303,11 +303,11 @@ body.dark .accent-mastered{background:#14532d;color:#dcfce7}
       <div>
         <span class="tag">Preview — no payment taken yet</span>
         <h1>PawLevel Premium</h1>
-        <p class="sub"><b>Free: Level check + Daily Quest only.</b><br><b>Premium: everything else</b>, best first — 🗣️ Accent Training (UK or US, accuracy %, relisten + retry) · HK Mistake Fixer · Phrasal Verb Power · Mistake Review · Weak-Spot Training · Listening Sprint · Business English · Daily Challenge · Quick 5 · Levels 4–10.</p>
+        <p class="sub"><b>Free: Level check + Daily Quest only.</b><br><b>Premium: everything else</b>, best first — 🗣️ Accent Training (UK or US, pronunciation + accent-match %, relisten + retry) · HK Mistake Fixer · Phrasal Verb Power · Mistake Review · Weak-Spot Training · Listening Sprint · Business English · Daily Challenge · Quick 5 · Levels 4–10.</p>
         <div class="row"><span class="tag">Monthly <b>HK$58/mo</b> — less than one coffee a week</span><span class="tag" style="background:#dcfce7">⭐ Annual <b>HK$398/yr ≈ HK$33/mo · about HK$1.1/day — save 43%</b></span></div>
         <p class="mini">That is less than one coffee a week. Annual saves HK$298 a year. <b>Payment is not open yet.</b></p>
         <div class="compare-wrap"><table class="compare"><thead><tr><th></th><th>🌱 Free</th><th>💎 Premium</th></tr></thead><tbody>
-          <tr><td><b>🗣️ Accent Training</b></td><td>🔒 Locked</td><td>✅ UK or US · accuracy % · relisten + retry · unlimited 5-sentence training</td></tr>
+          <tr><td><b>🗣️ Accent Training</b></td><td>🔒 Locked</td><td>✅ UK or US · pronunciation + accent-match % · relisten + retry · unlimited 5-sentence training</td></tr>
           <tr><td><b>🔧 HK Mistake Fixer</b></td><td>Free taste in Daily Quest</td><td>✅ Full mode — fix HK traps</td></tr>
           <tr><td><b>🚀 Phrasal Verb Power</b></td><td>Free taste in Daily Quest</td><td>✅ Full mode — real native phrases</td></tr>
           <tr><td><b>📓 Mistake Review</b></td><td>🔒 Locked</td><td>✅ Review your mistakes until beaten</td></tr>
@@ -419,7 +419,7 @@ function showView(v){ if(v==='home'&&!viewHomeTracked){viewHomeTracked=true;trac
 const MODES=[
  ['daily','🌅','Daily Quest','10 questions · 5:00 timer · +30 bonus pts'],
  ['placement','🎯','Check My Level','15 questions · 3 min · estimate only'],
- ['speaking','🗣️','Accent Training','5 sentences · UK or US · accuracy + retry'],
+ ['speaking','🗣️','Accent Training','5 sentences · UK/US accent match'],
  ['hkfixer','<span class="hk-badge big-hk">HK</span>','HK Mistake Fixer','10 questions · 3 min · fix HK traps'],
  ['phrasal','🚀','Phrasal Verb Power','10 questions · 3 min · real native phrases'],
  ['review','📓','Mistake Review','Review saved mistakes until beaten'],
@@ -432,7 +432,7 @@ const MODES=[
 function modeLevelLabel(mode){ const tl=L.trueLevel(S); const lv=tl.playableLevel; const cap=S.premium?10:L.FREE_LEVEL_CAP;
   if(mode==='placement') return 'Checks Levels 1–10 · unlocks nothing';
   if(mode==='review') return 'Your saved mistake levels';
-  if(mode==='speaking'){ const aa=L.accentAccess(S,todayStr(S.offsetDays)); return aa.premium?'For your Level '+lv+' · 5 sentences · UK or US':'Premium feature · UK or US · accuracy + retry'; }
+  if(mode==='speaking'){ const aa=L.accentAccess(S,todayStr(S.offsetDays)); return aa.premium?'For your Level '+lv+' · 5 sentences · UK or US':'Premium · UK/US accent match'; }
   const lo=Math.max(1,lv-1), hi=Math.min(cap,lv+1);
   return 'For your Level '+lv+' · questions Level '+(lo===hi?lo:lo+'–'+hi); }
 function renderModes(){ const card=m=>{ const access=L.modeAccess(m[0],S);
@@ -450,7 +450,7 @@ function renderToday(){ const el=$('todayCard'); if(!el) return; const t=L.today
   el.innerHTML='<h2>📅 Today</h2>'
     +(t.comebackDays?'<p class="sub">🐶 <b>Paw missed you — welcome back!</b> Away '+t.comebackDays+' days. One quest restarts your streak. No guilt, just start.</p>':'')
     +'<div class="today-grid"><span>'+(t.dailyDone?'✅ Daily Quest done':'🌅 Daily Quest not done')+'</span><span>🔥 '+t.streak+'-day streak</span><span>📓 '+t.due+' mistake'+(t.due===1?'':'s')+' due</span>'
-    +(t.accentFocus.length?'<span>🗣️ Accent focus: '+esc(t.accentFocus.join(' · '))+'</span>':'')+'</div>'
+    +(t.accentFocus.length?'<span>🗣️ Pronunciation focus: '+esc(t.accentFocus.join(' · '))+'</span>':'')+'</div>'
     +'<button class="btn block" onclick="todayNext(\''+t.next.action+'\')">'+esc(t.next.label)+'</button>'; }
 function todayNext(a){ if(a==='placement')return startPlacement(); if(a==='review')return startSession('review');
   if(a==='speaking')return startSpeaking(); if(a==='premium')return showView('premium'); return startSession('daily'); }
@@ -543,7 +543,7 @@ let premiumSummit=false;
 function openPremiumSummit(){ premiumSummit=true; showView('premium'); }
 function renderPremium(){
   const msg=$('premiumSummitMsg'); if(!msg) return;
-  msg.innerHTML=premiumSummit==='accent'?'<div class="summit-msg">🔒 <b>Accent Training is a Premium feature.</b><br><span class="sub">Choose UK or US, see your accuracy %, relisten and retry. Free: Level check + Daily Quest only. Start the free 7-day Premium trial below to unlock it.</span></div>'
+  msg.innerHTML=premiumSummit==='accent'?'<div class="summit-msg">🔒 <b>Accent Training is a Premium feature.</b><br><span class="sub">Choose UK or US. Pronunciation = clear sounds; accent = UK or US way — scored separately after you record. Relisten and retry. Free: Level check + Daily Quest only. Start the free 7-day Premium trial below to unlock it.</span></div>'
     :premiumSummit?'<div class="summit-msg">🔒 <b>Premium</b><br><span class="sub">Free: Level check + Daily Quest only. Premium: everything else.</span></div>':'';
   const btn=$('premiumPreviewBtn'), st=$('premiumPreviewState');
   const ts=L.trialStatus(S,Date.now());
@@ -1144,7 +1144,7 @@ function exportAnalytics(){ track('analytics_export'); save();
   download('pawlevel-english-activity.json',JSON.stringify({exportedAt:new Date().toISOString(),note:'On-device funnel events only. No server, no tracking cookies.',events:S.events||[],feedback:S.feedback||[],survey:S.survey||[]},null,2));
   toast('📊 Activity log exported'); }
 
-/* ===== Accent Training (Premium): UK / US, listen -> speak -> accuracy -> retry ===== */
+/* ===== Accent Training (Premium): UK / US, record -> pronunciation + accent match -> retry ===== */
 function accentChoice(){ return (S.accent&&S.accent.choice)==='us'?'us':'uk'; }
 function startSpeaking(){ abortAccentRecording(); accentSession=null;
   if(L.isModeLocked('speaking',S)){ openPremiumAccent(); return; }
@@ -1165,12 +1165,12 @@ function renderAccentEntry(){ const tl=L.trueLevel(S); const aa=L.accentAccess(S
       : '<p class="sub">🎯 Your sounds are looking strong — keep them sharp.</p>') : '';
   const status='<p class="sub"><b>Premium: unlimited training.</b> 5 sentences for your <b>Level '+level+'</b>.</p>'+profileHtml;
   const action='<button class="btn block" onclick="startAccentSession()">▶ Start '+(choice==='uk'?'UK':'US')+' training</button>';
-  $('questionArea').innerHTML='<p class="sub"><b>Choose your accent.</b> Record first — tips come after, only for words that need work.</p>'
+  $('questionArea').innerHTML='<p class="sub"><b>Choose your accent.</b> Pronunciation = clear sounds. Accent = UK or US way. We score both after you record.</p>'
     +'<div class="accent-choice" role="group" aria-label="Choose accent">'
     +'<button type="button" class="'+(choice==='uk'?'on':'')+'" aria-pressed="'+(choice==='uk')+'" onclick="chooseAccent(\'uk\')"><span class="accent-badge">UK</span><br>UK accent<br><span class="mini">car = “cah”, no hard r</span></button>'
     +'<button type="button" class="'+(choice==='us'?'on':'')+'" aria-pressed="'+(choice==='us')+'" onclick="chooseAccent(\'us\')"><span class="accent-badge">US</span><br>US accent<br><span class="mini">car — hear the r</span></button></div>'
     +status
-    +'<p class="sub">Accuracy = words the phone heard clearly. A guide, not an exam. It does not change your game level.</p>'
+    +'<p class="sub">Record first — tips come after. Pronunciation tips fix unclear sounds; accent tips only use UK/US marker words (r endings, bath a, middle t). A guide, not an exam. It does not change your game level.</p>'
     +action
     +'<div class="row" style="margin-top:10px"><button class="btn ghost" onclick="showView(\'home\')">🏠 Home</button></div>'; }
 function startAccentSession(){ const aa=L.accentAccess(S,todayStr(S.offsetDays));
@@ -1179,7 +1179,7 @@ function startAccentSession(){ const aa=L.accentAccess(S,todayStr(S.offsetDays))
   const accent=accentChoice();
   abortAccentRecording();
   accentSession={accent,level,queue:L.selectAccentSentences(level,accent,aa.sentences,Math.floor(Math.random()*1e9),S),
-    idx:0,results:[],points:0,currentResult:null,transcript:'',listening:false,stopping:false,message:'',listenSeconds:0,listenDeadline:0,saidIt:false,weakWord:null,wordResult:null,recordWord:null,bestFocusScore:null};
+    idx:0,results:[],points:0,currentResult:null,transcript:'',listening:false,stopping:false,message:'',listenSeconds:0,listenDeadline:0,saidIt:false,weakWord:null,wordResult:null,recordWord:null,bestPronunciation:null,bestAccentMatch:null,mastered:false};
   track('accent_start_'+accent); save(); renderAccent(); }
 function accentCurrent(){ return accentSession.queue[accentSession.idx]; }
 function speakAccentText(text,slow,accentOverride){ if(!accentSession&&!accentOverride) return;
@@ -1197,8 +1197,9 @@ function speakAccentWord(word,slow){ speakAccentText(word,slow!==false); }
 function speakAccentPair(i){ const q=accentCurrent(); const mp=q.minimalPair;
   speakAccentText(mp.pairWords[i],false,mp.pairAccents[i]); }
 function speakAccentIssuePair(issueIdx,pairIdx){ const r=accentSession&&accentSession.currentResult;
-  const issue=r&&r.diagnosis.issues[issueIdx]; if(!issue) return;
+  const issue=r&&r.diagnosis.pronunciationIssues[issueIdx]; if(!issue) return;
   const mp=issue.minimalPair; speakAccentText(mp.pairWords[pairIdx],false,mp.pairAccents[pairIdx]); }
+function speakAccentMarkerWord(word,accent){ speakAccentText(word,false,accent); }
 function accentMarked(parts){ return (parts||[]).map(p=>p.hot?'<mark>'+esc(p.text)+'</mark>':esc(p.text)).join(''); }
 function selectWeakWord(word){ if(!accentSession) return; accentSession.weakWord=word; accentSession.wordResult=null; renderAccent(); }
 function startVoiceCapture(){ // own-voice playback, parallel where supported; never blocks scoring
@@ -1248,7 +1249,7 @@ function renderAccent(){ if(!accentSession) return; const q=accentCurrent(); if(
         ? '<div class="row" style="margin-top:12px"><button class="btn danger block" disabled>⏹ Stopping…</button></div>'
         : '<div class="row" style="margin-top:12px"><button class="btn danger block" onclick="stopAccentRecording()">⏹ Stop</button></div>');
   } else if(accentSession.currentResult){
-    const mastered=(accentSession.bestFocusScore||0)>=L.ACCENT_MASTERY_FOCUS;
+    const mastered=!!accentSession.mastered;
     const nextLabel=accentSession.idx+1>=accentSession.queue.length?'See summary →':'Next sentence →';
     h+=accentResultHtml()
       +'<div class="row" style="margin-top:12px"><button class="btn blue" onclick="speakAccent(false)">🔊 Relisten</button>'
@@ -1265,39 +1266,60 @@ function renderAccent(){ if(!accentSession) return; const q=accentCurrent(); if(
   $('questionArea').innerHTML=h; }
 function accentResultHtml(){ const r=accentSession.currentResult; if(!r) return '';
   const d=r.diagnosis;
-  const mastered=(accentSession.bestFocusScore||0)>=L.ACCENT_MASTERY_FOCUS;
-  // Correct words: green chips only, no tips. Mismatched words: detailed cards.
+  const mastered=!!accentSession.mastered;
+  const accentLabel=accentSession.accent==='uk'?'UK':'US';
+  // Correct words: green chips only, no tips. Two tip sections after record:
+  // pronunciation (unclear sounds) and accent (UK/US marker words only).
   const chips=r.score.words.map(w=>'<span class="aword '+w.status+'">'+esc(w.target)+(w.status==='correct'?' ✓':'')+'</span>').join('');
-  const missCards=d.issues.map((i,idx)=>{
+  const pronCards=d.pronunciationIssues.map((i,idx)=>{
     const pairHtml=i.minimalPair.pair.map((label,pi)=>'<button type="button" class="accent-key" onclick="speakAccentIssuePair('+idx+','+pi+')">🔊 '+esc(label)+'</button>').join(' vs ');
     return '<div class="accent-miss"><b>❌ “'+esc(i.target)+'”</b> → heard '+(i.heard?'“'+esc(i.heard)+'”':'<i>not heard</i>')
       +'<br><span class="mini">'+esc(i.label)+'</span>'
-      +'<br>Sound: <b>'+accentMarked(i.respellParts)+'</b> · /'+accentMarked(i.ipaParts)+'/ <span class="mini">('+(accentSession.accent==='uk'?'UK':'US')+')</span>'
+      +'<br>Sound: <b>'+accentMarked(i.respellParts)+'</b> · /'+accentMarked(i.ipaParts)+'/ <span class="mini">('+accentLabel+')</span>'
       +'<br><b>👄 Mouth:</b> '+esc(i.mouth)+'<br><span class="mini">'+esc(i.mouthZh)+'</span>'
-      +'<br>'+esc(i.tip)+'<br><span class="mini">'+esc(i.zh)+' '+esc(i.ukUsDiff)+'</span>'
+      +'<br>'+esc(i.tip)+'<br><span class="mini">'+esc(i.zh)+'</span>'
       +'<div style="margin-top:8px"><b>Sound pair — tap both:</b><br>'+pairHtml+'</div>'
       +'<div class="row" style="margin-top:8px"><button class="btn blue" onclick="speakAccentWord(\''+esc(i.target)+'\',true)">🔊 Hear word slow</button>'
       +'<button class="btn" onclick="selectWeakWord(\''+esc(i.target)+'\')">🔁 Drill this word</button></div></div>';
   }).join('');
+  const markerRows=d.markers.map(m=>'<div style="margin-top:6px">'+(m.evidence==='match'?'✅':m.evidence==='opposite'?'❌':'⚠️')
+    +' <b>“'+esc(m.word)+'”</b> <span class="mini">('+esc(m.label)+')</span> → heard '+(m.heard?'“'+esc(m.heard)+'”':'<i>not heard</i>')
+    +'<br><span class="mini">'+esc(m.uk)+' · '+esc(m.us)+'</span></div>').join('');
+  const accentCards=d.accentIssues.map(i=>'<div class="accent-miss"><b>🎯 “'+esc(i.target)+'”</b> → heard “'+esc(i.heard)+'”'
+    +'<br><span class="mini">'+esc(i.label)+'</span>'
+    +'<br><b>'+accentLabel+' target:</b> '+esc(i.tip)
+    +'<br><span class="mini">'+esc(i.ukUsDiff)+' · UK /'+esc(i.ipaUK)+'/ · US /'+esc(i.ipaUS)+'/</span>'
+    +'<div style="margin-top:8px"><b>Hear both accents:</b><br>'
+    +'<button type="button" class="accent-key" onclick="speakAccentMarkerWord(\''+esc(i.target)+'\',\'uk\')">🔊 UK “'+esc(i.target)+'”</button> vs '
+    +'<button type="button" class="accent-key" onclick="speakAccentMarkerWord(\''+esc(i.target)+'\',\'us\')">🔊 US “'+esc(i.target)+'”</button></div>'
+    +'<div class="row" style="margin-top:8px"><button class="btn" onclick="selectWeakWord(\''+esc(i.target)+'\')">🔁 Drill this word</button></div></div>').join('');
   let weak='';
   if(accentSession.weakWord){ const ww=accentSession.weakWord;
     weak='<div class="accent-focus"><b>🔁 Drill: “'+esc(ww)+'”</b>'
       +'<div class="row" style="margin-top:8px"><button class="btn blue" onclick="speakAccentWord(\''+esc(ww)+'\',true)">🔊 Hear it slow</button>'
       +'<button class="btn" onclick="recordAccent(\''+esc(ww)+'\')">🎙️ Say just this word</button></div>'
-      +(accentSession.wordResult?'<div style="margin-top:8px"><b>Word score: '+accentSession.wordResult.pct+'%</b> · heard “'+esc(accentSession.wordResult.heard)+'”. '+(accentSession.wordResult.pct>=75?'Good — now retry the full sentence below.':'Listen slow and try the word again.')+'</div>':'')
+      +(accentSession.wordResult?'<div style="margin-top:8px"><b>Word pronunciation: '+accentSession.wordResult.pct+'%</b> · heard “'+esc(accentSession.wordResult.heard)+'”. '+(accentSession.wordResult.pct>=75?'Good — now retry the full sentence below.':'Listen slow and try the word again.')+'</div>':'')
       +'</div>'; }
-  return '<div class="feedback show '+(r.score.pct>=75?'good':'bad')+'" style="margin-top:14px">'
-    +'<b>Accuracy: '+r.score.pct+'% · '+esc(r.score.band)+'</b>'
+  const accentScoreHtml=d.scores.accentMatch===null
+    ? '<div class="accent-score"><b>—</b>'+accentLabel+' accent match<br><span class="mini">not enough marker words in this sentence</span></div>'
+    : '<div class="accent-score"><b>'+d.scores.accentMatch+'%</b>'+accentLabel+' accent match<br><span class="mini">'+d.usableMarkerCount+' marker word'+(d.usableMarkerCount===1?'':'s')+' only</span></div>';
+  return '<div class="feedback show '+(d.scores.pronunciation>=75?'good':'bad')+'" style="margin-top:14px">'
+    +'<b>Pronunciation accuracy: '+d.scores.pronunciation+'% · '+esc(d.band)+'</b>'
     +'<div class="accent-scores">'
-    +'<div class="accent-score"><b>'+d.scores.wordsHeard+'%</b>Words heard</div>'
-    +'<div class="accent-score"><b>'+d.scores.clearSounds+'%</b>Clear sounds</div>'
-    +'<div class="accent-score"><b>'+d.scores.accentFocus+'%</b>Accent focus<br><span class="mini">'+esc(d.sound)+'</span></div></div>'
+    +'<div class="accent-score"><b>'+d.scores.pronunciation+'%</b>🗣️ Pronunciation accuracy<br><span class="mini">clear sounds + words</span></div>'
+    +accentScoreHtml+'</div>'
     +(mastered
-      ? '<div class="accent-mastered">Mastered ✓ Accent focus '+(accentSession.bestFocusScore||d.scores.accentFocus)+'% — nice '+(accentSession.accent==='uk'?'UK':'US')+' sound. Next sentence when ready.</div>'
-      : '<p class="sub">🎯 Retry to master: aim <b>Accent focus '+L.ACCENT_MASTERY_FOCUS+'%+</b> (best so far '+(accentSession.bestFocusScore||d.scores.accentFocus)+'%). You can also tap Next anyway.</p>')
+      ? '<div class="accent-mastered">Mastered ✓ Pronunciation '+(accentSession.bestPronunciation||d.scores.pronunciation)+'%'+(accentSession.bestAccentMatch!==null&&accentSession.bestAccentMatch!==undefined?' · '+accentLabel+' accent match '+accentSession.bestAccentMatch+'%':'')+' — nice work. Next sentence when ready.</div>'
+      : '<p class="sub">🎯 Retry to master: aim <b>Pronunciation '+L.ACCENT_MASTERY_PRONUNCIATION+'%+</b>'+(d.scores.accentMatch===null?'':' and <b>'+accentLabel+' accent match '+L.ACCENT_MASTERY_MATCH+'%+</b>')+' (best pronunciation '+(accentSession.bestPronunciation||d.scores.pronunciation)+'%'+(accentSession.bestAccentMatch!==null&&accentSession.bestAccentMatch!==undefined?', best accent match '+accentSession.bestAccentMatch+'%':'')+'). You can also tap Next anyway.</p>')
     +'<div class="accent-coach"><b>🐾 Paw coach:</b> '+esc(d.coach)+'</div>'
-    +(d.issues.length?'<div><b>Words to fix ('+d.issues.length+'):</b></div>'+missCards:'<div>✅ Every word matched — no tips needed.</div>')
-    +(r.attempts>1?'<div>Best: '+r.best+'% · '+(r.improvement>0?'+'+r.improvement+'% from first try':'first try '+r.first+'%')+' · '+r.attempts+' tries</div>':'')
+    +'<div style="margin-top:12px"><b>🗣️ Pronunciation tips'+(d.pronunciationIssues.length?' ('+d.pronunciationIssues.length+')':'')+':</b></div>'
+    +(d.pronunciationIssues.length?pronCards:'<div>✅ Sounds were clear — no pronunciation tips needed.</div>')
+    +'<div style="margin-top:12px"><b>🎯 '+accentLabel+' accent tips'+(d.accentIssues.length?' ('+d.accentIssues.length+')':'')+':</b></div>'
+    +(d.markers.length
+      ? '<div class="accent-focus"><b>Marker words in this sentence:</b>'+markerRows+'</div>'+accentCards
+        +(d.accentIssues.length?'':'<div>✅ Marker words matched your '+accentLabel+' accent.</div>')
+      : '<div>Accent match: not enough marker words in this sentence — this sentence cannot score accent. Pronunciation above still counts.</div>')
+    +(r.attempts>1?'<div>Best pronunciation: '+r.best+'% · '+(r.improvement>0?'+'+r.improvement+'% from first try':'first try '+r.first+'%')+' · '+r.attempts+' tries</div>':'')
     +(r.points?'<div>⭐ +'+r.points+' Paw Points</div>':'')
     +'<div style="margin-top:8px">'+chips+'</div>'
     +'<div class="mini">You said: “'+esc(accentSession.transcript)+'”. '+esc(d.note)+'</div>'
@@ -1328,8 +1350,10 @@ function finishAccentListening(attemptId,reason,errorCode){
   } else if(heard&&q&&!blocked){ // score what was heard so far (interim counts, not only final)
     const score=L.accentScore(q.text,heard);
     const diagnosis=L.accentDiagnosis(q.text,heard,accentSession.accent,q);
-    accentSession.bestFocusScore=Math.max(accentSession.bestFocusScore||0,diagnosis.scores.accentFocus);
-    const rec=L.recordAccentAttempt(S,q.id,accentSession.accent,score.pct,todayStr(S.offsetDays),{focus:q.focus,focusScore:diagnosis.scores.accentFocus,updatedAt:Date.now()});
+    accentSession.bestPronunciation=Math.max(accentSession.bestPronunciation||0,diagnosis.scores.pronunciation);
+    if(diagnosis.scores.accentMatch!==null) accentSession.bestAccentMatch=Math.max(accentSession.bestAccentMatch||0,diagnosis.scores.accentMatch);
+    if(diagnosis.mastered) accentSession.mastered=true;
+    const rec=L.recordAccentAttempt(S,q.id,accentSession.accent,diagnosis.scores.pronunciation,todayStr(S.offsetDays),{focus:q.focus,focusScore:diagnosis.scores.pronunciation,updatedAt:Date.now()});
     S=Object.assign(S,rec.state);
     if(rec.points){ S.score+=rec.points; S.weeklyScore=(S.weeklyScore||0)+rec.points; accentSession.points+=rec.points; }
     accentSession.currentResult={score,diagnosis,best:rec.best,first:rec.first,attempts:rec.attempts,improvement:rec.improvement,points:rec.points}; accentSession.weakWord=null; accentSession.wordResult=null;
@@ -1395,9 +1419,10 @@ function recordAccent(wordTarget){ const Rec=window.SpeechRecognition||window.we
 function accentSaidIt(){ accentSession.saidIt=true; track('accent_shadow_done'); save(); renderAccent(); }
 function nextAccent(){ abortAccentRecording(); const q=accentCurrent(); const r=accentSession.currentResult;
   accentSession.results.push({id:q.id,focus:q.focus,focusLabel:q.focusLabel,text:q.text,
-    best:r?r.best:null,first:r?r.first:null,attempts:r?r.attempts:0,focusScore:accentSession.bestFocusScore});
+    best:r?r.best:null,pronunciation:accentSession.bestPronunciation,accentMatch:accentSession.bestAccentMatch,
+    first:r?r.first:null,attempts:r?r.attempts:0,focusScore:accentSession.bestPronunciation});
   accentSession.idx++; accentSession.currentResult=null; accentSession.transcript=''; accentSession.saidIt=false;
-  accentSession.weakWord=null; accentSession.wordResult=null; accentSession.recordWord=null; accentSession.bestFocusScore=null;
+  accentSession.weakWord=null; accentSession.wordResult=null; accentSession.recordWord=null; accentSession.bestPronunciation=null; accentSession.bestAccentMatch=null; accentSession.mastered=false;
   save(); renderAccent(); }
 function renderAccentSummary(){ abortAccentRecording(); const info=L.accentInfo(accentSession.accent);
   const sum=L.accentSummary(accentSession.results);
@@ -1408,13 +1433,13 @@ function renderAccentSummary(){ abortAccentRecording(); const info=L.accentInfo(
   $('sessionProgress').style.width='100%'; updateSessionTimer();
   $('questionArea').innerHTML='<h2>🎉 Training done</h2>'
     +(sum.count
-      ? '<p class="sub">Average accuracy: <b>'+sum.average+'%</b> · Best sentence: <b>'+sum.best+'%</b></p>'
+      ? '<p class="sub">🗣️ Pronunciation accuracy average: <b>'+sum.pronunciationAverage+'%</b> · Best sentence: <b>'+sum.pronunciationBest+'%</b><br>🎯 '+(accentSession.accent==='uk'?'UK':'US')+' accent match average: '+(sum.accentAverage===null?'<b>not enough marker words</b>':'<b>'+sum.accentAverage+'%</b> <span class="mini">('+sum.accentCount+' sentence'+(sum.accentCount===1?'':'s')+' with markers)</span>')+'</p>'
         +(sum.bestSentence?'<p class="sub">🏆 Best: “'+esc(sum.bestSentence)+'”</p>':'')
         +'<div class="accent-focus"><b>Sound by sound</b>'+sum.bySound.map(g=>'<div style="margin-top:8px">'+esc(g.label)+' — <b>'+g.average+'%</b><div class="bar"><span style="width:'+g.average+'%"></span></div></div>').join('')+'</div>'
         +'<p class="sub">Practice most: <b>'+esc(sum.weakestFocus||'')+'</b>'+(sum.homeDrill?'<br>🏠 Home drill: '+esc(sum.homeDrill):'')+'</p>'
         +(L.accentSoundProfile(S).length?'<div class="accent-focus"><b>🎯 Your sound profile</b>'+L.accentSoundProfile(S).map(g=>'<div style="margin-top:8px">'+esc(g.label)+' — <b>'+g.average+'%</b> <span class="mini">('+g.attempts+' tries)</span><div class="bar"><span style="width:'+g.average+'%"></span></div></div>').join('')+'<div class="mini" style="margin-top:8px">Next session includes extra practice for your weakest sounds.</div></div>':'')
-      : '<p class="sub">You listened and shadowed '+accentSession.queue.length+' sentences. No score on this browser — try Chrome for accuracy scoring.</p>')
-    +'<p class="sub">⭐ Points earned: <b>+'+accentSession.points+'</b>. Accuracy is a guide, not an exam. It does not change your game level.</p>'
+      : '<p class="sub">You listened and shadowed '+accentSession.queue.length+' sentences. No score on this browser — try Chrome for pronunciation + accent scoring.</p>')
+    +'<p class="sub">⭐ Points earned: <b>+'+accentSession.points+'</b>. Pronunciation = clear sounds; accent match = UK/US marker words only. Both are guides, not exams. They do not change your game level.</p>'
     +'<div class="row"><button class="btn" onclick="startAccentSession()">🔁 Practice again</button>'
     +'<button class="btn ghost" onclick="renderAccentEntry()">Change UK / US</button>'
     +'<button class="btn ghost" onclick="showView(\'home\')">🏠 Home</button></div>'; }

@@ -1039,9 +1039,16 @@
   function shadowSentence(level) { return SHADOW_SENTENCES[Math.max(1, Math.min(10, level || 1))]; }
 
   /* ===== Accent Training (UK / US, Premium, no game-level rating) =====
-     Accuracy = words the phone heard clearly. A guide, not an exam.
-     Points only: +5 when a sentence first reaches 75%+ on a day (max 25/day). */
-  const ACCENT_MASTERY_FOCUS = 85; // retry suggested until Accent focus >= 85
+     Two separate scores after recording:
+     1) Pronunciation accuracy = clear sounds/words (th, v/w, final sounds…).
+     2) UK/US accent match = ONLY accent-marker words (rhotic r, bath vowel,
+        t-flap, vowel/stress variants) with usable heard-variant evidence.
+     Browser recognition hears words, not true accent phonemes, and may
+     normalise spelling to the chosen locale — both are guides, not exams.
+     Points only: +5 when pronunciation first reaches 75%+ on a day (max 25/day). */
+  const ACCENT_MASTERY_PRONUNCIATION = 85;
+  const ACCENT_MASTERY_MATCH = 75;
+  const ACCENT_MASTERY_FOCUS = ACCENT_MASTERY_PRONUNCIATION; // legacy alias
   const num = v => (typeof v === 'number' && isFinite(v) ? v : 0);
   const ACCENTS = {
     uk: { id: 'uk', label: 'UK accent', badge: 'UK', lang: 'en-GB',
@@ -1161,6 +1168,107 @@
     return { pair: f.pair, pairWords: f.pairWords, pairAccents: f.pairAccents || [accent || 'uk', accent || 'uk'] };
   }
 
+  // Accent markers: words whose sound actually differs UK vs US. Only these
+  // can evidence accent match; every other word is pronunciation only.
+  const ACCENT_BATH_WORDS = new Set(('bath dance danced ask asked class glass staff laugh laughed chance rather advance saturday last draft path answer afternoon cannot').split(' '));
+  const ACCENT_FLAP_WORDS = new Set(('water better city matter data little letter bottle waited writing meeting').split(' '));
+  const ACCENT_VARIANT_WORDS = { // heard spelling -> accent it evidences
+    neither: { uk: ['nyther','naither'], us: ['neether','neither'] },
+    either: { uk: ['ither','eyether'], us: ['eether'] },
+    data: { uk: ['dahta','dahter'], us: ['dayta','dayter'] },
+    figures: { uk: ['figgers'], us: ['figyers'] },
+    schedule: { uk: ['shedule'], us: ['skedule'] },
+    tomato: { uk: ['tomahto'], us: ['tomayto'] },
+    leisure: { uk: ['lezher'], us: ['leezher'] },
+    vitamin: { uk: ['vitamin'], us: ['vytamin'] }
+  };
+  function accentMarkerTypes(word) {
+    const w = String(word || '').toLowerCase();
+    const types = [];
+    if (ACCENT_BATH_WORDS.has(w)) types.push('bath');
+    if (ACCENT_FLAP_WORDS.has(w) || /[aeiou]t[aeiou]/.test(w) && ['water','better','city','matter','little','letter'].includes(w)) types.push('t-flap');
+    // Rhotic r: r at word end or before a consonant (car, park, morning),
+    // not initial r and not r between vowels (very, river — same both accents).
+    if (/(r|re)$/.test(w) || /r[^aeiouyr]/.test(w)) types.push('rhotic-r');
+    const info = ACCENT_WORD_INFO[w];
+    if (!types.length && info && info[2] && info[1] !== info[2]) types.push('vowel');
+    if (ACCENT_VARIANT_WORDS[w] && !types.includes('vowel')) types.push('vowel');
+    return types;
+  }
+  const ACCENT_MARKER_LABELS = { 'rhotic-r': 'r ending', bath: 'bath a sound', 't-flap': 'middle t', vowel: 'vowel sound' };
+  function accentMarkers(sentenceOrText) {
+    const text = typeof sentenceOrText === 'string' ? sentenceOrText : (sentenceOrText && sentenceOrText.text) || '';
+    const seen = new Set(), out = [];
+    for (const word of String(text).toLowerCase().replace(/[^a-z' ]/g, ' ').split(/\s+/).filter(Boolean)) {
+      if (seen.has(word)) continue;
+      const types = accentMarkerTypes(word);
+      if (!types.length) continue;
+      seen.add(word);
+      const info = accentWordInfo(word);
+      const uk = types.includes('rhotic-r') ? 'UK: no r push — “' + word + '” finishes open (car = cah)'
+        : types.includes('bath') ? 'UK: long ah — “' + word + '” like “' + word.replace('a','ah') + '”'
+        : types.includes('t-flap') ? 'UK: clear middle t — “' + word + '”'
+        : 'UK: /' + info.ipaUK + '/';
+      const us = types.includes('rhotic-r') ? 'US: hear the r — “' + word + '” finishes with r (car = carr)'
+        : types.includes('bath') ? 'US: short a like cat — “' + word + '”'
+        : types.includes('t-flap') ? 'US: soft fast t, like d — “' + word.replace(/t(?=[aeiou])/, 'd') + '”'
+        : 'US: /' + info.ipaUS + '/';
+      out.push({ word, types, label: types.map(t => ACCENT_MARKER_LABELS[t]).join(' + '),
+        uk, us, respell: info.respell, ipaUK: info.ipaUK, ipaUS: info.ipaUS });
+    }
+    return out;
+  }
+  // Heard-variant evidence for one marker word. Returns
+  // {evidence:'match'|'opposite'|'unclear'|'none', score:1|0|0.5|null, heardAs}
+  function accentVariantEvidence(target, heard, accent, types) {
+    const t = target, h = heard || '';
+    if (!h) return { evidence: 'none', score: null, heardAs: '' };
+    const mine = accent === 'us' ? 'us' : 'uk', other = mine === 'us' ? 'uk' : 'us';
+    const verdict = heardAccent => ({ evidence: heardAccent === mine ? 'match' : 'opposite',
+      score: heardAccent === mine ? 1 : 0, heardAs: heardAccent });
+    // Known variant spellings (neither/data/…)
+    const variants = ACCENT_VARIANT_WORDS[t];
+    if (variants) {
+      if ((variants.uk || []).includes(h)) return verdict('uk');
+      if ((variants.us || []).includes(h) && h !== t) return verdict('us');
+    }
+    if (types.includes('t-flap')) {
+      const flapped = t.replace(/([aeiou])t([aeiou])/, '$1d$2').replace(/tt(?=[aeiou])/, 'd');
+      if (h === flapped || h === t.replace('t', 'd')) return verdict('us');
+    }
+    if (types.includes('bath') && h !== t && /ah/.test(h)) return verdict('uk');
+    if (types.includes('rhotic-r')) {
+      if (h === t + 'r' || /rr$/.test(h) || ['carr','farr','parr'].includes(h)) return verdict('us');
+      const noR = t.replace(/r(e)?$/, '$1').replace(/r(?=[^aeiou])/, '');
+      if (h === noR || ['cah','ka','fah','faw','pah'].includes(h)) return verdict('uk');
+    }
+    if (h === t) return { evidence: 'match', score: 1, heardAs: mine }; // heard in chosen locale; phone may normalise
+    if (editDistance(t, h) <= 1 || t.startsWith(h) || h.startsWith(t))
+      return { evidence: 'unclear', score: 0.5, heardAs: '' };
+    return { evidence: 'none', score: null, heardAs: '' };
+  }
+  // Accent match from marker words ONLY. Missing/unrelated marker words give
+  // no accent evidence and are excluded; if none are usable, pct is null.
+  function accentMarkerAssessment(target, heard, accent, sentence) {
+    const markers = accentMarkers(sentence && sentence.text ? sentence : target);
+    const byWord = {}; markers.forEach(m => { byWord[m.word] = m; });
+    const { words } = wordAlignment(target, heard);
+    const rows = words.filter(w => byWord[w.target]).map(w => {
+      const marker = byWord[w.target];
+      const ev = accentVariantEvidence(w.target, w.heard, accent, marker.types);
+      return { word: w.target, heard: w.heard, status: w.status, types: marker.types,
+        label: marker.label, uk: marker.uk, us: marker.us,
+        ipaUK: marker.ipaUK, ipaUS: marker.ipaUS, respell: marker.respell,
+        evidence: ev.evidence, score: ev.score, heardAs: ev.heardAs };
+    });
+    const usable = rows.filter(r => r.score !== null);
+    const pct = usable.length ? Math.round(usable.reduce((a, r) => a + r.score, 0) / usable.length * 100) : null;
+    return { pct, markers: rows, markerCount: rows.length, usableCount: usable.length,
+      note: pct === null
+        ? 'Accent match: not enough marker words in this sentence'
+        : 'Accent match counts only UK/US marker words (' + usable.length + ' heard).' };
+  }
+
   // 60 original sentences, 6 per level: [level, text, focus]
   const ACCENT_SENTENCE_ROWS = [
     [1,'I would like a cup of tea, please.','final'],[1,'The car is near the park.','r'],
@@ -1197,6 +1305,7 @@
   const ACCENT_SENTENCES = ACCENT_SENTENCE_ROWS.map((row, i) => {
     const base = { id: 'accent-' + row[0] + '-' + (i % 6 + 1), level: row[0], text: row[1], focus: row[2] };
     base.keyWords = accentKeyWords(base);
+    base.markers = accentMarkers(base);
     base.minimalPair = accentMinimalPair(base, 'uk');
     base.stress = accentStressTokens(base);
     return base;
@@ -1207,7 +1316,7 @@
     return Object.assign({}, sentence, { accent: a.id, lang: a.lang,
       focusLabel: f.label, tip: f[a.id], zh: f.zh, sound: f.sound, mouth: f.mouth, mouthZh: f.mouthZh,
       ukUsDiff: f.uk === f.us ? 'Same in UK and US for this sound.' : ('UK vs US: ' + f.uk + ' ' + f.us),
-      homeDrill: f.drill, keyWords: accentKeyWords(sentence),
+      homeDrill: f.drill, keyWords: accentKeyWords(sentence), markers: accentMarkers(sentence),
       minimalPair: accentMinimalPair(sentence, a.id), stress: accentStressTokens(sentence) });
   }
   // Personal sound profile: per-focus attempts + focus-score totals, persisted
@@ -1418,42 +1527,98 @@
     const sent = sentence || { text: target, focus: 'final' };
     const view = accentSentenceView(sent, accent || 'uk');
     const score = accentScore(target, heard);
-    const earnedOf = w => w.status === 'correct' ? 1 : w.status === 'close' ? 0.6 : w.status === 'wrong' ? 0.2 : 0;
-    const wordsHeard = score.total ? Math.round(score.words.filter(w => w.status === 'correct').length / score.total * 100) : 0;
-    const clearSounds = score.total ? Math.round(score.words.reduce((a,w)=>a+earnedOf(w),0) / score.total * 100) : 0;
+    const markerInfo = accentMarkerAssessment(target, heard, view.accent, sent);
+    const markerByWord = {}; markerInfo.markers.forEach(m => { markerByWord[m.word] = m; });
+    // A heard accent variant (cah/carr/wader) is CLEAR pronunciation even
+    // when it is the wrong accent — it must not count as a sound mistake.
+    const isVariantOnly = w => { const m = markerByWord[w.target];
+      return !!m && (m.evidence === 'match' || m.evidence === 'opposite') && w.heard && w.heard !== w.target; };
+    const earnedOf = w => isVariantOnly(w) || w.status === 'correct' ? 1
+      : w.status === 'close' ? 0.6 : w.status === 'wrong' ? 0.2 : 0;
+    const wordsHeard = score.total ? Math.round(score.words.filter(w => w.status === 'correct' || isVariantOnly(w)).length / score.total * 100) : 0;
     const keySet = new Set(view.keyWords.map(k => k.word));
-    const focusWords = score.words.filter(w => keySet.has(w.target));
-    const focusPool = focusWords.length ? focusWords : score.words;
-    const accentFocus = focusPool.length ? Math.round(focusPool.reduce((a,w)=>a+earnedOf(w),0) / focusPool.length * 100) : 0;
-    const issues = score.words.filter(w => w.status !== 'correct')
+    // Focus/key words count double: missing the trained sound cannot master.
+    const weightOf = w => keySet.has(w.target) ? 2 : 1;
+    const pronunciation = score.total ? Math.round(
+      score.words.reduce((a,w)=>a+earnedOf(w)*weightOf(w),0) /
+      score.words.reduce((a,w)=>a+weightOf(w),0) * 100) : 0;
+    const accentMatch = markerInfo.pct; // null = not enough marker evidence
+    // Pronunciation issues: mismatched sounds/words, excluding accent variants.
+    const pronunciationIssues = score.words
+      .filter(w => w.status !== 'correct' && !isVariantOnly(w))
       .map(w => { const issue = accentConfusion(w.target, w.heard, view.accent, sent.focus) || {};
-        return Object.assign({ target: w.target, heard: w.heard, status: w.status, isFocus: keySet.has(w.target) },
+        return Object.assign({ target: w.target, heard: w.heard, status: w.status,
+          isFocus: keySet.has(w.target), category: 'pronunciation' },
           issue, accentIssueCard(w, issue, view.accent, sent)); });
-    const mainIssue = issues.find(i => i.isFocus) || issues[0] || null;
-    const goodWord = (focusWords.find(w => w.status === 'correct') || score.words.find(w => w.status === 'correct') || {}).target;
-    const good = goodWord ? 'Good: “' + goodWord + '” was clear.' : 'Good effort — the phone heard part of the sentence.';
+    // Accent issues: marker words heard as the other accent, or unclear.
+    const accentIssues = markerInfo.markers
+      .filter(m => m.evidence === 'opposite' || m.evidence === 'unclear')
+      .map(m => { const mine = view.accent === 'us' ? m.us : m.uk;
+        const other = view.accent === 'us' ? m.uk : m.us;
+        const label = m.evidence === 'opposite'
+          ? 'Heard as ' + (m.heardAs === 'us' ? 'US' : 'UK') + ': “' + m.heard + '” — target ' + (view.accent === 'us' ? 'US' : 'UK') + ' “' + m.word + '”'
+          : 'Accent unclear on “' + m.word + '” (heard “' + m.heard + '”)';
+        return { target: m.word, heard: m.heard, status: m.status, category: 'accent',
+          type: 'accent-marker', types: m.types, label,
+          fix: mine + '. Not: ' + other + '.',
+          tip: mine, uk: m.uk, us: m.us, ukUsDiff: m.uk + ' ' + m.us,
+          respell: m.respell, ipaUK: m.ipaUK, ipaUS: m.ipaUS,
+          soundLabel: m.label, evidence: m.evidence, heardAs: m.heardAs,
+          minimalPair: { pair: ['UK “' + m.word + '”', 'US “' + m.word + '”'],
+            pairWords: [m.word, m.word], pairAccents: ['uk', 'us'] } }; });
+    const issues = pronunciationIssues.concat(accentIssues);
+    const mainIssue = pronunciationIssues.find(i => i.isFocus) || pronunciationIssues[0] || accentIssues[0] || null;
+    const goodWord = ((score.words.filter(w => w.status === 'correct' && w.target.length >= 4)
+      .sort((a,b)=>b.target.length-a.target.length)[0]) ||
+      score.words.find(w => w.status === 'correct') || {}).target;
+    const good = goodWord ? '“' + goodWord + '” was clear.' : 'the phone heard part of the sentence.';
     const drillWord = mainIssue ? mainIssue.target : (view.keyWords[0] && view.keyWords[0].word) || '';
-    const coach = mainIssue
-      ? good + ' One main fix: ' + mainIssue.label + '. ' + mainIssue.fix + ' Drill: say “' + drillWord + '” alone 3 times, then the full sentence.'
-      : good + ' No main fix this time — every word was heard. Keep this ' + view.label + ' sound and try the next sentence.';
-    return { scores: { wordsHeard, clearSounds, accentFocus }, pct: score.pct, band: score.band,
-      mastered: accentFocus >= ACCENT_MASTERY_FOCUS, masteryThreshold: ACCENT_MASTERY_FOCUS,
-      words: score.words, extra: score.extra, issues, mainIssue, coach, good, drillWord,
+    const pronLine = pronunciationIssues.length
+      ? 'Pronunciation ' + pronunciation + '%: ' + good + ' One main fix: ' + (pronunciationIssues[0].label) + '. ' + pronunciationIssues[0].fix
+      : 'Pronunciation ' + pronunciation + '%: ' + good + ' No sound fix needed.';
+    const accentLine = accentMatch === null
+      ? 'Accent match: not enough marker words in this sentence — no accent score this time.'
+      : 'Accent match (' + (view.accent === 'us' ? 'US' : 'UK') + ') ' + accentMatch + '% from ' +
+        markerInfo.usableCount + ' marker word' + (markerInfo.usableCount === 1 ? '' : 's') +
+        (accentIssues.length ? ': ' + accentIssues[0].label + '. ' + accentIssues[0].fix
+          : ': marker words matched your chosen accent.');
+    const coach = pronLine + ' ' + accentLine +
+      (mainIssue ? ' Drill: say “' + drillWord + '” alone 3 times, then the full sentence.' : ' Keep this sound and try the next sentence.');
+    const mastered = pronunciation >= ACCENT_MASTERY_PRONUNCIATION &&
+      (accentMatch === null || accentMatch >= ACCENT_MASTERY_MATCH);
+    return { scores: { pronunciation, accentMatch, wordsHeard,
+        clearSounds: pronunciation, accentFocus: accentMatch },
+      pct: pronunciation, band: accentBand(pronunciation),
+      mastered, masteryThreshold: ACCENT_MASTERY_PRONUNCIATION,
+      masteryMatchThreshold: ACCENT_MASTERY_MATCH,
+      words: score.words, extra: score.extra, issues,
+      pronunciationIssues, accentIssues, markers: markerInfo.markers,
+      markerCount: markerInfo.markerCount, usableMarkerCount: markerInfo.usableCount,
+      accentNote: markerInfo.note, mainIssue, coach, good, drillWord,
       weakWords: issues.map(i => i.target), focusLabel: view.focusLabel, sound: view.sound,
-      note: 'Phone recognition guide, not a phoneme exam. “Likely” means the heard word suggests this sound.' };
+      note: 'Pronunciation = clear sounds. Accent match = UK/US marker words only. Phone recognition guide — it hears words, not true accent sounds, and may normalise spelling.' };
   }
   function accentSummary(results) {
-    const scored = (results || []).filter(r => typeof r.best === 'number');
-    if (!scored.length) return { count: 0, average: null, best: null, weakestFocus: null, bySound: [], weakestSound: null, homeDrill: null, bestSentence: null };
+    const scored = (results || []).filter(r => typeof r.best === 'number' || typeof r.pronunciation === 'number');
+    if (!scored.length) return { count: 0, average: null, best: null,
+      pronunciationAverage: null, pronunciationBest: null,
+      accentAverage: null, accentCount: 0, weakestFocus: null, bySound: [],
+      weakestSound: null, homeDrill: null, bestSentence: null };
+    const pronOf = r => typeof r.pronunciation === 'number' ? r.pronunciation : r.best;
     const byFocus = {};
-    scored.forEach(r => { const k = r.focusLabel || r.focus; (byFocus[k] = byFocus[k] || { focus: r.focus, label: k, xs: [] }).xs.push(typeof r.focusScore === 'number' ? r.focusScore : r.best); });
+    scored.forEach(r => { const k = r.focusLabel || r.focus; (byFocus[k] = byFocus[k] || { focus: r.focus, label: k, xs: [] }).xs.push(typeof r.focusScore === 'number' ? r.focusScore : pronOf(r)); });
     const bySound = Object.values(byFocus).map(g => ({ focus: g.focus, label: g.label, count: g.xs.length,
       average: Math.round(g.xs.reduce((a,x)=>a+x,0) / g.xs.length) })).sort((a,b)=>a.average-b.average);
     const weakest = bySound[0] || null;
-    const bestRow = scored.slice().sort((a,b)=>b.best-a.best)[0];
+    const bestRow = scored.slice().sort((a,b)=>pronOf(b)-pronOf(a))[0];
+    const pronAvg = Math.round(scored.reduce((s, r) => s + pronOf(r), 0) / scored.length);
+    const accentRows = scored.filter(r => typeof r.accentMatch === 'number');
     return { count: scored.length,
-      average: Math.round(scored.reduce((s, r) => s + r.best, 0) / scored.length),
-      best: Math.max(...scored.map(r => r.best)), weakestFocus: weakest ? weakest.label : null,
+      average: pronAvg, best: Math.max(...scored.map(pronOf)),
+      pronunciationAverage: pronAvg, pronunciationBest: Math.max(...scored.map(pronOf)),
+      accentAverage: accentRows.length ? Math.round(accentRows.reduce((s, r) => s + r.accentMatch, 0) / accentRows.length) : null,
+      accentCount: accentRows.length,
+      weakestFocus: weakest ? weakest.label : null,
       bySound, weakestSound: weakest,
       homeDrill: weakest && ACCENT_FOCUS[weakest.focus] ? ACCENT_FOCUS[weakest.focus].drill : null,
       bestSentence: bestRow ? (bestRow.text || null) : null };
@@ -1696,5 +1861,5 @@
       + 'Free: Level check + Daily Quest only. Beat my level: ' + url;
   }
 
-  return { mergeProgress, todayCard, shareText, GAME_START_RATING, LEVEL_MODEL_VERSION, placementRecord, applyPlacement, placementOf, migrateLevelModel, gameLevel, checkpointSpec, DAILY_MIX_SKILLS, FREE_MODES, PREMIUM_MODES, modeAccess, isModeLocked, DAILY_QUEST_SECONDS, dailyTimeBonus, formatCountdown, completeDailyQuestTimer, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, ACCENTS, ACCENT_FOCUS, ACCENT_SENTENCES, accentInfo, accentSentenceView, selectAccentSentences, accentWords, wordAlignment, accentBand, accentScore, accentDiagnosis, accentConfusion, accentWordInfo, accentMarkParts, accentSoundProfile, accentFocusSounds, ACCENT_MASTERY_FOCUS, accentKeyWords, accentStressTokens, accentMinimalPair, emptyAccentState, recordAccentAttempt, accentSummary, accentAccess, ACCENT_PREMIUM_SENTENCES, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, PLACEMENT_QUESTIONS, PLACEMENT_START_LEVEL, PLACEMENT_PRIOR_RATING, PLACEMENT_PRIOR_SD, PLACEMENT_SKILL_GROUPS, pointsForLevel, pointsLabel, POINTS_RULES, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
+  return { mergeProgress, todayCard, shareText, GAME_START_RATING, LEVEL_MODEL_VERSION, placementRecord, applyPlacement, placementOf, migrateLevelModel, gameLevel, checkpointSpec, DAILY_MIX_SKILLS, FREE_MODES, PREMIUM_MODES, modeAccess, isModeLocked, DAILY_QUEST_SECONDS, dailyTimeBonus, formatCountdown, completeDailyQuestTimer, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, ACCENTS, ACCENT_FOCUS, ACCENT_SENTENCES, accentInfo, accentSentenceView, selectAccentSentences, accentWords, wordAlignment, accentBand, accentScore, accentDiagnosis, accentConfusion, accentWordInfo, accentMarkParts, accentSoundProfile, accentFocusSounds, ACCENT_MASTERY_FOCUS, ACCENT_MASTERY_PRONUNCIATION, ACCENT_MASTERY_MATCH, accentMarkers, accentMarkerTypes, accentVariantEvidence, accentMarkerAssessment, accentKeyWords, accentStressTokens, accentMinimalPair, emptyAccentState, recordAccentAttempt, accentSummary, accentAccess, ACCENT_PREMIUM_SENTENCES, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, PLACEMENT_QUESTIONS, PLACEMENT_START_LEVEL, PLACEMENT_PRIOR_RATING, PLACEMENT_PRIOR_SD, PLACEMENT_SKILL_GROUPS, pointsForLevel, pointsLabel, POINTS_RULES, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
 });
