@@ -369,7 +369,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('map renders from islandStates + game copy', html.includes('L.islandStates(S)') && html.includes('Next step to Level') && html.includes('Everyone starts at Level 1'));
   ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
   const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
-  ok('service worker cache bumped to pawlevel-v26', sw.includes("pawlevel-v26"));
+  ok('service worker cache bumped to pawlevel-v27', sw.includes("pawlevel-v27"));
   const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
   const errors = [];
   class El {
@@ -519,9 +519,9 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   const targetText = vm.runInContext('accentSession.queue[0].text', sandbox);
   sandbox.recordAccent();
   let rec = mockRecs[mockRecs.length - 1];
-  ok('UI accent recording shows big red Stop + auto-stop copy',
+  ok('UI accent recording shows big red Stop + still-listening copy (no auto-stop pressure)',
     rec.started && vm.runInContext('accentSession.listening', sandbox) === true &&
-    qa().includes('⏹ Stop') && qa().includes('btn danger') && qa().includes('Tap Stop when done') && qa().includes('Auto-stop in'));
+    qa().includes('⏹ Stop') && qa().includes('btn danger') && qa().includes('Tap Stop when done') && qa().includes('Still listening') && !qa().includes('Auto-stop in') && vm.runInContext('accentSession.listenSeconds', sandbox) >= 20);
   const recCountBeforeDouble = mockRecs.length;
   sandbox.recordAccent(); // double-start guard
   ok('UI accent double-start guarded', mockRecs.length === recCountBeforeDouble && vm.runInContext('accentSession.listening', sandbox) === true);
@@ -537,12 +537,17 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('UI accent late onend no double-score', vm.runInContext('accentSession.currentResult.score.pct', sandbox) === 100);
   // Error clears listening with a clear retry message.
   sandbox.recordAccent(); rec = mockRecs[mockRecs.length - 1];
-  rec.onerror({ error: 'no-speech' });
-  ok('UI accent error clears listening + retry message',
+  rec.onerror({ error: 'no-speech' }); // 1st no-speech: seamless restart, not a dead end
+  ok('UI accent no-speech restarts instead of finishing',
+    vm.runInContext('accentSession.listening', sandbox) === true && mockRecs.length > 0 &&
+    mockRecs[mockRecs.length - 1] !== rec && qa().includes('Still listening'));
+  rec.onend(); // stale recogniser onend ignored after restart
+  ok('UI accent stale onend after restart ignored', vm.runInContext('accentSession.listening', sandbox) === true);
+  rec = mockRecs[mockRecs.length - 1]; rec.onerror({ error: 'no-speech' }); // 2nd: restart again
+  rec = mockRecs[mockRecs.length - 1]; rec.onerror({ error: 'no-speech' }); // 3rd: gentle message
+  ok('UI accent repeated no-speech: gentle message, no score, not stuck',
     vm.runInContext('accentSession.listening', sandbox) === false &&
     qa().includes('did not hear') && qa().includes('Try again') && !qa().includes('⏹ Stop'));
-  rec.onend();
-  ok('UI accent onend after error not stuck', vm.runInContext('accentSession.listening', sandbox) === false);
   // Stop with nothing heard: clear message, no fake score.
   sandbox.recordAccent(); rec = mockRecs[mockRecs.length - 1];
   sandbox.stopAccentRecording(); rec.onend();
@@ -554,15 +559,56 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   sandbox.setTimeout = (fn, ms, ...a) => { capturedTimers.push({ fn, ms }); return realSetTimeout(fn, ms, ...a); };
   sandbox.recordAccent(); rec = mockRecs[mockRecs.length - 1];
   sandbox.setTimeout = realSetTimeout;
-  const autoTimer = capturedTimers.find(t => t.ms >= 6000 && t.ms <= 10000);
-  ok('UI accent auto-stop timer scheduled 6-10s', !!autoTimer &&
-    vm.runInContext('accentSession.listenSeconds', sandbox) >= 6 &&
-    vm.runInContext('accentSession.listenSeconds', sandbox) <= 10);
+  const autoTimer = capturedTimers.find(t => t.ms >= 20000 && t.ms <= 25000);
+  ok('UI accent max cap timer scheduled 20-25s (manual Stop primary)', !!autoTimer &&
+    vm.runInContext('accentSession.listenSeconds', sandbox) >= 20 &&
+    vm.runInContext('accentSession.listenSeconds', sandbox) <= 25);
   rec.onresult({ resultIndex: 0, results: [recResult(targetText, false)] });
   autoTimer.fn(); // timeout fires -> stopAccentRecording('timeout')
-  ok('UI accent auto-stop calls rec.stop()', rec.stopped === true);
+  ok('UI accent max cap calls rec.stop()', rec.stopped === true);
   rec.onend();
-  ok('UI accent auto-stop scores + not stuck',
+  ok('UI accent max cap scores + not stuck',
+    vm.runInContext('accentSession.listening', sandbox) === false &&
+    vm.runInContext('accentSession.currentResult && accentSession.currentResult.score.pct', sandbox) === 100);
+  // Ct bug: auto-stop before sentence finished. Premature onend must restart
+  // seamlessly, keep transcript, dedupe overlap, and only manual Stop scores.
+  sandbox.startSpeaking(); sandbox.startAccentSession();
+  const mergeFn = vm.runInContext('mergeAccentTranscript', sandbox);
+  ok('accent transcript merge dedupes overlap', mergeFn('think about it', 'about it and tell me') === 'think about it and tell me' && mergeFn('', 'hello') === 'hello' && mergeFn('hello', '') === 'hello');
+  sandbox.recordAccent(); rec = mockRecs[mockRecs.length - 1];
+  const recsBeforePremature = mockRecs.length;
+  rec.onresult({ resultIndex: 0, results: [recResult('think about', false)] });
+  rec.onend(); // phone ends recognition mid-sentence
+  ok('UI accent premature onend restarts, still listening, no score yet',
+    mockRecs.length === recsBeforePremature + 1 &&
+    vm.runInContext('accentSession.listening', sandbox) === true &&
+    vm.runInContext('accentSession.currentResult', sandbox) === null &&
+    qa().includes('Still listening') && qa().includes('⏹ Stop'));
+  rec = mockRecs[mockRecs.length - 1];
+  rec.onresult({ resultIndex: 0, results: [recResult('about it and tell me tomorrow', true)] }); // overlap 'about'
+  ok('UI accent transcript accumulates across restart without duplication',
+    vm.runInContext('accentSession.transcript', sandbox) === 'think about it and tell me tomorrow' &&
+    vm.runInContext('accentSession.listening', sandbox) === true); // final still does not finish
+  sandbox.stopAccentRecording(); rec.onend();
+  const attemptsAfterManual = vm.runInContext('accentSession.currentResult && accentSession.currentResult.attempts', sandbox);
+  rec.onend(); // late onend: no double score
+  ok('UI accent manual Stop after restart scores once',
+    vm.runInContext('accentSession.listening', sandbox) === false &&
+    vm.runInContext('accentSession.currentResult.attempts', sandbox) === attemptsAfterManual &&
+    qa().includes('Pronunciation accuracy'));
+  // Silence finish: speech + 3.5s quiet finishes; no speech never silence-finishes.
+  const realSetTimeout2 = sandbox.setTimeout; const silenceTimers = [];
+  sandbox.setTimeout = (fn, ms, ...a) => { silenceTimers.push({ fn, ms }); return realSetTimeout2(fn, ms, ...a); };
+  sandbox.recordAccent(); rec = mockRecs[mockRecs.length - 1];
+  rec.onresult({ resultIndex: 0, results: [recResult(vm.runInContext('accentSession.queue[accentSession.idx].text', sandbox), false)] });
+  sandbox.setTimeout = realSetTimeout2;
+  const silenceTimer = silenceTimers.find(t => t.ms === 3500);
+  ok('UI accent silence timer 3.5s scheduled after speech', !!silenceTimer && vm.runInContext('accentSession.listening', sandbox) === true);
+  vm.runInContext('accentSession.lastSpeechAt = Date.now() - 4000;', sandbox);
+  silenceTimer.fn(); // 3.5s quiet elapsed -> stop
+  ok('UI accent silence finish stops recogniser', rec.stopped === true);
+  rec.onend();
+  ok('UI accent silence finish scores full transcript, not stuck',
     vm.runInContext('accentSession.listening', sandbox) === false &&
     vm.runInContext('accentSession.currentResult && accentSession.currentResult.score.pct', sandbox) === 100);
   // Abort on home / next: mic killed, no stuck state.
@@ -583,6 +629,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
     !qa().includes('Sound pair') && !qa().includes('th tip') && !qa().includes('Tongue tip'));
   sandbox.recordAccent(); rec = mockRecs[mockRecs.length - 1];
   rec.onresult({ resultIndex: 0, results: [recResult('sink about it and tell me tomorrow', true)] });
+  sandbox.stopAccentRecording(); rec.onend(); // final alone does not finish; manual Stop scores
   ok('UI accent AFTER record: pronunciation + accent-match scores + coach + mismatch card only for think',
     qa().includes('Pronunciation accuracy') && qa().includes('accent match') &&
     !qa().includes('Words heard') && !qa().includes('Clear sounds') && !qa().includes('Accent focus') &&
@@ -600,11 +647,13 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('UI accent drill panel opens from mismatch card', qa().includes('Drill: “think”') && qa().includes('Say just this word'));
   sandbox.recordAccent('think'); rec = mockRecs[mockRecs.length - 1];
   rec.onresult({ resultIndex: 0, results: [recResult('think', true)] });
+  sandbox.stopAccentRecording(); rec.onend(); // final alone does not finish; manual Stop scores
   ok('UI accent weak-word mini score + retry sentence',
     qa().includes('Word pronunciation: 100%') && qa().includes('retry the full sentence') &&
     vm.runInContext('accentSession.currentResult.score.pct', sandbox) < 100);
   sandbox.recordAccent(); rec = mockRecs[mockRecs.length - 1];
   rec.onresult({ resultIndex: 0, results: [recResult('think about it and tell me tomorrow', true)] });
+  sandbox.stopAccentRecording(); rec.onend(); // final alone does not finish; manual Stop scores
   ok('UI accent Mastered at focus 100, Next is primary path',
     qa().includes('Mastered ✓') && qa().includes('See summary →') && !qa().includes('Retry to master'));
   vm.runInContext("S.accent.sessions=1;S.accent.sounds={th:{attempts:2,total:40,best:30,last:20,updatedAt:1},final:{attempts:1,total:40,best:40,last:40,updatedAt:1}};", sandbox);
