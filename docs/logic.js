@@ -755,8 +755,36 @@
 
   /* ===== PM audit fixes: trial, streak freeze, weekly reset, placement blend, lessons ===== */
   const TRIAL_DAYS = 7;
+  // Founder mode: device-local unlimited Premium for the owner only.
+  // Stored under a separate localStorage key, never in progress state that
+  // syncs/exports; state.founder exists in memory only on that device.
+  const FOUNDER_KEY = 'pawLevelFounderV1';
+  const FOUNDER_CODE = 'paw-ct';
+  function founderActionFromSearch(search) {
+    try {
+      const v = new URLSearchParams(String(search || '')).get('founder');
+      if (v === FOUNDER_CODE) return 'on';
+      if (v === 'off') return 'off';
+    } catch (e) {}
+    return null;
+  }
+  function applyFounder(state, on) {
+    const s = Object.assign({}, state || {});
+    if (on) { s.founder = true; s.premium = true; }
+    else { delete s.founder; s.premium = !!(s.premiumPaid || (s.trialEndsAt && s.trialEndsAt > Date.now())); }
+    return s;
+  }
+  // Copy safe to persist/sync/export: founder removed, Premium recomputed
+  // from paid/trial only so founder never grants Premium elsewhere.
+  function stripFounder(state, now) {
+    const s = Object.assign({}, state || {});
+    if (s.founder) s.premium = !!(s.premiumPaid || (s.trialEndsAt && s.trialEndsAt > (now || Date.now())));
+    delete s.founder;
+    return s;
+  }
   function trialStatus(state, now) {
     const t = now || Date.now();
+    if (state && state.founder) return { active: true, founder: true, daysLeft: null };
     if (state && state.premiumPaid) return { active: true, paid: true, daysLeft: null };
     const end = state && state.trialEndsAt;
     if (end && t < end) return { active: true, trial: true, daysLeft: Math.ceil((end - t) / 86400000) };
@@ -764,12 +792,14 @@
   }
   function startTrial(state, now) {
     const s = Object.assign({}, state || {});
+    if (s.founder) return { state: s, started: false, reason: 'founder-active' };
     if (s.trialUsed) return { state: s, started: false, reason: 'trial-already-used' };
     s.trialUsed = true; s.trialEndsAt = Math.max(s.trialEndsAt || 0, (now || Date.now()) + TRIAL_DAYS * 86400000); s.premium = true;
     return { state: s, started: true, endsAt: s.trialEndsAt };
   }
   function expireTrial(state, now) {
     const s = Object.assign({}, state || {});
+    if (s.founder) { s.premium = true; return { state: s, expired: false }; }
     if (!s.premiumPaid && s.trialEndsAt && (now || Date.now()) >= s.trialEndsAt) { s.premium = false; return { state: s, expired: true }; }
     return { state: s, expired: false };
   }
@@ -1723,8 +1753,8 @@
      Trial state is conservative: used stays used, earliest expiry wins, and
      Premium is never granted by merging alone (no payment logic here). */
   function mergeProgress(local, remote) {
-    const a = local && typeof local === 'object' ? local : {};
-    const b = remote && typeof remote === 'object' ? remote : {};
+    const a = stripFounder(local && typeof local === 'object' ? local : {});
+    const b = stripFounder(remote && typeof remote === 'object' ? remote : {});
     const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
     const maxOf = key => Math.max(num(a[key]), num(b[key]));
     const newer = num(b.updatedAt) > num(a.updatedAt) ? b : a;
@@ -1941,5 +1971,5 @@
       + 'Free: Level check + Daily Quest only. Beat my level: ' + url;
   }
 
-  return { mergeProgress, todayCard, shareText, GAME_START_RATING, LEVEL_MODEL_VERSION, placementRecord, applyPlacement, placementOf, migrateLevelModel, gameLevel, checkpointSpec, DAILY_MIX_SKILLS, FREE_MODES, PREMIUM_MODES, modeAccess, isModeLocked, DAILY_QUEST_SECONDS, dailyTimeBonus, formatCountdown, completeDailyQuestTimer, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, ACCENTS, ACCENT_FOCUS, ACCENT_SENTENCES, accentInfo, accentSentenceView, selectAccentSentences, accentWords, wordAlignment, accentBand, accentScore, accentDiagnosis, accentConfusion, accentWordInfo, accentWordPair, accentIntrinsicSound, accentMarkParts, accentSoundProfile, accentFocusSounds, ACCENT_MASTERY_FOCUS, ACCENT_MASTERY_PRONUNCIATION, ACCENT_MASTERY_MATCH, accentMarkers, accentMarkerTypes, accentVariantEvidence, accentMarkerAssessment, accentKeyWords, accentStressTokens, accentMinimalPair, emptyAccentState, recordAccentAttempt, accentSummary, accentAccess, ACCENT_PREMIUM_SENTENCES, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, PLACEMENT_QUESTIONS, PLACEMENT_START_LEVEL, PLACEMENT_PRIOR_RATING, PLACEMENT_PRIOR_SD, PLACEMENT_SKILL_GROUPS, pointsForLevel, pointsLabel, POINTS_RULES, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
+  return { mergeProgress, todayCard, shareText, GAME_START_RATING, LEVEL_MODEL_VERSION, placementRecord, applyPlacement, placementOf, migrateLevelModel, gameLevel, checkpointSpec, DAILY_MIX_SKILLS, FREE_MODES, PREMIUM_MODES, modeAccess, isModeLocked, DAILY_QUEST_SECONDS, dailyTimeBonus, formatCountdown, completeDailyQuestTimer, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, ACCENTS, ACCENT_FOCUS, ACCENT_SENTENCES, accentInfo, accentSentenceView, selectAccentSentences, accentWords, wordAlignment, accentBand, accentScore, accentDiagnosis, accentConfusion, accentWordInfo, accentWordPair, accentIntrinsicSound, accentMarkParts, accentSoundProfile, accentFocusSounds, ACCENT_MASTERY_FOCUS, ACCENT_MASTERY_PRONUNCIATION, ACCENT_MASTERY_MATCH, accentMarkers, accentMarkerTypes, accentVariantEvidence, accentMarkerAssessment, accentKeyWords, accentStressTokens, accentMinimalPair, emptyAccentState, recordAccentAttempt, accentSummary, accentAccess, ACCENT_PREMIUM_SENTENCES, premiumTeaser, TRIAL_DAYS, FOUNDER_KEY, FOUNDER_CODE, founderActionFromSearch, applyFounder, stripFounder, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, PLACEMENT_QUESTIONS, PLACEMENT_START_LEVEL, PLACEMENT_PRIOR_RATING, PLACEMENT_PRIOR_SD, PLACEMENT_SKILL_GROUPS, pointsForLevel, pointsLabel, POINTS_RULES, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
 });

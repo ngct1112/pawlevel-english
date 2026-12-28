@@ -324,7 +324,7 @@ body.dark .accent-mastered{background:#14532d;color:#dcfce7}
         </tbody></table></div>
         <p class="mini"><b>Free 7-day trial. No card. No charge.</b> After the trial, Premium modes + Levels 4–10 lock again. Free Level check + Daily Quest stay, and all your progress stays. Payment is not open yet — join the waitlist for launch.</p>
         <div class="row"><button class="btn pink" id="premiumPreviewBtn" onclick="togglePremiumPreview()">🎁 Start free 7-day Premium trial (no card)</button></div>
-        <p class="mini" id="premiumPreviewState"></p>
+        <p class="mini" id="premiumPreviewState"></p><div id="founderBox"></div>
       </div>
       <div class="card">
         <h3>Join the waitlist</h3>
@@ -361,6 +361,21 @@ const L = window.PawLevelLogic, BANK = window.PawLevelBank.bank;
 const KEY = 'pawLevelEnglishV1';
 const WORKER_ENDPOINT = 'https://pawlevel-api.s128302.workers.dev'; // Google accounts + progress sync live (Cloudflare Worker + D1)
 const AUTH_KEY = 'pawLevelAuthV1';
+const FOUNDER_KEY = L.FOUNDER_KEY; // separate device-local key; never synced/exported
+let founderOn = false, founderToast = null;
+try {
+  const _fa = L.founderActionFromSearch(location.search);
+  if (_fa === 'on') { localStorage.setItem(FOUNDER_KEY, '1'); founderToast = 'Founder mode on — unlimited Premium on this device'; }
+  if (_fa === 'off') { localStorage.removeItem(FOUNDER_KEY); founderToast = 'Founder mode off — back to free/trial on this device'; }
+  if (_fa) { const _u = new URL(location.href); _u.searchParams.delete('founder');
+    history.replaceState(null, '', _u.pathname + _u.search + _u.hash); }
+  founderOn = localStorage.getItem(FOUNDER_KEY) === '1';
+} catch(e) {}
+function applyFounderToState(){ S = L.applyFounder(S, founderOn); }
+function persistedState(){ return L.stripFounder(S); }
+function founderBadge(){ return founderOn ? ' <span class="premium-badge">👑 Founder</span>' : ''; }
+function turnOffFounder(){ try{ localStorage.removeItem(FOUNDER_KEY); }catch(e){} founderOn = false;
+  applyFounderToState(); save(); renderAll(); toast('Founder mode off — back to free/trial on this device'); }
 let authToken = null, authUser = null, authExpiresAt = null, authVersion = 0;
 let syncStatus = 'guest', lastSyncAt = null, syncPending = false, syncTimer = null, syncInFlight = false, syncDirty = false;
 try { const _auth = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
@@ -383,15 +398,16 @@ try { const raw = JSON.parse(localStorage.getItem(KEY) || '{}'); S = Object.assi
   if (typeof raw.rating !== 'number') S.rating = L.seedRating(raw); // game starts Level 1; placement never seeds it
   S.ratedBySkill = S.ratedBySkill || {}; S.seenIds = S.seenIds || []; S.checkpointResults = S.checkpointResults || {};
   const mig = L.migrateLevelModel(S); S = Object.assign(S, mig.state);
-  if (mig.migrated) localStorage.setItem(KEY, JSON.stringify(S));
+  if (mig.migrated) localStorage.setItem(KEY, JSON.stringify(L.stripFounder(S)));
 } catch(e){ S = defaultState(); }
 if (S.todayDate !== todayStr(S.offsetDays)) { S.todayDate = todayStr(S.offsetDays); S.todayCount = 0; }
 { const wr=L.weeklyReset(S,todayStr(S.offsetDays)); if(wr.reset) S=Object.assign(S,wr.state);
   const ex=L.expireTrial(S,Date.now()); if(ex.expired){ S=Object.assign(S,ex.state); setTimeout(()=>toast('🎁 Trial ended — Premium modes + Levels 4–10 locked. Progress kept!'),800); } }
+applyFounderToState();
 function track(ev){ S.events=(S.events||[]).concat({ev,at:new Date().toISOString()}).slice(-200); }
 if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
-function save(){ S.updatedAt = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); scheduleAccountSync(); }
+function save(){ S.updatedAt = Date.now(); localStorage.setItem(KEY, JSON.stringify(persistedState())); scheduleAccountSync(); }
 function nowMs(){ return Date.now() + (S.offsetDays||0)*86400000; }
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2600); }
 function esc(s){ return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -547,12 +563,14 @@ function renderPremium(){
     :premiumSummit?'<div class="summit-msg">🔒 <b>Premium</b><br><span class="sub">Free: Level check + Daily Quest only. Premium: everything else.</span></div>':'';
   const btn=$('premiumPreviewBtn'), st=$('premiumPreviewState');
   const ts=L.trialStatus(S,Date.now());
-  if(btn) btn.textContent=ts.active?'🎁 Premium trial active — '+ts.daysLeft+' day(s) left':(S.trialUsed?'💎 Trial used — join the waitlist for launch':'🎁 Start free 7-day Premium trial (no card)');
+  const fb=$('founderBox'); if(fb) fb.innerHTML=founderOn?'<p class="mini"><span class="premium-badge">👑 Founder</span> <b>Founder mode on — unlimited Premium on this device.</b> Public trial unchanged.</p><div class="row"><button class="btn ghost small" onclick="turnOffFounder()">Turn off Founder mode</button></div>':'';
+  if(btn) btn.textContent=ts.founder?'👑 Founder — unlimited Premium on this device':ts.active?'🎁 Premium trial active — '+ts.daysLeft+' day(s) left':(S.trialUsed?'💎 Trial used — join the waitlist for launch':'🎁 Start free 7-day Premium trial (no card)');
   const sv=$('exitSurvey'); if(sv&&!sv.innerHTML){ sv.innerHTML=L.EXIT_SURVEY_OPTIONS.map(o=>'<button class="goalchip" onclick="submitSurvey(\''+esc(o)+'\')">'+esc(o)+'</button>').join(''); }
-  if(st) st.textContent=ts.active?'💎 Trial: '+ts.daysLeft+' day(s) left. Premium: everything else open.':'🌱 Free: Level check + Daily Quest only. One 7-day trial. No card.';
+  if(st) st.textContent=ts.founder?'👑 Founder: everything open on this device, no expiry.':ts.active?'💎 Trial: '+ts.daysLeft+' day(s) left. Premium: everything else open.':'🌱 Free: Level check + Daily Quest only. One 7-day trial. No card.';
 }
 function togglePremiumPreview(){ track('trial_click');
   const st=L.trialStatus(S,Date.now());
+  if(st.founder){ toast('👑 Founder mode on — unlimited Premium on this device'); return; }
   if(st.active&&st.trial){ toast('🎁 Trial active — '+st.daysLeft+' day(s) left. Enjoy Levels 4–10!'); return; }
   const r=L.startTrial(S,Date.now());
   if(!r.started){ toast('Trial already used on this device — join the waitlist for launch pricing 💎'); showView('premium'); return; }
@@ -876,9 +894,9 @@ function finishSession(){
 
 /* ---------- Export / report / waitlist ---------- */
 function download(name,content,type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type:type||'application/json'})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
-function exportProgress(){ S.lastExportAt=Date.now(); track('export_progress'); save(); download('pawlevel-english-progress.json',JSON.stringify(S,null,2)); toast('Progress exported ⬇'); }
-function importProgress(ev){ const f=ev.target.files[0]; if(!f)return; f.text().then(t=>{ try{ const raw=JSON.parse(t); S=Object.assign(defaultState(),raw); if(typeof raw.rating!=='number') S.rating=L.seedRating(raw); S=Object.assign(S,L.migrateLevelModel(S).state); save(); renderAll(); toast('Progress imported ✅'); }catch(e){ toast('Import failed — invalid file'); } }); }
-function resetProgress(){ if(confirm('Reset all progress on this device?')){ S=defaultState(); save(); renderAll(); toast('Fresh start 🌱'); } }
+function exportProgress(){ S.lastExportAt=Date.now(); track('export_progress'); save(); download('pawlevel-english-progress.json',JSON.stringify(persistedState(),null,2)); toast('Progress exported ⬇'); }
+function importProgress(ev){ const f=ev.target.files[0]; if(!f)return; f.text().then(t=>{ try{ const raw=L.stripFounder(JSON.parse(t)); S=Object.assign(defaultState(),raw); if(typeof raw.rating!=='number') S.rating=L.seedRating(raw); S=Object.assign(S,L.migrateLevelModel(S).state); applyFounderToState(); save(); renderAll(); toast('Progress imported ✅'); }catch(e){ toast('Import failed — invalid file'); } }); }
+function resetProgress(){ if(confirm('Reset all progress on this device?')){ S=defaultState(); applyFounderToState(); save(); renderAll(); toast('Fresh start 🌱'); } }
 async function submitToWorker(payload){ if(!WORKER_ENDPOINT) return {ok:false,reason:'no-endpoint'};
   try{ const r=await fetch(WORKER_ENDPOINT.replace(/\/$/,'')+'/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     const d=await r.json().catch(()=>({})); return {ok:r.ok&&d.ok,reason:d.error||r.status}; }catch(e){ return {ok:false,reason:'network'}; } }
@@ -938,7 +956,7 @@ function renderAccount(){
   }
   if (!authUser) {
     el.innerHTML = '<div class="account-row"><div style="flex:1;min-width:220px">'
-      + '<h3 style="margin:0 0 6px">Save your progress everywhere</h3>'
+      + '<h3 style="margin:0 0 6px">Save your progress everywhere' + founderBadge() + '</h3>'
       + '<p class="sub" style="margin:0">Sync progress on every device. Guest play stays free.</p>'
       + '<p class="mini">' + esc(syncStatusText()) + '</p></div>'
       + '<button class="btn blue" onclick="loginWithGoogle()"><span class="g-badge">G</span> Continue with Google</button></div>';
@@ -948,7 +966,7 @@ function renderAccount(){
     ? '<img class="account-avatar" src="' + esc(authUser.picture) + '" alt="" referrerpolicy="no-referrer">'
     : '<div class="account-avatar" style="display:flex;align-items:center;justify-content:center;font-size:1.5rem">🐶</div>';
   el.innerHTML = '<div class="account-row">' + avatar
-    + '<div style="flex:1;min-width:200px"><h3 style="margin:0 0 4px">' + esc(authUser.name || 'PawLevel learner') + '</h3>'
+    + '<div style="flex:1;min-width:200px"><h3 style="margin:0 0 4px">' + esc(authUser.name || 'PawLevel learner') + founderBadge() + '</h3>'
     + '<p class="sub" style="margin:0">' + esc(authUser.email || '') + '</p>'
     + '<p class="mini" id="syncStatus">☁️ ' + esc(syncStatusText()) + '</p></div>'
     + '<div class="row"><button class="btn small blue" onclick="syncNow()">☁️ Sync now</button>'
@@ -981,7 +999,7 @@ async function pushProgress(){
   syncInFlight = true; syncDirty = false; setSyncStatus('syncing');
   try {
     const res = await accountFetch('/progress', { method:'PUT',
-      body: JSON.stringify({ state:S, baseVersion:authVersion }) });
+      body: JSON.stringify({ state:persistedState(), baseVersion:authVersion }) });
     if (res.status === 409) { // another device saved first: pull, merge, push again
       syncInFlight = false;
       await pullProgress(true);
@@ -1011,7 +1029,8 @@ async function pullProgress(mergeOnly){
       S = Object.assign(defaultState(), L.mergeProgress(S, data.state));
       S = Object.assign(S, L.migrateLevelModel(S).state);
       const ex = L.expireTrial(S, Date.now()); if (ex.expired) S = Object.assign(S, ex.state);
-      localStorage.setItem(KEY, JSON.stringify(S));
+      applyFounderToState();
+      localStorage.setItem(KEY, JSON.stringify(persistedState()));
       renderAll();
     }
     persistAuth();
@@ -1526,6 +1545,7 @@ try{ const _qs=typeof location!=='undefined'?location.search:'';
 }catch(e){ console.error('[PawLevel] landing init',e); }
 track('view_home'); viewHomeTracked=true;
 renderAll();
+if(founderToast) setTimeout(()=>toast(founderToast),600);
 initAccount();
 </script>
 </body>
