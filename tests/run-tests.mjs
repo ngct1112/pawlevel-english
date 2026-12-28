@@ -369,7 +369,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('map renders from islandStates + game copy', html.includes('L.islandStates(S)') && html.includes('Next step to Level') && html.includes('Everyone starts at Level 1'));
   ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
   const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
-  ok('service worker cache bumped to pawlevel-v28', sw.includes("pawlevel-v28"));
+  ok('service worker cache bumped to pawlevel-v29', sw.includes("pawlevel-v29"));
   const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
   const errors = [];
   class El {
@@ -1546,6 +1546,23 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   const share=L.shareText({placementLevel:5,placementCefr:'B1',rating:490},'https://example.test/?challenge=1&lvl=1&score=0&ref=friend');
   ok('share: HK mistake hook + level + challenge link', share.includes('discuss about') && share.includes('about Level 5') && share.includes('challenge=1') && share.includes('Free: Level check + Daily Quest only'));
   ok('growth: no fake social proof copy', !/10,000 users|join thousands|⭐⭐⭐⭐⭐/.test(htmlT));
+
+  // Founder mode: device-local only, public trial unchanged.
+  ok('founder: param on/off/other', L.founderActionFromSearch('?founder=paw-ct')==='on' && L.founderActionFromSearch('?founder=off')==='off' && L.founderActionFromSearch('?founder=nope')===null && L.founderActionFromSearch('')===null);
+  const fState=L.applyFounder({trialUsed:true,trialEndsAt:Date.now()-1000,premium:false},true);
+  ok('founder: unlimited premium, no expiry', L.trialStatus(fState,Date.now()+365*86400000).founder && L.trialStatus(fState).daysLeft===null && L.isPremiumActive(fState) && !L.isModeLocked('speaking',fState) && !L.isModeLocked('hkfixer',fState) && L.accentAccess(fState).canStart && !L.expireTrial(fState,Date.now()+365*86400000).expired);
+  ok('founder: levels 4-10 open via premium flag', fState.premium && !L.isLevelLocked(10,fState.premium) && L.islandStates(Object.assign({},fState,{rating:2100,ratedCount:100})).every(i=>i.state!=='premium'));
+  const fOff=L.applyFounder(fState,false);
+  ok('founder: off returns to expired-trial free', !fOff.founder && !fOff.premium && !L.trialStatus(fOff).active && L.isModeLocked('speaking',fOff));
+  const fStrip=L.stripFounder(fState);
+  ok('founder: strip for sync/export removes founder+premium', !('founder' in fStrip) && fStrip.premium===false);
+  const fMerge=L.mergeProgress(fState,{score:5,updatedAt:Date.now()+1000});
+  ok('founder: merge never grants founder/premium to other device', !fMerge.founder && fMerge.premium===false);
+  const fMerge2=L.mergeProgress({score:5},{founder:true,premium:true,score:9,updatedAt:Date.now()+1000});
+  ok('founder: remote founder stripped in merge', !fMerge2.founder && fMerge2.premium===false);
+  ok('founder: public unchanged (7-day trial, locked modes)', L.TRIAL_DAYS===7 && L.isModeLocked('speaking',{}) && !L.trialStatus({}).active && L.startTrial({},Date.now()).started);
+  ok('founder: UI separate key, strip param, toast, badge, turn off', ['FOUNDER_KEY','searchParams.delete(\'founder\')','Founder mode on — unlimited Premium on this device','👑 Founder','Turn off Founder mode','persistedState()','state:persistedState()'].every(x=>htmlT.includes(x)));
+  ok('founder: no public copy mention in hero/FAQ/meta', !htmlT.slice(0,htmlT.indexOf('<style>')).toLowerCase().includes('founder'));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
