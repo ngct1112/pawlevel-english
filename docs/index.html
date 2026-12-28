@@ -405,7 +405,7 @@ function confetti(){ const emojis=['🎉','⭐','🎊','💙','🏆','🌈']; fo
 function speak(text,rate){ try{ if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined') throw new Error('no tts'); const u=new SpeechSynthesisUtterance(text); u.lang='en-GB'; u.rate=rate||.92; speechSynthesis.cancel(); speechSynthesis.speak(u); return true; }catch(e){ toast('Speech not supported in this browser'); return false; } }
 
 /* Accent recording state (declared early so navigation can always stop it) */
-let accentSession=null, accentRec=null, accentRecTimer=null, accentRecTick=null, accentStopTimer=null, accentAttemptSeq=0, accentVoiceRec=null, accentVoiceChunks=[], accentVoiceStream=null, accentVoiceUrl=null, accentVoiceAudio=null;
+let accentSession=null, accentRec=null, accentRecTimer=null, accentRecTick=null, accentStopTimer=null, accentSilenceTimer=null, accentAttemptSeq=0, accentVoiceRec=null, accentVoiceChunks=[], accentVoiceStream=null, accentVoiceUrl=null, accentVoiceAudio=null;
 /* navigation */
 function safeRender(label,fn){ try{ fn(); }catch(e){ console.error('[PawLevel] render failed:',label,e); } }
 let viewHomeTracked=false;
@@ -1242,9 +1242,9 @@ function renderAccent(){ if(!accentSession) return; const q=accentCurrent(); if(
         : '<div class="row" style="margin-top:12px"><button class="btn" onclick="accentSaidIt()">✅ I said it</button></div>');
   } else if(accentSession.listening){
     const secsLeft=Math.max(0,Math.ceil(((accentSession.listenDeadline||0)-Date.now())/1000));
-    h+='<div class="feedback show" style="margin-top:14px"><b>🎙️ Listening… speak now. Tap Stop when done.</b>'
+    h+='<div class="feedback show" style="margin-top:14px"><b>🎙️ '+(accentSession.restarts?'Still listening… take your time. Tap Stop when done.':'Listening… speak now. Tap Stop when done.')+'</b>'
       +'<div id="accentInterim">'+esc(accentSession.transcript||'…')+'</div>'
-      +'<div class="mini" id="accentCountdown">'+(accentSession.stopping?'Stopping…':'Auto-stop in '+secsLeft+'s')+'</div></div>'
+      +'<div class="mini" id="accentCountdown">'+(accentSession.stopping?'Stopping…':'Still listening… tap Stop when done · up to '+secsLeft+'s left')+'</div></div>'
       +(accentSession.stopping
         ? '<div class="row" style="margin-top:12px"><button class="btn danger block" disabled>⏹ Stopping…</button></div>'
         : '<div class="row" style="margin-top:12px"><button class="btn danger block" onclick="stopAccentRecording()">⏹ Stop</button></div>');
@@ -1260,7 +1260,7 @@ function renderAccent(){ if(!accentSession) return; const q=accentCurrent(); if(
   } else {
     if(accentSession.message) h+='<div class="feedback show bad" style="margin-top:14px"><b>'+esc(accentSession.message)+'</b></div>';
     h+='<div class="row" style="margin-top:12px"><button class="btn" onclick="recordAccent()">🎙️ '+(accentSession.message?'Try again':'Record')+'</button></div>'
-      +'<p class="mini">Speak, then tap the big red Stop. It also stops by itself after a few seconds. Your phone will ask for microphone permission the first time.</p>';
+      +'<p class="mini">Take your time — speak the full sentence, then tap the big red Stop. It only finishes by itself after 3.5 seconds of silence, or at the time limit. Your phone will ask for microphone permission the first time.</p>';
   }
   h+='<div class="row" style="margin-top:10px"><button class="btn ghost" onclick="showView(\'home\')">🏠 Home</button></div>';
   $('questionArea').innerHTML=h; }
@@ -1327,10 +1327,31 @@ function accentResultHtml(){ const r=accentSession.currentResult; if(!r) return 
     +(accentVoiceUrl?'<button class="btn ghost" onclick="playMyVoice()">▶ Play my voice</button>':'<span class="mini">Own-voice playback not available on this browser.</span>')
     +'</div>'+weak+'</div>'; }
 function accentListenSeconds(q){ const words=String(q&&q.text||'').trim().split(/\s+/).filter(Boolean).length;
-  return words<=6?6:words<=10?8:10; } // auto-stop: 6-10s by sentence length, never stuck
+  return words>12?25:20; } // generous cap only; manual Stop is primary (Ct: 6-10s cut sentences off)
+const ACCENT_SILENCE_MS=3500;
 function clearAccentTimers(){ if(accentRecTimer){ clearTimeout(accentRecTimer); accentRecTimer=null; }
   if(accentRecTick){ clearTimeout(accentRecTick); accentRecTick=null; }
-  if(accentStopTimer){ clearTimeout(accentStopTimer); accentStopTimer=null; } }
+  if(accentStopTimer){ clearTimeout(accentStopTimer); accentStopTimer=null; }
+  if(accentSilenceTimer){ clearTimeout(accentSilenceTimer); accentSilenceTimer=null; } }
+function mergeAccentTranscript(base,addition){ // append a restarted segment, deduping word overlap
+  const b=String(base||'').trim(), a=String(addition||'').trim();
+  if(!b) return a; if(!a) return b;
+  const norm=w=>w.toLowerCase().replace(/[^a-z0-9']/g,'');
+  const bw=b.split(/\s+/), aw=a.split(/\s+/);
+  const max=Math.min(bw.length,aw.length);
+  for(let k=max;k>0;k--){
+    if(bw.slice(-k).map(norm).join(' ')===aw.slice(0,k).map(norm).join(' '))
+      return (bw.concat(aw.slice(k))).join(' ');
+  }
+  return b+' '+a; }
+function scheduleAccentSilenceFinish(attemptId){ // finish only after speech + 3.5s quiet
+  if(accentSilenceTimer){ clearTimeout(accentSilenceTimer); accentSilenceTimer=null; }
+  if(!accentSession||!String(accentSession.transcript||'').trim()) return;
+  accentSilenceTimer=setTimeout(()=>{ accentSilenceTimer=null;
+    if(attemptId!==accentAttemptSeq||!accentSession||!accentSession.listening||accentSession.stopping) return;
+    if(Date.now()-(accentSession.lastSpeechAt||0)>=ACCENT_SILENCE_MS-50) stopAccentRecording('silence');
+    else scheduleAccentSilenceFinish(attemptId);
+  },ACCENT_SILENCE_MS); }
 function abortAccentRecording(){ // quit / next / home: kill mic now, no score, no stuck state
   accentAttemptSeq++; clearAccentTimers();
   const rec=accentRec; accentRec=null; stopVoiceCapture();
@@ -1347,7 +1368,7 @@ function finishAccentListening(attemptId,reason,errorCode){
   if(heard&&q&&!blocked&&accentSession.recordWord){ const ww=accentSession.recordWord;
     const ws=L.accentScore(ww,heard); accentSession.wordResult={word:ww,pct:ws.pct,heard};
     accentSession.recordWord=null; accentSession.message=''; track('accent_word_drill'); save();
-  } else if(heard&&q&&!blocked){ // score what was heard so far (interim counts, not only final)
+  } else if(heard&&q&&!blocked){ // score everything heard across restarts (interim counts)
     const score=L.accentScore(q.text,heard);
     const diagnosis=L.accentDiagnosis(q.text,heard,accentSession.accent,q);
     accentSession.bestPronunciation=Math.max(accentSession.bestPronunciation||0,diagnosis.scores.pronunciation);
@@ -1367,16 +1388,75 @@ function finishAccentListening(attemptId,reason,errorCode){
     track('accent_no_speech');
   }
   renderAccent(); }
-function stopAccentRecording(reason){ // user Stop button or auto-stop timeout
+function stopAccentRecording(reason){ // manual Stop (primary), silence, or max cap
   if(!accentSession||!accentSession.listening||accentSession.stopping) return;
   const attemptId=accentAttemptSeq;
   accentSession.stopping=true;
   if(accentRecTimer){ clearTimeout(accentRecTimer); accentRecTimer=null; }
   if(accentRecTick){ clearTimeout(accentRecTick); accentRecTick=null; }
+  if(accentSilenceTimer){ clearTimeout(accentSilenceTimer); accentSilenceTimer=null; }
   renderAccent();
   try{ if(accentRec&&accentRec.stop) accentRec.stop(); }catch(e){}
   // Short grace for a final result / onend; if neither comes (some phones), finish anyway.
   accentStopTimer=setTimeout(()=>finishAccentListening(attemptId,reason||'stop'),700); }
+function restartAccentRecognizer(attemptId){ // recognition ended early: keep going seamlessly
+  if(attemptId!==accentAttemptSeq||!accentSession||!accentSession.listening||accentSession.stopping) return false;
+  if(Date.now()>=(accentSession.listenDeadline||0)) return false;
+  if((accentSession.restarts||0)>=12) return false;
+  accentSession.baseTranscript=String(accentSession.transcript||'').trim();
+  accentSession.restarts=(accentSession.restarts||0)+1;
+  const el=$('accentCountdown');
+  if(el) el.textContent='Still listening… tap Stop when done';
+  renderAccent();
+  return startAccentRecognizer(attemptId,true); }
+function startAccentRecognizer(attemptId,isRestart){
+  const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!Rec||!accentSession) return false;
+  let rec;
+  try{ rec=new Rec(); }catch(e){ return false; }
+  accentRec=rec;
+  rec.lang=L.accentInfo(accentSession.accent).lang;
+  rec.interimResults=true; rec.maxAlternatives=1; rec.continuous=true;
+  rec.onresult=e=>{ if(attemptId!==accentAttemptSeq||!accentSession||accentRec!==rec) return;
+    let finalText='',interimText='';
+    const results=e&&e.results?e.results:[];
+    for(let i=0;i<results.length;i++){ const alt=results[i]&&results[i][0];
+      const t=alt&&alt.transcript?alt.transcript:'';
+      if(results[i].isFinal) finalText+=t+' '; else interimText+=t+' '; }
+    const segment=(finalText+' '+interimText).trim();
+    const merged=mergeAccentTranscript(accentSession.baseTranscript||'',segment);
+    if(merged&&merged!==accentSession.transcript){
+      accentSession.transcript=merged; accentSession.lastSpeechAt=Date.now();
+      scheduleAccentSilenceFinish(attemptId);
+    }
+    const el=$('accentInterim'); if(el) el.textContent=accentSession.transcript||'…';
+    // A final result is NOT the end: user may still be mid-sentence (Ct bug).
+    if(accentSession.stopping) finishAccentListening(attemptId,'result'); };
+  rec.onerror=e=>{ if(attemptId!==accentAttemptSeq||!accentSession||accentRec!==rec) return;
+    const code=e&&e.error?e.error:'';
+    if(accentSession.stopping){ finishAccentListening(attemptId,'stop'); return; }
+    if(code==='no-speech'){
+      accentSession.noSpeechRestarts=(accentSession.noSpeechRestarts||0)+1;
+      if(String(accentSession.transcript||'').trim()){
+        // Heard something, then quiet: let the 3.5s silence rule decide.
+        if(Date.now()-(accentSession.lastSpeechAt||0)>=ACCENT_SILENCE_MS){ stopAccentRecording('silence'); return; }
+        if(restartAccentRecognizer(attemptId)) return;
+        stopAccentRecording('silence'); return;
+      }
+      if(accentSession.noSpeechRestarts<=2&&restartAccentRecognizer(attemptId)) return;
+      finishAccentListening(attemptId,'error',code); return;
+    }
+    if(code==='aborted'){ if(restartAccentRecognizer(attemptId)) return; finishAccentListening(attemptId,'error',code); return; }
+    finishAccentListening(attemptId,'error',code); };
+  rec.onend=()=>{ if(attemptId!==accentAttemptSeq||!accentSession||accentRec!==rec) return;
+    if(accentSession.stopping){ finishAccentListening(attemptId,'stop'); return; }
+    if(!accentSession.listening) return;
+    // Premature end (phone silence detection) must not score a half sentence.
+    if(String(accentSession.transcript||'').trim()&&Date.now()-(accentSession.lastSpeechAt||0)>=ACCENT_SILENCE_MS){
+      stopAccentRecording('silence'); return; }
+    if(restartAccentRecognizer(attemptId)) return;
+    finishAccentListening(attemptId,'end'); };
+  try{ rec.start(); return true; }catch(e){ return false; } }
 function recordAccent(wordTarget){ const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!accentSession) return;
   if(accentSession.listening||accentSession.stopping) return; // guard double-start
@@ -1384,38 +1464,24 @@ function recordAccent(wordTarget){ const Rec=window.SpeechRecognition||window.we
   const q=accentCurrent(); if(!q) return;
   abortAccentRecording(); // clear any previous recogniser/timers
   const attemptId=++accentAttemptSeq;
-  try{ accentRec=new Rec(); accentRec.lang=L.accentInfo(accentSession.accent).lang;
-    accentRec.interimResults=true; accentRec.maxAlternatives=1; accentRec.continuous=false;
-    accentSession.listening=true; accentSession.stopping=false; accentSession.transcript='';
-    if(!wordTarget) accentSession.currentResult=null; accentSession.message=''; accentSession.recordWord=wordTarget||null;
-    accentSession.listenSeconds=wordTarget?4:accentListenSeconds(q);
-    accentSession.listenDeadline=Date.now()+accentSession.listenSeconds*1000;
-    accentRec.onresult=e=>{ if(attemptId!==accentAttemptSeq||!accentSession) return;
-      let finalText='',interimText='',sawFinal=false;
-      const results=e&&e.results?e.results:[];
-      for(let i=0;i<results.length;i++){ const alt=results[i]&&results[i][0];
-        const t=alt&&alt.transcript?alt.transcript:'';
-        if(results[i].isFinal){ finalText+=t+' '; sawFinal=true; } else interimText+=t+' '; }
-      accentSession.transcript=(finalText+interimText).trim();
-      const el=$('accentInterim'); if(el) el.textContent=accentSession.transcript||'…';
-      if(sawFinal||accentSession.stopping) finishAccentListening(attemptId,'result'); };
-    accentRec.onerror=e=>{ if(attemptId!==accentAttemptSeq) return;
-      const code=e&&e.error?e.error:'';
-      if(code==='aborted'&&accentSession&&accentSession.stopping){ finishAccentListening(attemptId,'stop'); return; }
-      finishAccentListening(attemptId,'error',code); };
-    accentRec.onend=()=>finishAccentListening(attemptId,'end');
-    renderAccent();
-    accentRec.start(); startVoiceCapture();
-    accentRecTimer=setTimeout(()=>stopAccentRecording('timeout'),accentSession.listenSeconds*1000);
-    const tick=()=>{ if(attemptId!==accentAttemptSeq||!accentSession||!accentSession.listening||accentSession.stopping) return;
-      const el=$('accentCountdown');
-      if(el) el.textContent='Auto-stop in '+Math.max(0,Math.ceil((accentSession.listenDeadline-Date.now())/1000))+'s';
-      accentRecTick=setTimeout(tick,250); };
-    accentRecTick=setTimeout(tick,250);
-  }catch(e){ clearAccentTimers(); accentRec=null;
-    if(accentSession){ accentSession.listening=false; accentSession.stopping=false;
-      accentSession.message='🎙️ Speech recognition unavailable here — relisten and try again.'; }
-    renderAccent(); } }
+  accentSession.listening=true; accentSession.stopping=false; accentSession.transcript='';
+  accentSession.baseTranscript=''; accentSession.restarts=0; accentSession.noSpeechRestarts=0;
+  accentSession.lastSpeechAt=0; accentSession.startedAt=Date.now();
+  if(!wordTarget) accentSession.currentResult=null; accentSession.message=''; accentSession.recordWord=wordTarget||null;
+  accentSession.listenSeconds=wordTarget?10:accentListenSeconds(q);
+  accentSession.listenDeadline=Date.now()+accentSession.listenSeconds*1000;
+  renderAccent();
+  if(!startAccentRecognizer(attemptId,false)){ clearAccentTimers(); accentRec=null;
+    accentSession.listening=false; accentSession.stopping=false;
+    accentSession.message='🎙️ Speech recognition unavailable here — relisten and try again.';
+    renderAccent(); return; }
+  startVoiceCapture();
+  accentRecTimer=setTimeout(()=>stopAccentRecording('timeout'),accentSession.listenSeconds*1000);
+  const tick=()=>{ if(attemptId!==accentAttemptSeq||!accentSession||!accentSession.listening||accentSession.stopping) return;
+    const el=$('accentCountdown');
+    if(el) el.textContent='Still listening… tap Stop when done · up to '+Math.max(0,Math.ceil((accentSession.listenDeadline-Date.now())/1000))+'s left';
+    accentRecTick=setTimeout(tick,250); };
+  accentRecTick=setTimeout(tick,250); }
 function accentSaidIt(){ accentSession.saidIt=true; track('accent_shadow_done'); save(); renderAccent(); }
 function nextAccent(){ abortAccentRecording(); const q=accentCurrent(); const r=accentSession.currentResult;
   accentSession.results.push({id:q.id,focus:q.focus,focusLabel:q.focusLabel,text:q.text,
