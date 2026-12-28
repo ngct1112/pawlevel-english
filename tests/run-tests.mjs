@@ -369,7 +369,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('map renders from islandStates + game copy', html.includes('L.islandStates(S)') && html.includes('Next step to Level') && html.includes('Everyone starts at Level 1'));
   ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
   const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
-  ok('service worker cache bumped to pawlevel-v23', sw.includes("pawlevel-v23"));
+  ok('service worker cache bumped to pawlevel-v24', sw.includes("pawlevel-v24"));
   const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
   const errors = [];
   class El {
@@ -1363,6 +1363,28 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('UI: accent training entry UK/US + retry + fallback', ['Accent Training','UK accent','US accent','Choose your accent','🐢 Slow','Record first','Accuracy = words the phone heard clearly','cannot hear your voice','I said it','Practice again'].every(x=>htmlT.includes(x)));
   ok('UI: placement unlocks nothing in code', htmlT.includes('Placement unlocks nothing') && !htmlT.includes('blendPlacement(S.rating'));
 }
+
+  const htmlT = require('node:fs').readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
+  // Growth audit pass: positioning, Today card, share hook, funnel, paywall honesty.
+  ok('growth: hero HK workplace + proof chips', ['Sound clear at work','For Hong Kong workplace adults','🔧 HK mistakes','🗣️ UK / US accent','🎯 Real level, no luck'].every(x=>htmlT.includes(x)));
+  ok('growth: new-user primary is level check', htmlT.includes("isNewUser?'🎯 Check my level") && htmlT.includes('Step 1 (optional): pick your goal. Step 2: Check my level.'));
+  ok('growth: paywall anchor + trial honesty', ['about HK$1.1/day','Payment is not open yet','No card. No charge.','After the trial, Premium modes'].every(x=>htmlT.includes(x)));
+  ok('growth: trust FAQ honest limits + price/cancel', htmlT.includes('Honest limits') && htmlT.includes('No fake users, no fake leaderboard') && htmlT.includes('Price and cancel?'));
+  ok('growth: funnel events wired', ['view_home','start_level_check','finish_level_check','start_daily','trial_click','premium_view'].every(x=>htmlT.includes("track('"+x+"')")));
+  ok('growth: result plan + share result', htmlT.includes('Your 7-day plan') && htmlT.includes('Share my result') && htmlT.includes('weakest first'));
+  const tcNew=L.todayCard({},'2026-12-28',Date.now());
+  ok('today: new user next = level check', tcNew.isNew && tcNew.next.action==='placement');
+  const tcDaily=L.todayCard({totalAnswered:10,placementLevel:4,streak:3,lastDay:'2026-12-27'},'2026-12-28',Date.now());
+  ok('today: returning next = daily, streak shown', tcDaily.next.action==='daily' && tcDaily.streak===3 && !tcDaily.dailyDone);
+  const tcDue=L.todayCard({totalAnswered:10,placementLevel:4,premium:true,dailyQuestBonusDate:'2026-12-28',mistakes:{trap:{due:0,retired:false}}},'2026-12-28',Date.now());
+  ok('today: premium due mistakes next = review', tcDue.dailyDone && tcDue.due===1 && tcDue.next.action==='review');
+  const tcFree=L.todayCard({totalAnswered:10,placementLevel:4,premium:false,dailyQuestBonusDate:'2026-12-28',mistakes:{trap:{due:0,retired:false}}},'2026-12-28',Date.now());
+  ok('today: free due mistakes next = premium (model unchanged)', tcFree.next.action==='premium');
+  const tcBack=L.todayCard({totalAnswered:10,placementLevel:4,lastDay:'2026-12-20'},'2026-12-28',Date.now());
+  ok('today: comeback after absence', tcBack.comebackDays===8 && htmlT.includes('Paw missed you — welcome back'));
+  const share=L.shareText({placementLevel:5,placementCefr:'B1',rating:490},'https://example.test/?challenge=1&lvl=1&score=0&ref=friend');
+  ok('share: HK mistake hook + level + challenge link', share.includes('discuss about') && share.includes('about Level 5') && share.includes('challenge=1') && share.includes('Free: Level check + Daily Quest only'));
+  ok('growth: no fake social proof copy', !/10,000 users|join thousands|⭐⭐⭐⭐⭐/.test(htmlT));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
