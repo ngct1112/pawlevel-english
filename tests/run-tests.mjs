@@ -369,7 +369,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
   ok('map renders from islandStates + game copy', html.includes('L.islandStates(S)') && html.includes('Next step to Level') && html.includes('Everyone starts at Level 1'));
   ok('globals renamed PawLevelLogic/PawLevelBank', html.includes('window.PawLevelLogic') && logicSrc.includes('root.PawLevelLogic') && bankSrc.includes('root.PawLevelBank'));
   const sw = fs.readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8');
-  ok('service worker cache bumped to pawlevel-v27', sw.includes("pawlevel-v27"));
+  ok('service worker cache bumped to pawlevel-v28', sw.includes("pawlevel-v28"));
   const inline = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1];
   const errors = [];
   class El {
@@ -636,7 +636,7 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
     qa().includes('Paw coach') && qa().includes('🗣️ Pronunciation tips (1)') && qa().includes('accent tips') &&
     qa().includes('not enough marker words in this sentence') && qa().includes('Likely th') &&
     qa().includes('<mark>TH</mark>INGK') && qa().includes('<mark>θ</mark>') && qa().includes('Mouth:') &&
-    qa().includes('Sound pair') && qa().includes('Hear word slow') && qa().includes('Drill this word') &&
+    qa().includes('Hear “think” — UK vs US') && qa().includes('think (UK)') && qa().includes('think (US)') && qa().includes('Sound contrast') && qa().includes('UK: THINGK') && qa().includes('Hear word slow') && qa().includes('Drill this word') &&
     qa().includes('Play model') && qa().includes('about ✓') && !qa().includes('❌ “about”'));
   ok('UI accent mastery: retry suggested under pronunciation 85 / accent 75, Next anyway available',
     qa().includes('Retry to master') && qa().includes('Pronunciation 85%+') && qa().includes('not enough marker words') &&
@@ -802,6 +802,32 @@ ok('micro-lessons exist for hero modes',['hkfixer','phrasal','business'].every(m
     L.accentDiagnosis(waterSent.text,'i need a glass of wader','us',waterSent).scores.accentMatch===100 &&
     L.accentDiagnosis(waterSent.text,'i need a glass of wader','uk',waterSent).scores.accentMatch===50 &&
     L.accentDiagnosis(waterSent.text,'i need a glass of wader','uk',waterSent).scores.pronunciation===100);
+  // Ct screenshot: would/rather cards must not show generic water t-flap pair.
+  const wouldSent = L.ACCENT_SENTENCES.find(x=>x.text==='I would rather have water than coffee.');
+  const dWould = L.accentDiagnosis(wouldSent.text,'i rather have water than coffee','us',wouldSent);
+  const dRather = L.accentDiagnosis(wouldSent.text,'i would wanna have water than coffee','us',wouldSent);
+  ok('accent would card: w + silent l, WUD /wʊd/, would UK vs US buttons, no water pair',
+    (()=>{ const i=dWould.pronunciationIssues.find(x=>x.target==='would');
+      return !!i && i.soundKey==='vw' && i.respellUK==='WUD' && i.respellUS==='WUD' &&
+        i.ipaUK==='wʊd' && i.ipaUS==='wʊd' && i.mouth.includes('silent') &&
+        i.accentPair.pair.join('/')==='would (UK)/would (US)' &&
+        i.accentPair.pairWords.join('/')==='would/would' && i.accentPair.pairAccents.join('/')==='uk/us' &&
+        i.contrastPair===null && !JSON.stringify(i).includes('water (UK)'); })());
+  ok('accent rather card: th (ð) tip not t-flap, UK/US respell+IPA, rather UK vs US buttons',
+    (()=>{ const i=dRather.pronunciationIssues.find(x=>x.target==='rather');
+      return !!i && i.type==='th' && i.soundKey==='th' && i.label.includes('th sound') &&
+        i.mouth.includes('between your teeth') && !i.mouth.includes('middle t') &&
+        i.respellUK==='RAH-thuh' && i.respellUS==='RATH-er' && i.ipaUK==='ˈrɑːðə' && i.ipaUS==='ˈræðər' &&
+        i.accentPair.pair.join('/')==='rather (UK)/rather (US)' && i.contrastPair===null &&
+        !JSON.stringify(i).includes('water (UK)'); })());
+  ok('accent water card: t-flap word itself UK vs US, no duplicate contrast',
+    (()=>{ const d=L.accentDiagnosis(waterSent.text,'i need a glass of wata','uk',waterSent);
+      const i=d.pronunciationIssues.find(x=>x.target==='water');
+      return !!i && i.soundKey==='t' && i.accentPair.pair.join('/')==='water (UK)/water (US)' &&
+        i.contrastPair===null && i.respellUK==='WAW-tuh' && i.respellUS==='WAH-der'; })());
+  ok('accent intrinsic sound: th spelling never t-flap, silent-l words are w',
+    L.accentIntrinsicSound('rather')==='th' && L.accentIntrinsicSound('would')==='vw' &&
+    L.accentIntrinsicSound('water')==='t' && L.accentWordPair('glass').pair.join('/')==='glass (UK)/glass (US)');
   ok('accent marker assessment excludes missing markers from denominator',
     L.accentMarkerAssessment(carSent.text,'the car is','uk',carSent).pct===100 &&
     L.accentMarkerAssessment(carSent.text,'hello there','uk',carSent).pct===null);
