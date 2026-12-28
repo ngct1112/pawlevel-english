@@ -250,3 +250,9 @@ state benefit + “See Premium”, play screen tags reduced with ✓/✕ answer 
 “earn 4 fewer pts”, Premium admin buttons and blurred teaser removed, 48px targets, AA contrast,
 aria-current navigation, quit confirmation. Product rules unchanged. 481 tests pass.
 No screenshot pass (no headless browser in the build environment) — CSS/DOM audit + VM click-through.
+
+
+## Growth audit (2026-12-28)
+
+See `GROWTH-AUDIT.md` — 20-yr UI/UX + marketing audit: scores (attraction 6→8, first minute 6→8, trust 7→8, retention 6→7, monetisation 5→7, distribution 3→4), unit economics (HK$1k/mo ≈ 18 monthly / 31 annual subs; HK$5k ≈ 87/151; HK$10k ≈ 173/302), validation metrics/kill signals, HK-mistake-of-the-day launch plan, honest odds (25–35% first HK$1k/mo in 3 months only with daily distribution + payment open).
+Implemented: HK workplace hero + 3 proof chips (HK mistakes · UK/US accent · real level); new-user primary path goal chips → Check level (returning primary = Daily Quest); result page weakest skill + 7-day plan + trial at value moment + Share my result; paywall benefit-led order with HK$398/yr ≈ HK$1.1/day anchor, no-card trial + after-trial terms, payment-not-open honesty; Today card (Daily Quest status, streak, due mistakes, accent focus, one next action) + comeback welcome; share text HK-mistake hook + challenge link; trust FAQ (price/cancel, honest limits, no fake users); home clutter collapsed (points detail); local funnel events `view_home/start_level_check/finish_level_check/start_daily/premium_view/trial_click`. Free/Premium model unchanged. SW cache `pawlevel-v24`.
