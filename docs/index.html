@@ -1198,8 +1198,11 @@ function speakAccentPair(i){ const q=accentCurrent(); const mp=q.minimalPair;
   speakAccentText(mp.pairWords[i],false,mp.pairAccents[i]); }
 function speakAccentIssuePair(issueIdx,pairIdx){ const r=accentSession&&accentSession.currentResult;
   const issue=r&&r.diagnosis.pronunciationIssues[issueIdx]; if(!issue) return;
-  const mp=issue.minimalPair; speakAccentText(mp.pairWords[pairIdx],false,mp.pairAccents[pairIdx]); }
-function speakAccentMarkerWord(word,accent){ speakAccentText(word,false,accent); }
+  const mp=issue.accentPair||issue.minimalPair; speakAccentText(mp.pairWords[pairIdx],true,mp.pairAccents[pairIdx]); }
+function speakAccentIssueContrast(issueIdx,pairIdx){ const r=accentSession&&accentSession.currentResult;
+  const issue=r&&r.diagnosis.pronunciationIssues[issueIdx]; if(!issue||!issue.contrastPair) return;
+  const mp=issue.contrastPair; speakAccentText(mp.pairWords[pairIdx],true,mp.pairAccents[pairIdx]); }
+function speakAccentMarkerWord(word,accent){ speakAccentText(word,true,accent); }
 function accentMarked(parts){ return (parts||[]).map(p=>p.hot?'<mark>'+esc(p.text)+'</mark>':esc(p.text)).join(''); }
 function selectWeakWord(word){ if(!accentSession) return; accentSession.weakWord=word; accentSession.wordResult=null; renderAccent(); }
 function startVoiceCapture(){ // own-voice playback, parallel where supported; never blocks scoring
@@ -1272,13 +1275,15 @@ function accentResultHtml(){ const r=accentSession.currentResult; if(!r) return 
   // pronunciation (unclear sounds) and accent (UK/US marker words only).
   const chips=r.score.words.map(w=>'<span class="aword '+w.status+'">'+esc(w.target)+(w.status==='correct'?' ✓':'')+'</span>').join('');
   const pronCards=d.pronunciationIssues.map((i,idx)=>{
-    const pairHtml=i.minimalPair.pair.map((label,pi)=>'<button type="button" class="accent-key" onclick="speakAccentIssuePair('+idx+','+pi+')">🔊 '+esc(label)+'</button>').join(' vs ');
+    const pairHtml=(i.accentPair||i.minimalPair).pair.map((label,pi)=>'<button type="button" class="accent-key" onclick="speakAccentIssuePair('+idx+','+pi+')">🔊 '+esc(label)+'</button>').join(' vs ');
+    const contrastHtml=i.contrastPair?'<div class="mini" style="margin-top:6px">Sound contrast: '+i.contrastPair.pair.map((label,pi)=>'<button type="button" class="accent-key" onclick="speakAccentIssueContrast('+idx+','+pi+')">🔊 '+esc(label)+'</button>').join(' vs ')+'</div>':'';
     return '<div class="accent-miss"><b>❌ “'+esc(i.target)+'”</b> → heard '+(i.heard?'“'+esc(i.heard)+'”':'<i>not heard</i>')
       +'<br><span class="mini">'+esc(i.label)+'</span>'
       +'<br>Sound: <b>'+accentMarked(i.respellParts)+'</b> · /'+accentMarked(i.ipaParts)+'/ <span class="mini">('+accentLabel+')</span>'
+      +'<br><span class="mini">UK: '+esc(i.respellUK||i.respell)+' /'+esc(i.ipaUK)+'/ · US: '+esc(i.respellUS||i.respell)+' /'+esc(i.ipaUS)+'/</span>'
       +'<br><b>👄 Mouth:</b> '+esc(i.mouth)+'<br><span class="mini">'+esc(i.mouthZh)+'</span>'
       +'<br>'+esc(i.tip)+'<br><span class="mini">'+esc(i.zh)+'</span>'
-      +'<div style="margin-top:8px"><b>Sound pair — tap both:</b><br>'+pairHtml+'</div>'
+      +'<div style="margin-top:8px"><b>Hear “'+esc(i.target)+'” — UK vs US:</b><br>'+pairHtml+'</div>'+contrastHtml
       +'<div class="row" style="margin-top:8px"><button class="btn blue" onclick="speakAccentWord(\''+esc(i.target)+'\',true)">🔊 Hear word slow</button>'
       +'<button class="btn" onclick="selectWeakWord(\''+esc(i.target)+'\')">🔁 Drill this word</button></div></div>';
   }).join('');
@@ -1288,10 +1293,10 @@ function accentResultHtml(){ const r=accentSession.currentResult; if(!r) return 
   const accentCards=d.accentIssues.map(i=>'<div class="accent-miss"><b>🎯 “'+esc(i.target)+'”</b> → heard “'+esc(i.heard)+'”'
     +'<br><span class="mini">'+esc(i.label)+'</span>'
     +'<br><b>'+accentLabel+' target:</b> '+esc(i.tip)
-    +'<br><span class="mini">'+esc(i.ukUsDiff)+' · UK /'+esc(i.ipaUK)+'/ · US /'+esc(i.ipaUS)+'/</span>'
+    +'<br><span class="mini">'+esc(i.ukUsDiff)+' · UK: '+esc(i.respellUK||i.respell)+' /'+esc(i.ipaUK)+'/ · US: '+esc(i.respellUS||i.respell)+' /'+esc(i.ipaUS)+'/</span>'
     +'<div style="margin-top:8px"><b>Hear both accents:</b><br>'
-    +'<button type="button" class="accent-key" onclick="speakAccentMarkerWord(\''+esc(i.target)+'\',\'uk\')">🔊 UK “'+esc(i.target)+'”</button> vs '
-    +'<button type="button" class="accent-key" onclick="speakAccentMarkerWord(\''+esc(i.target)+'\',\'us\')">🔊 US “'+esc(i.target)+'”</button></div>'
+    +'<button type="button" class="accent-key" onclick="speakAccentMarkerWord(\''+esc(i.target)+'\',\'uk\')">🔊 '+esc(i.target)+' (UK)</button> vs '
+    +'<button type="button" class="accent-key" onclick="speakAccentMarkerWord(\''+esc(i.target)+'\',\'us\')">🔊 '+esc(i.target)+' (US)</button></div>'
     +'<div class="row" style="margin-top:8px"><button class="btn" onclick="selectWeakWord(\''+esc(i.target)+'\')">🔁 Drill this word</button></div></div>').join('');
   let weak='';
   if(accentSession.weakWord){ const ww=accentSession.weakWord;

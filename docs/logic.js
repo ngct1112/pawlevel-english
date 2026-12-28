@@ -1108,7 +1108,7 @@
     danced:['DAHNST','dɑːnst','dænst'],laughed:['LAHFT','lɑːft','læft'],asked:['AH SKT','ɑːskt','æskt'],class:['KLAHSS','klɑːs','klæs'],
     staff:['STAHF','stɑːf','stæf'],dance:['DAHNSS','dɑːns','dæns'],laugh:['LAHF','lɑːf','læf'],
     water:['WAW-tuh / WAH-der','ˈwɔːtə','ˈwɔːtər'],better:['BET-uh / BED-er','ˈbetə','ˈbetər'],data:['DAY-tuh','ˈdeɪtə'],
-    rather:['RAH-thuh','ˈrɑːðə','ˈræðər'],drive:['DRYV','draɪv'],train:['TRAYN','treɪn'],early:['UR-lee','ˈɜːli','ˈɜːrli'],
+    rather:['RAH-thuh / RATH-er','ˈrɑːðə','ˈræðər'],drive:['DRYV','draɪv'],train:['TRAYN','treɪn'],early:['UR-lee','ˈɜːli','ˈɜːrli'],
     morning:['MAW-ning','ˈmɔːnɪŋ','ˈmɔːrnɪŋ'],her:['HUH / HER','hɜː','hɜːr'],answer:['AHN-suh','ˈɑːnsə','ˈænsər'],
     argue:['AH-gyoo','ˈɑːɡjuː','ˈɑːrɡjuː'],worked:['WURKT','wɜːkt','wɜːrkt'],argued:['AH-gyood','ˈɑːɡjuːd','ˈɑːrɡjuːd'],
     northern:['NAW-thuhn','ˈnɔːðən','ˈnɔːrðərn'],harbour:['HAH-buh','ˈhɑːbə','ˈhɑːrbər'],weathered:['WETH-uhd','ˈweðəd','ˈweðərd'],
@@ -1143,7 +1143,7 @@
     severe:['si-VEE-uh','sɪˈvɪə','sɪˈvɪr'],winter:['WIN-tuh','ˈwɪntə','ˈwɪntər'],holds:['HOHLDZ','hoʊldz'],matter:['MAT-uh','ˈmætə','ˈmætər'],
     advance2:['ad-VAHNSS','ədˈvɑːns'],involves:['in-VOLVZ','ɪnˈvɒlvz'],revision:['ri-VIZH-uhn','rɪˈvɪʒən'],short:['SHAWT','ʃɔːt','ʃɔːrt'],
     sharp:['SHAHP','ʃɑːp','ʃɑːrp'],broke:['BROHK','broʊk'],awkward:['AWK-wuhd','ˈɔːkwəd','ˈɔːkwərd'],silence:['SY-luhnss','ˈsaɪləns'],
-    look:['LOOK','lʊk'],like:['LYK','laɪk'],tea:['TEE','tiː'],much:['MUCH','mʌtʃ'],see:['SEE','siː'],tell:['TEL','tel'],works:['WURKS','wɜːks','wɜːrks'],bank:['BANGK','bæŋk'],went:['WENT','went'],need:['NEED','niːd'],far:['FAH / FAR','fɑː','fɑːr'],left:['LEFT','left'],together:['tuh-GETH-uh','təˈɡeðə','təˈɡeðər'],put:['POOT','pʊt'],afresh:['uh-FRESH','əˈfreʃ'],book:['BOOK','bʊk']
+    look:['LOOK','lʊk'],like:['LYK','laɪk'],tea:['TEE','tiː'],much:['MUCH','mʌtʃ'],see:['SEE','siː'],tell:['TEL','tel'],works:['WURKS','wɜːks','wɜːrks'],bank:['BANGK','bæŋk'],went:['WENT','went'],need:['NEED','niːd'],far:['FAH / FAR','fɑː','fɑːr'],left:['LEFT','left'],together:['tuh-GETH-uh','təˈɡeðə','təˈɡeðər'],put:['POOT','pʊt'],afresh:['uh-FRESH','əˈfreʃ'],book:['BOOK','bʊk'],would:['WUD','wʊd'],could:['KUD','kʊd'],should:['SHUD','ʃʊd']
   };
   const ACCENT_STOP = new Set(['the','a','an','i','we','you','he','she','it','they','is','are','was','were','to','of','in','on','at','and','or','for','with','my','your','his','her','our','their','this','that','will','would','can','could','please','me','him','them','us','be','been','has','have','had','do','does','did','than','then','so','as','by','from','into','about','after','before','again']);
   const ACCENT_FOCUS_PATTERNS = { r:/r/, bath:/(bath|dance|ask|class|laugh|chance|rather|advance|saturday|staff|last)/,
@@ -1491,7 +1491,11 @@
 
   function accentConfusion(target, heard, accent, focus) {
     const t = target, h = heard || '';
-    if (!h) return { type:'missing', label:'“' + t + '” was not heard', fix:'Say every word. Slow down on “' + t + '”.' };
+    if (!h) {
+      if (ACCENT_SILENT_L.has(t)) return { type:'missing', label:'“' + t + '” was not heard', fix:'“' + t + '” sounds like “' + accentWordInfo(t).respellUK.toLowerCase() + '” — w sound, the l is silent. Say it short and clear.' };
+      if (t.includes('th')) return { type:'missing', label:'“' + t + '” was not heard', fix:'Tongue between teeth for th: “' + t + '”. Slow down on it.' };
+      return { type:'missing', label:'“' + t + '” was not heard', fix:'Say every word. Slow down on “' + t + '”.' };
+    }
     if (t === h) return null;
     const thHeard = t.replace(/th/g, 's') === h || t.replace(/th/g, 'f') === h || t.replace(/th/g, 'd') === h || t.replace(/th/g, 't') === h || (t.includes('th') && /^[sfdt]/.test(h));
     if (t.includes('th') && thHeard) return { type:'th', label:'Likely th → ' + h[0] + ': heard “' + h + '”, target “' + t + '”', fix:'Tongue between teeth, blow air: “' + t + '”. Not “' + h + '”.' };
@@ -1506,8 +1510,10 @@
       return { type:'lr', label:'Likely l / r mixed: heard “' + h + '”, target “' + t + '”', fix:'l touches the top, r does not: “' + t + '”.' };
     const skeleton = w => w.replace(/[aeiou]/g, '');
     if (skeleton(t) === skeleton(h) && t !== h) return { type:'vowel', label:'Likely vowel sound: heard “' + h + '”, target “' + t + '”', fix:'Stretch the vowel in “' + t + '” and listen again slow.' };
-    if (focus === 'bath') return { type:'bath', label:'Check the a sound: heard “' + h + '”, target “' + t + '”', fix:(accent === 'uk' ? 'UK long ah: “' : 'US short a: “') + t + '”.' };
-    if (focus === 't') return { type:'t', label:'Check the t sound: heard “' + h + '”, target “' + t + '”', fix:(accent === 'uk' ? 'UK clear t: “' : 'US soft fast t: “') + t + '”.' };
+    if (ACCENT_SILENT_L.has(t)) return { type:'vw', label:'Check the w sound: heard “' + h + '”, target “' + t + '” (l is silent)', fix:'Round lips for w, no l sound: “' + t + '” = “' + accentWordInfo(t).respellUK.toLowerCase() + '”.' };
+    if (t.includes('th')) return { type:'th', label:'Check the th sound: heard “' + h + '”, target “' + t + '”', fix:'Tongue between teeth, blow air: “' + t + '”. Not “' + h + '”.' };
+    if (focus === 'bath' && ACCENT_BATH_WORDS.has(t)) return { type:'bath', label:'Check the a sound: heard “' + h + '”, target “' + t + '”', fix:(accent === 'uk' ? 'UK long ah: “' : 'US short a: “') + t + '”.' };
+    if (focus === 't' && ACCENT_FLAP_WORDS.has(t)) return { type:'t', label:'Check the t sound: heard “' + h + '”, target “' + t + '”', fix:(accent === 'uk' ? 'UK clear t: “' : 'US soft fast t: “') + t + '”.' };
     if (focus === 'stress') return { type:'stress', label:'Check stress: heard “' + h + '”, target “' + t + '”', fix:'Say the strong part of “' + t + '” louder and longer.' };
     if (focus === 'linking') return { type:'linking', label:'Check linking: heard “' + h + '”, target “' + t + '”', fix:'Join “' + t + '” to the next word, no stop.' };
     return { type:'unclear', label:'Heard “' + h + '”, target “' + t + '”', fix:'Listen slow, then say “' + t + '” alone.' };
@@ -1515,7 +1521,26 @@
   function accentWordInfo(word) {
     const w = String(word || '').toLowerCase();
     const info = ACCENT_WORD_INFO[w] || [w.toUpperCase(), w, w];
-    return { word: w, respell: info[0], ipaUK: info[1], ipaUS: info[2] || info[1] };
+    const parts = info[0].includes('/') ? info[0].split('/').map(x => x.trim()) : [info[0], info[0]];
+    return { word: w, respell: info[0], respellUK: parts[0], respellUS: parts[1] || parts[0],
+      ipaUK: info[1], ipaUS: info[2] || info[1] };
+  }
+  // The mistaken word itself in both accents — every mistake card.
+  function accentWordPair(word) {
+    const w = String(word || '').toLowerCase();
+    return { pair: [w + ' (UK)', w + ' (US)'], pairWords: [w, w], pairAccents: ['uk', 'us'] };
+  }
+  const ACCENT_SILENT_L = new Set(['would', 'could', 'should']);
+  // Intrinsic sound of a word, from its actual sounds — not sentence focus.
+  // Spelling 't' inside 'th' (rather) is a th sound, never a t-flap.
+  function accentIntrinsicSound(word) {
+    const w = String(word || '').toLowerCase();
+    if (ACCENT_SILENT_L.has(w)) return 'vw';
+    if (w.includes('th')) return 'th';
+    if (ACCENT_FLAP_WORDS.has(w)) return 't';
+    if (ACCENT_BATH_WORDS.has(w)) return 'bath';
+    if (/^[vw]/.test(w)) return 'vw';
+    return null;
   }
   // Split respelling/IPA into parts with the wrong sound marked hot, so the
   // after-record card can highlight exactly what to fix (ELSA-style).
@@ -1530,13 +1555,15 @@
     }
     return [{ text: str, hot: false }];
   }
-  function accentIssueSound(type, sentenceFocus) {
+  function accentIssueSound(type, sentenceFocus, word) {
     if (type === 'r-us' || type === 'r-uk') return 'r';
     if (ACCENT_FOCUS[type]) return type;
+    const intrinsic = accentIntrinsicSound(word);
+    if (intrinsic) return intrinsic;
     return ACCENT_FOCUS[sentenceFocus] ? sentenceFocus : 'final';
   }
   function accentIssueCard(word, issue, accent, sentence) {
-    const soundKey = accentIssueSound(issue.type, sentence && sentence.focus);
+    const soundKey = accentIssueSound(issue.type, sentence && sentence.focus, word.target);
     const f = ACCENT_FOCUS[soundKey];
     const info = accentWordInfo(word.target);
     const ipa = accent === 'us' ? info.ipaUS : info.ipaUK;
@@ -1559,11 +1586,22 @@
     if (soundKey === 'stress') { // respelling already shouts the strong part
       respellParts = respell.split('-').map((seg, i, arr) => ({ text: seg + (i < arr.length - 1 ? '-' : ''), hot: seg === seg.toUpperCase() && /[A-Z]/.test(seg) }));
     }
-    return { soundKey, sound: f.sound, soundLabel: f.label, mouth: f.mouth, mouthZh: f.mouthZh,
-      tip: f[accent === 'us' ? 'us' : 'uk'], zh: f.zh,
+    const silentL = ACCENT_SILENT_L.has(word.target);
+    // Minimal/contrast pair only when it actually involves this word
+    // (think/sink) — never a generic example like water on every card.
+    const contrast = f.pairWords && f.pairWords.includes(word.target) &&
+      !(f.pairWords[0] === f.pairWords[1])
+      ? { pair: f.pair, pairWords: f.pairWords, pairAccents: f.pairAccents || [accent || 'uk', accent || 'uk'] } : null;
+    return { soundKey, sound: silentL ? 'w (silent l)' : f.sound, soundLabel: f.label,
+      mouth: silentL ? 'Round lips for w, like blowing a candle. The l is silent — do not say it.' : f.mouth,
+      mouthZh: silentL ? '圓嘴讀 w，l 唔出聲，唔好讀出嚟。' : f.mouthZh,
+      tip: silentL ? '“' + word.target + '” = “' + info.respellUK.toLowerCase() + '” in both UK and US.' : f[accent === 'us' ? 'us' : 'uk'],
+      zh: silentL ? 'would / could / should 嘅 l 係啞音。' : f.zh,
       ukUsDiff: f.uk === f.us ? 'Same in UK and US for this sound.' : ('UK vs US: ' + f.uk + ' ' + f.us),
-      respell, ipa, ipaUK: info.ipaUK, ipaUS: info.ipaUS, respellParts, ipaParts,
-      minimalPair: { pair: f.pair, pairWords: f.pairWords, pairAccents: f.pairAccents || [accent || 'uk', accent || 'uk'] } };
+      respell, respellUK: info.respellUK, respellUS: info.respellUS,
+      ipa, ipaUK: info.ipaUK, ipaUS: info.ipaUS, respellParts, ipaParts,
+      accentPair: accentWordPair(word.target),
+      minimalPair: contrast || accentWordPair(word.target), contrastPair: contrast };
   }
   function accentDiagnosis(target, heard, accent, sentence) {
     const sent = sentence || { text: target, focus: 'final' };
@@ -1604,10 +1642,10 @@
           type: 'accent-marker', types: m.types, label,
           fix: mine + '. Not: ' + other + '.',
           tip: mine, uk: m.uk, us: m.us, ukUsDiff: m.uk + ' ' + m.us,
-          respell: m.respell, ipaUK: m.ipaUK, ipaUS: m.ipaUS,
+          respell: m.respell, respellUK: accentWordInfo(m.word).respellUK, respellUS: accentWordInfo(m.word).respellUS,
+          ipaUK: m.ipaUK, ipaUS: m.ipaUS, accentPair: accentWordPair(m.word),
           soundLabel: m.label, evidence: m.evidence, heardAs: m.heardAs,
-          minimalPair: { pair: ['UK “' + m.word + '”', 'US “' + m.word + '”'],
-            pairWords: [m.word, m.word], pairAccents: ['uk', 'us'] } }; });
+          minimalPair: accentWordPair(m.word), contrastPair: null }; });
     const issues = pronunciationIssues.concat(accentIssues);
     const mainIssue = pronunciationIssues.find(i => i.isFocus) || pronunciationIssues[0] || accentIssues[0] || null;
     const goodWord = ((score.words.filter(w => w.status === 'correct' && w.target.length >= 4)
@@ -1903,5 +1941,5 @@
       + 'Free: Level check + Daily Quest only. Beat my level: ' + url;
   }
 
-  return { mergeProgress, todayCard, shareText, GAME_START_RATING, LEVEL_MODEL_VERSION, placementRecord, applyPlacement, placementOf, migrateLevelModel, gameLevel, checkpointSpec, DAILY_MIX_SKILLS, FREE_MODES, PREMIUM_MODES, modeAccess, isModeLocked, DAILY_QUEST_SECONDS, dailyTimeBonus, formatCountdown, completeDailyQuestTimer, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, ACCENTS, ACCENT_FOCUS, ACCENT_SENTENCES, accentInfo, accentSentenceView, selectAccentSentences, accentWords, wordAlignment, accentBand, accentScore, accentDiagnosis, accentConfusion, accentWordInfo, accentMarkParts, accentSoundProfile, accentFocusSounds, ACCENT_MASTERY_FOCUS, ACCENT_MASTERY_PRONUNCIATION, ACCENT_MASTERY_MATCH, accentMarkers, accentMarkerTypes, accentVariantEvidence, accentMarkerAssessment, accentKeyWords, accentStressTokens, accentMinimalPair, emptyAccentState, recordAccentAttempt, accentSummary, accentAccess, ACCENT_PREMIUM_SENTENCES, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, PLACEMENT_QUESTIONS, PLACEMENT_START_LEVEL, PLACEMENT_PRIOR_RATING, PLACEMENT_PRIOR_SD, PLACEMENT_SKILL_GROUPS, pointsForLevel, pointsLabel, POINTS_RULES, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
+  return { mergeProgress, todayCard, shareText, GAME_START_RATING, LEVEL_MODEL_VERSION, placementRecord, applyPlacement, placementOf, migrateLevelModel, gameLevel, checkpointSpec, DAILY_MIX_SKILLS, FREE_MODES, PREMIUM_MODES, modeAccess, isModeLocked, DAILY_QUEST_SECONDS, dailyTimeBonus, formatCountdown, completeDailyQuestTimer, listeningRate, listeningSlowRate, listeningRateLabel, FREE_LISTENING_PLAYS, EXTRA_REPLAY_COST, replayCost, extraReplaysUsed, replayDiscountFactor, discountedPoints, listeningRatingFactor, listeningRatingEligible, listeningReplayInfo, listeningReplayLabels, PRICING, annualMonthly, annualSavingPct, trialOfferEligible, firstQuestReward, GOAL_PATHS, goalPath, weakestSkill, personalisedPlan, buildChallengeParams, parseChallenge, REFERRAL_BONUS_DAYS, applyReferralBonus, dailyChallengeSeed, dailyChallenge, DAILY_CHALLENGE_BONUS, completeDailyChallenge, winbackInfo, weeklyGoalProgress, EXIT_SURVEY_OPTIONS, validateWaitlist, validateFeedback, shadowingScore, shadowSentence, ACCENTS, ACCENT_FOCUS, ACCENT_SENTENCES, accentInfo, accentSentenceView, selectAccentSentences, accentWords, wordAlignment, accentBand, accentScore, accentDiagnosis, accentConfusion, accentWordInfo, accentWordPair, accentIntrinsicSound, accentMarkParts, accentSoundProfile, accentFocusSounds, ACCENT_MASTERY_FOCUS, ACCENT_MASTERY_PRONUNCIATION, ACCENT_MASTERY_MATCH, accentMarkers, accentMarkerTypes, accentVariantEvidence, accentMarkerAssessment, accentKeyWords, accentStressTokens, accentMinimalPair, emptyAccentState, recordAccentAttempt, accentSummary, accentAccess, ACCENT_PREMIUM_SENTENCES, premiumTeaser, TRIAL_DAYS, LESSONS, trialStatus, startTrial, expireTrial, isPremiumActive, streakWithFreeze, weekKey, weeklyReset, blendPlacement, unseenRemaining, lessonFor, LEVELS, SKILLS, CORE_SKILLS, FREE_LEVEL_CAP, RATING_MIN, RATING_MAX, RATING_BAND, ratingBand, levelForRating, questionRating, expectedScore, trueRatingUpdate, ratingCredit, applyRating, evidenceFor, skillBalance, seedRating, trueLevel, checkpointTargetLevel, climbInfo, gateReasonText, islandStates, autoSyncUnlocked, adaptiveMix, selectCheckpoint, selectCheckpointWithMeta, selectSession, selectPlacementQuestion, freshRemaining, dueMistakeIds, modePool, checkpointResult, isLevelLocked, capLevel, levelForPlan, SRS_DAYS, ACHIEVEMENTS, levelForScore, nextLevel, levelFloor, scoreAnswer, masteryForLevel, canLevelUp, effectiveLevel, eloUpdate, ratingToLevel, placementEstimate, nextPlacementLevel, PLACEMENT_QUESTIONS, PLACEMENT_START_LEVEL, PLACEMENT_PRIOR_RATING, PLACEMENT_PRIOR_SD, PLACEMENT_SKILL_GROUPS, pointsForLevel, pointsLabel, POINTS_RULES, selectQuestions, srsOnWrong, srsOnCorrect, srsReviewResult, streakUpdate, weeklyTier, percentileBand, unlockedAchievements, seededRand };
 });
